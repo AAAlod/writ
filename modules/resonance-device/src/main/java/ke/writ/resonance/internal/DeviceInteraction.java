@@ -3,6 +3,7 @@ package ke.writ.resonance.internal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -17,6 +18,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -41,8 +43,8 @@ public final class DeviceInteraction {
     /** Above this many entries the maps are pruned; it is not a capacity limit. */
     private static final int PRUNE_THRESHOLD = 512;
 
-    /** Remembers the last processed interaction so one physical click can never run twice. */
-    private static final Map<UUID, LastInteraction> LAST_INTERACTIONS = new ConcurrentHashMap<>();
+    /** Remembers all targets processed by each player in the current game tick. */
+    private static final Map<UUID, TickInteractions> LAST_INTERACTIONS = new ConcurrentHashMap<>();
 
     /**
      * Last effective effect dispatch per player, in level game time. The cooldown is per player so
@@ -93,7 +95,7 @@ public final class DeviceInteraction {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        if (!(event.getTarget() instanceof LivingEntity target)) {
+        if (!(event.getTarget() instanceof LivingEntity target) || target instanceof ArmorStand) {
             return;
         }
         ItemStack stack = event.getItemStack();
@@ -253,12 +255,15 @@ public final class DeviceInteraction {
 
     private static boolean isDuplicateInteraction(ServerPlayer player, LivingEntity target) {
         long gameTime = player.level().getGameTime();
-        LastInteraction previous = LAST_INTERACTIONS.put(player.getUUID(),
-                new LastInteraction(target.getId(), gameTime));
+        return recordInteraction(player.getUUID(), target.getId(), gameTime);
+    }
+
+    private static boolean recordInteraction(UUID playerId, int targetId, long gameTime) {
+        TickInteractions interactions = LAST_INTERACTIONS.compute(playerId, (id, current) ->
+                current != null && current.gameTime() == gameTime
+                        ? current : new TickInteractions(gameTime, ConcurrentHashMap.newKeySet()));
         pruneInteractionState(gameTime);
-        return previous != null
-                && previous.targetId() == target.getId()
-                && previous.gameTime() == gameTime;
+        return !interactions.targets().add(targetId);
     }
 
     /** Remaining cooldown ticks for one player; {@code 0} means the player may act again. */
@@ -328,8 +333,7 @@ public final class DeviceInteraction {
     }
 
     static void recordInteractionForTest(UUID playerId, int targetId, long gameTime) {
-        LAST_INTERACTIONS.put(playerId, new LastInteraction(targetId, gameTime));
-        pruneInteractionState(gameTime);
+        recordInteraction(playerId, targetId, gameTime);
     }
 
     private static void send(ServerPlayer player, Component message) {
@@ -338,6 +342,6 @@ public final class DeviceInteraction {
         }
     }
 
-    private record LastInteraction(int targetId, long gameTime) {
+    private record TickInteractions(long gameTime, Set<Integer> targets) {
     }
 }

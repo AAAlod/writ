@@ -1,14 +1,14 @@
 {
   "modules": {
     "resonance-device": {
-      "commit": "c604e27c567ad29153bb40e6c8729c13fa99aab0",
+      "commit": "be2bc5c7e4f8312fd60db5aa5fee2a67f82bde51",
       "files": {
         "src/main/java/ke/writ/resonance/EffectResult.java": "b0c963b04d09e41bcc4b5feab817a0e9752228416ab54aaf56fd0c1200c2d7cb",
         "src/main/java/ke/writ/resonance/Operation.java": "2f51968743e9754c4dc0ff00ce1744e5e894de6be3dd584cd4fefc6b89a21317",
         "src/main/java/ke/writ/resonance/ResonanceEffect.java": "87fcd2789eb0bd4300da54c184214682d608929285c9b13910b4b9e1d20c3b56",
         "src/main/java/ke/writ/resonance/ResonanceModule.java": "9d5dbcf102c3499577acf98ead37e48f906e88a257d80cafd782fe81ce0b9159",
         "src/main/java/ke/writ/resonance/internal/DeviceData.java": "96b523dc7832027540c2881ad087ac65bec0c91121fe1a05dd821c5b946df1dd",
-        "src/main/java/ke/writ/resonance/internal/DeviceInteraction.java": "7a15b21d14dd65e59e1de58484661201ebefd6d319ea237548cda6d874ace669",
+        "src/main/java/ke/writ/resonance/internal/DeviceInteraction.java": "b3a90d3a7d57515e93e19eec9817a258c6ad1ec1c1b6d9541b482acf015fc5c8",
         "src/main/java/ke/writ/resonance/internal/DeviceTooltip.java": "a4714f188908b02e3766bad0845750fa8bb3f5a2f6a95e8610cdc4d4a7d1c15f",
         "src/main/java/ke/writ/resonance/internal/EffectFormat.java": "77f1359d97a9e3af286141112f3588045c80c21e2fc369d621767ad01af88c8a",
         "src/main/java/ke/writ/resonance/internal/EffectSpec.java": "aaf37d1a4bd29ab345a8bcd405df0880aa893dd03d451fa6bd36b93c8a3956fa",
@@ -25,7 +25,7 @@
         "src/main/resources/assets/writ/models/item/resonance_device.json": "4f0a947f12644140339112e3f1ef32f587b7fe7347376252ffa9205fb1c3d32d",
         "src/main/resources/assets/writ/textures/item/resonance_device.png": "a84bc20f36a2f40ea0fb5fbb414f06f803bbd9c3aaa379779f1a0d49f8e10a05"
       },
-      "tree": "647c283729561f29205fcdeef54db2b05a846f59"
+      "tree": "c2b8d61602773d59f5b0131c2f2e8462adb89b09"
     },
     "writ-core": {
       "commit": "09aca9d93683565009f9e5f93c32c9262d3bd406",
