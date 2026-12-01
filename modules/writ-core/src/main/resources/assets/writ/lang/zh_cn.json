@@ -238,5 +238,10 @@
   "writ.preset.wool_supply": "16色羊毛供货",
   "writ.preset.sapling_supply": "树苗供应",
   "writ.preset.log_supply": "原木供应",
-  "writ.preset.sapling_for_logs": "树苗换原木"
+  "writ.preset.sapling_for_logs": "树苗换原木",
+  "item.writ.stitched_doll": "缝线布偶",
+  "writ.message.doll_taken": "小村民拿走了你的布偶。",
+  "writ.message.doll_needs_slot": "腾出一个背包空格，再绑定布偶。",
+  "writ.message.doll_follow_unavailable": "暂时无法牵引已绑定的村民。",
+  "writ.message.doll_destination_unreachable": "已绑定的村民无法走到指定位置。"
 }

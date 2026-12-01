@@ -1,0 +1,386 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "writ:item/stitched_doll"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.015625
+      },
+      "model": "writ:item/stitched_doll_01"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.03125
+      },
+      "model": "writ:item/stitched_doll_02"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.046875
+      },
+      "model": "writ:item/stitched_doll_03"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.0625
+      },
+      "model": "writ:item/stitched_doll_04"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.078125
+      },
+      "model": "writ:item/stitched_doll_05"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.09375
+      },
+      "model": "writ:item/stitched_doll_06"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.109375
+      },
+      "model": "writ:item/stitched_doll_07"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.125
+      },
+      "model": "writ:item/stitched_doll_08"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.140625
+      },
+      "model": "writ:item/stitched_doll_09"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.15625
+      },
+      "model": "writ:item/stitched_doll_10"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.171875
+      },
+      "model": "writ:item/stitched_doll_11"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.1875
+      },
+      "model": "writ:item/stitched_doll_12"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.203125
+      },
+      "model": "writ:item/stitched_doll_13"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.21875
+      },
+      "model": "writ:item/stitched_doll_14"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.234375
+      },
+      "model": "writ:item/stitched_doll_15"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.25
+      },
+      "model": "writ:item/stitched_doll_16"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.265625
+      },
+      "model": "writ:item/stitched_doll_17"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.28125
+      },
+      "model": "writ:item/stitched_doll_18"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.296875
+      },
+      "model": "writ:item/stitched_doll_19"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.3125
+      },
+      "model": "writ:item/stitched_doll_20"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.328125
+      },
+      "model": "writ:item/stitched_doll_21"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.34375
+      },
+      "model": "writ:item/stitched_doll_22"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.359375
+      },
+      "model": "writ:item/stitched_doll_23"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.375
+      },
+      "model": "writ:item/stitched_doll_24"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.390625
+      },
+      "model": "writ:item/stitched_doll_25"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.40625
+      },
+      "model": "writ:item/stitched_doll_26"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.421875
+      },
+      "model": "writ:item/stitched_doll_27"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.4375
+      },
+      "model": "writ:item/stitched_doll_28"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.453125
+      },
+      "model": "writ:item/stitched_doll_29"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.46875
+      },
+      "model": "writ:item/stitched_doll_30"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.484375
+      },
+      "model": "writ:item/stitched_doll_31"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.5
+      },
+      "model": "writ:item/stitched_doll_32"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.515625
+      },
+      "model": "writ:item/stitched_doll_33"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.53125
+      },
+      "model": "writ:item/stitched_doll_34"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.546875
+      },
+      "model": "writ:item/stitched_doll_35"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.5625
+      },
+      "model": "writ:item/stitched_doll_36"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.578125
+      },
+      "model": "writ:item/stitched_doll_37"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.59375
+      },
+      "model": "writ:item/stitched_doll_38"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.609375
+      },
+      "model": "writ:item/stitched_doll_39"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.625
+      },
+      "model": "writ:item/stitched_doll_40"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.640625
+      },
+      "model": "writ:item/stitched_doll_41"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.65625
+      },
+      "model": "writ:item/stitched_doll_42"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.671875
+      },
+      "model": "writ:item/stitched_doll_43"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.6875
+      },
+      "model": "writ:item/stitched_doll_44"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.703125
+      },
+      "model": "writ:item/stitched_doll_45"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.71875
+      },
+      "model": "writ:item/stitched_doll_46"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.734375
+      },
+      "model": "writ:item/stitched_doll_47"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.75
+      },
+      "model": "writ:item/stitched_doll_48"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.765625
+      },
+      "model": "writ:item/stitched_doll_49"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.78125
+      },
+      "model": "writ:item/stitched_doll_50"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.796875
+      },
+      "model": "writ:item/stitched_doll_51"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.8125
+      },
+      "model": "writ:item/stitched_doll_52"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.828125
+      },
+      "model": "writ:item/stitched_doll_53"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.84375
+      },
+      "model": "writ:item/stitched_doll_54"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.859375
+      },
+      "model": "writ:item/stitched_doll_55"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.875
+      },
+      "model": "writ:item/stitched_doll_56"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.890625
+      },
+      "model": "writ:item/stitched_doll_57"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.90625
+      },
+      "model": "writ:item/stitched_doll_58"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.921875
+      },
+      "model": "writ:item/stitched_doll_59"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.9375
+      },
+      "model": "writ:item/stitched_doll_60"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.953125
+      },
+      "model": "writ:item/stitched_doll_61"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.96875
+      },
+      "model": "writ:item/stitched_doll_62"
+    },
+    {
+      "predicate": {
+        "writ:doll_appearance": 0.984375
+      },
+      "model": "writ:item/stitched_doll_63"
+    }
+  ]
+}

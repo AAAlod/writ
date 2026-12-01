@@ -53,8 +53,13 @@ public final class Writ {
     public static final RegistryObject<Item> NORMAL = ITEMS.register("trade_writ", () -> new WritItem(new Item.Properties()));
     public static final RegistryObject<Item> RANDOM = ITEMS.register("random_writ", () -> new WritItem(new Item.Properties()));
     public static final RegistryObject<Item> CHAOS = ITEMS.register("chaos_writ", () -> new WritItem(new Item.Properties()));
-    private static final RegistryObject<CreativeModeTab> TAB = TABS.register("writs", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.writ")).withTabsBefore(CreativeModeTabs.SPAWN_EGGS).icon(() -> new ItemStack(NORMAL.get())).displayItems((p, out) -> { out.accept(NORMAL.get()); out.accept(RANDOM.get()); out.accept(CHAOS.get()); }).build());
+    static final RegistryObject<Item> STITCHED_DOLL = ITEMS.register("stitched_doll", StitchedDollItem::new);
+    private static final RegistryObject<Codec<? extends IGlobalLootModifier>> DOLL_LOOT =
+            LOOT_MODIFIERS.register("stitched_doll", () -> StitchedDollLoot.CODEC);
+    private static final RegistryObject<CreativeModeTab> TAB = TABS.register("writs", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.writ")).withTabsBefore(CreativeModeTabs.SPAWN_EGGS).icon(() -> new ItemStack(NORMAL.get())).displayItems((p, out) -> { out.accept(NORMAL.get()); out.accept(RANDOM.get()); out.accept(CHAOS.get()); out.accept(STITCHED_DOLL.get()); }).build());
+    static final DollFollowing DOLL_FOLLOWING = new DollFollowing();
     private static final ForgeConfigSpec CONFIG;
+    private static final ForgeConfigSpec.IntValue DOLL_MAX_FOLLOW_DISTANCE;
     private static ObtainMode configuredMode = ObtainMode.TRADE;
     private static final ForgeConfigSpec.IntValue NORMAL_LIMIT, CHAOS_LIMIT, TOTAL_LIMIT;
     private static final ForgeConfigSpec.ConfigValue<String> OBTAIN_MODE;
@@ -121,6 +126,12 @@ public final class Writ {
                 "The remaining chance keeps the vanilla gift.")
             .defineInRange("chaos_percent", 2, 0, 100);
         b.pop();
+        b.push("stitched_doll");
+        DOLL_MAX_FOLLOW_DISTANCE = b.comment(
+                "Maximum straight-line distance (blocks) for a stitched doll to pull a loaded villager in the same dimension.",
+                "Read by the server at game or dedicated server process startup; restart it after changing this setting.")
+                .defineInRange("max_follow_distance", 32, 3, Integer.MAX_VALUE);
+        b.pop();
         CONFIG = b.build();
     }
     public Writ(IEventBus bus) {
@@ -140,7 +151,11 @@ public final class Writ {
         MinecraftForge.EVENT_BUS.addListener(ContractExemption::registerCommands);
         MinecraftForge.EVENT_BUS.register(new BossDrops());
         MinecraftForge.EVENT_BUS.register(new ContainerPayments());
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, StitchedDollItem::interact);
+        MinecraftForge.EVENT_BUS.register(DOLL_FOLLOWING);
     }
+    static int dollMaxFollowDistance() { return DOLL_MAX_FOLLOW_DISTANCE.get(); }
+
     private static void applyConfig() {
         float multiplier = CHAOS_MULTIPLIER.get().floatValue();
         PresetChecks.trade(CHAOS_USES.get(), CHAOS_XP.get(), multiplier);

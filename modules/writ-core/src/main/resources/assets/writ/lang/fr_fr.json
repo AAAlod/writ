@@ -238,5 +238,10 @@
   "writ.preset.wool_supply": "Livraison de laine en 16 couleurs",
   "writ.preset.sapling_supply": "Fourniture de pousses",
   "writ.preset.log_supply": "Fourniture de bois",
-  "writ.preset.sapling_for_logs": "Pousses contre bois"
+  "writ.preset.sapling_for_logs": "Pousses contre bois",
+  "item.writ.stitched_doll": "Poupée cousue",
+  "writ.message.doll_taken": "Le bébé villageois a pris votre poupée.",
+  "writ.message.doll_needs_slot": "Libérez une case dans votre inventaire pour lier la poupée.",
+  "writ.message.doll_follow_unavailable": "Le villageois lié ne peut pas vous suivre pour le moment.",
+  "writ.message.doll_destination_unreachable": "Le villageois lié ne peut pas atteindre cet endroit."
 }

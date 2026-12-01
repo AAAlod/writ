@@ -14,6 +14,7 @@ This guide covers finding, reading and using writs in survival, plus the server 
 - [Choices](#choices)
 - [Random writs](#random-writs)
 - [Chaos writs](#chaos-writs)
+- [Stitched Doll](#stitched-doll)
 - [Content overview](#content-overview)
 - [Server settings](#server-settings)
 - [Common problems](#common-problems)
@@ -188,6 +189,14 @@ Keep in mind:
 - Chaos writs count toward the villager's chaos limit and total limit.
 - If the server's chaos item lists are empty or misconfigured, villagers refuse with "No chaos trades are available; please tell an administrator", and the writ is kept.
 
+## Stitched Doll
+
+A witch has a 1% chance to drop an unbound Stitched Doll. Looting does not change this chance. Each chest that uses the Woodland Mansion loot table has a 50% chance when its contents first generate.
+
+Sneak-right-click an adult villager with an unbound doll to bind one doll. A baby villager takes one unbound doll in Survival and plays a happy sound. Creative mode plays the feedback without taking the item. Bound dolls occupy one slot each.
+
+Hold a bound doll to guide its villager back within three blocks. Right-click into the air to send the villager to the block you stood in when you clicked. Move aside to make room. The villager glows while the doll guides it, and stops being guided when you put the doll away. Contract exemption blocks binding and following.
+
 ## Content overview
 
 The built-in content changes between versions, so this section gives examples rather than a full catalog.
@@ -275,6 +284,7 @@ Writ reads `writ-common.toml` only when the game or dedicated server process sta
 | `[hero_gifts]` | `enabled` | `true` | | Whether hero gifts can be replaced by writs. |
 | `[hero_gifts]` | `random_percent` | 8 | 0–100 | Chance that a gift becomes a random writ. |
 | `[hero_gifts]` | `chaos_percent` | 2 | 0–100 | Chance that a gift becomes a chaos writ. |
+| `[stitched_doll]` | `max_follow_distance` | 32 | 3 or more | Maximum straight-line distance in blocks from the holder to a loaded villager in the same dimension. |
 
 - Limits are checked each time a writ is used. Lowering a limit never removes trades that were already added.
 - Chaos trade parameters apply to newly signed chaos trades only; existing trades keep their values.

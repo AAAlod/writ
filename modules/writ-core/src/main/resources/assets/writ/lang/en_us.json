@@ -238,5 +238,10 @@
   "writ.preset.wool_supply": "16-Color Wool Supply",
   "writ.preset.sapling_supply": "Sapling Supply",
   "writ.preset.log_supply": "Log Supply",
-  "writ.preset.sapling_for_logs": "Saplings for Logs"
+  "writ.preset.sapling_for_logs": "Saplings for Logs",
+  "item.writ.stitched_doll": "Stitched Doll",
+  "writ.message.doll_taken": "The baby villager took your doll.",
+  "writ.message.doll_needs_slot": "Free up an inventory slot to bind the doll.",
+  "writ.message.doll_follow_unavailable": "The bound villager is unavailable for following.",
+  "writ.message.doll_destination_unreachable": "The bound villager cannot reach that spot."
 }

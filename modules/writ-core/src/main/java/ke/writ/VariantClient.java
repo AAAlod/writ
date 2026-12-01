@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.HitResult;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.common.Mod;
@@ -39,6 +41,8 @@ public final class VariantClient {
                 VariantNet.send(hand, stack);
                 return true;
             });
+            ItemProperties.register(Writ.STITCHED_DOLL.get(), new ResourceLocation(Writ.ID, "doll_appearance"),
+                    (stack, level, entity, seed) -> StitchedDollItem.appearance(stack) / 64.0F);
             VariantNet.installClient(VariantClient::receive);
             Texts.detailsHeld = net.minecraft.client.gui.screens.Screen::hasShiftDown;
             Texts.viewer = () -> Minecraft.getInstance().player;
