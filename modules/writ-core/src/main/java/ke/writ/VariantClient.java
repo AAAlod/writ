@@ -43,6 +43,7 @@ public final class VariantClient {
             });
             ItemProperties.register(Writ.STITCHED_DOLL.get(), new ResourceLocation(Writ.ID, "doll_appearance"),
                     (stack, level, entity, seed) -> StitchedDollItem.appearance(stack) / 64.0F);
+            DollInput.clientUse = DollClient::use;
             VariantNet.installClient(VariantClient::receive);
             Texts.detailsHeld = net.minecraft.client.gui.screens.Screen::hasShiftDown;
             Texts.viewer = () -> Minecraft.getInstance().player;

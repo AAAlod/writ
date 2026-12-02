@@ -28,7 +28,7 @@
       "tree": "c2b8d61602773d59f5b0131c2f2e8462adb89b09"
     },
     "writ-core": {
-      "commit": "09aca9d93683565009f9e5f93c32c9262d3bd406",
+      "commit": "89feba3c5cb58f43ec337129b3518a1d80f814dd",
       "files": {
         "src/gametest/datapack/data/probe/loot_tables/chests/isolated.json": "fab62d482f0f009c21599a01f03ed2fe600495a112759cbbba4783b8f75a0218",
         "src/gametest/datapack/data/probe/tags/items/chaos_items.json": "227c128f55bac2c3c2fb8ce420fee3805ea2ba5a1f1953f5568394515efdc927",
@@ -71,7 +71,7 @@
         "src/gametest/java/ke/writ/ProfessionExpansionGameTests.java": "63b618cdcfd7ca92583ddd84318bc670abc56de8cd74113cf32be135bec06516",
         "src/gametest/java/ke/writ/RandomWritGameTests.java": "621479df885c986d688bb99c6853b878d1f3b67d0c8a3103351f4ae1b9dfe8bf",
         "src/gametest/java/ke/writ/RecipeGameTests.java": "cbc403430872951e385dee342ccedb4d04fed15acd2f186451aeff7966b081e8",
-        "src/gametest/java/ke/writ/StitchedDollGameTests.java": "db8c8e97ca3153b3ee177f91f6a39329585206988ae7c8bb263764f558cf6f8d",
+        "src/gametest/java/ke/writ/StitchedDollGameTests.java": "52f38fac11d3bf646ea6a22e037c0f55bca816b127697b3999aeb07a133fa40c",
         "src/gametest/java/ke/writ/TestRestore.java": "198f76c6f45b3c2fec45e77201c4857b7644834c3f91501fe3f90b035c9ed307",
         "src/gametest/java/ke/writ/TooltipGameTests.java": "6338bc7fbfec1d5876f875da31921326d87d40e55eedb4c83a7509b5b345a3cd",
         "src/gametest/java/ke/writ/TradeGameTests.java": "e9511008d4432b293f4eccb450b070cb33516df29981b0d3d0f2458b7f3da833",
@@ -89,7 +89,9 @@
         "src/main/java/ke/writ/ConfigFile.java": "54688a13a1ae7bf178b236c0f3b29e9b147a6dcb22f81d7f0a958096aa09617f",
         "src/main/java/ke/writ/ContainerPayments.java": "c2f89489f7a225d28d26d3a8a5708391e3606bfbfdb501f51926145dd8af9cdd",
         "src/main/java/ke/writ/ContractExemption.java": "1444b7ecd0660143c60aa07730bf5bfe0dd2f891804e97ecbb2945c6dead9d3d",
-        "src/main/java/ke/writ/DollFollowing.java": "400bee51c6fb2dfa61ec3dbadec892188b25eb65c2979c3ef528ce8621587222",
+        "src/main/java/ke/writ/DollClient.java": "773543637dc9cc167e5a53fd950df24867e449d319d3bc6c858e061dc9e0b352",
+        "src/main/java/ke/writ/DollFollowing.java": "41c42fbef1dcc3190c0b76a667e34dd7553158fd923a89f0e5d09557a753883e",
+        "src/main/java/ke/writ/DollInput.java": "52a226a774a5c5de7a91a1c1637f2e376995f5ed959a9596fcb4dc8b9613ea94",
         "src/main/java/ke/writ/HeroGifts.java": "6d88e2149dd5d6dd8a1fffd2488874b7f6a42d9b5382b350da7b0fc5bd71dfb5",
         "src/main/java/ke/writ/ItemNbt.java": "54656e8155181b26a3db04f7fd16b8cd003e6bba57c3635ff07149d337af13d6",
         "src/main/java/ke/writ/Limits.java": "bd0241788870d8dce68175569af4b80b41243a2f6feb2800cf4161e36c40c9b9",
@@ -103,15 +105,15 @@
         "src/main/java/ke/writ/ReloadStats.java": "3dde056f4ed3148cfb1148850578a1a09bbc8e8b753fb6cc4ae24370fbfbcbcd",
         "src/main/java/ke/writ/SnapshotView.java": "1fca160230d2d81d42694cae4813fcc4eef64f56a1e768242f63fb95d35ff5f1",
         "src/main/java/ke/writ/SourceData.java": "a5242eb87c261b786838fc90d1d1ef3d972b4239f7c89ce10a223e629759ff02",
-        "src/main/java/ke/writ/StitchedDollItem.java": "ef0d9d73b2885d0eec3283521ed5ef369301c874565e3a9b06cb74f3203e7498",
+        "src/main/java/ke/writ/StitchedDollItem.java": "be2b4befddcdb1dadc174293476860d54309864a2e67d5272c66c907c0cd854b",
         "src/main/java/ke/writ/StitchedDollLoot.java": "3059339d0c996d87b2b0467d700f710487fd76810a70286beda4949167e59b16",
         "src/main/java/ke/writ/Texts.java": "ddb6f3a8db8a995c78e4438cfe05232dab70c3df3e5e04c2b68725230559cc7c",
         "src/main/java/ke/writ/VariantBridge.java": "3dd1e7983c9ae034887e5e0b0cf43e7adb6c96be91468cdfba33ac86f0944afd",
-        "src/main/java/ke/writ/VariantClient.java": "875676d13e76373b690ac4cfa520c739534efe3c2277a52947e32541ed91ff1c",
+        "src/main/java/ke/writ/VariantClient.java": "66a46cf029d2756ed9c4adba172d791dafd6a64fb0b864792137ead075870e94",
         "src/main/java/ke/writ/VariantNet.java": "db11f4c90038b1a14a3a84bc0f78500b818b42ea32165c9a0c350d36e04c9c03",
         "src/main/java/ke/writ/VariantPacket.java": "dcf049a74b2e6d43a284476e3cb2a8467c8cd06a6c62a3a3d548014979cd0d9e",
         "src/main/java/ke/writ/VariantRules.java": "82e983c269abbb9ef03fec5b2bff7da1aad67e0e498e8e9477322d7412dba598",
-        "src/main/java/ke/writ/Writ.java": "5e83266fa0557eaf6b16f238d4010a542b8b3b81844ab650d69eba74ff9764a8",
+        "src/main/java/ke/writ/Writ.java": "e4086fe94aa9db9b3b772e1be6409adfb91bbeef7b3f19b29ab4a32e24e1a709",
         "src/main/java/ke/writ/WritItem.java": "fb4559f927930dc19531715156cac8b012c9f2a6e1be9e7b02a795c8dedf32e8",
         "src/main/java/ke/writ/WritSelectionScreen.java": "6217ca6a7cd16642460c0065b8531231bc72d1b75958d08d1a691039f548a1ec",
         "src/main/resources/META-INF/mods.toml": "420bdc02675295a19b5f531d05fa624f494c303eb59326fd870536d8421de0d5",
@@ -444,13 +446,14 @@
         "src/test/java/ke/writ/SnapshotViewTest.java": "4a3acee1e6dcda80127c023c161306524411de7a30a321e9f53f377c304c4f5a",
         "src/test/java/ke/writ/SourceDataTest.java": "1560e46140886920a0d79c7f92cadf045912b8bb7dd66603c7dfcb9193fc598d",
         "src/test/java/ke/writ/SourceMigrationPreservationTest.java": "ae2bfe1bf6d5334790854624946138a882d1322b65a4d3edfc3ed38b2622ddd5",
+        "src/test/java/ke/writ/StitchedDollLootTest.java": "fee79d4121aad602ed88e26ee6bb6a1d57de2047f59dcbbe3c4c7ad13c662a4d",
         "src/test/java/ke/writ/TestSourcePaths.java": "88ef16b1c55cbed2912054debad462c84205646adda1fa82c37fd9e2199b03fb",
         "src/test/java/ke/writ/TradeSystemContentTest.java": "851565e52d2606b210c7e2d7fa3e46fdce3ff6a576936fcede9c0b69be2a3c0e",
         "src/test/java/ke/writ/VariantNetTest.java": "e9d9c55c65272c084fae4e2a6ab494dff2d76171e6c88f64439e270752604f48",
         "src/test/resources/migration/mason-premerge.json": "0ebe61c223fe41f70d96a702f7013332b9c8e47a6f06b7ab8212f4e12f4045f4",
         "src/test/resources/migration/trade-system-before.json": "05511aa397798891c71e8d78b9051fffa1247a502913490740bfcc0cd9894690"
       },
-      "tree": "13efd2a894bdb8f77693f2041a8ea27bb8592997"
+      "tree": "06c67fd6cfae3dac03d0e3c9d4b41608423c9d7a"
     }
   },
   "schema": 1

@@ -195,7 +195,7 @@ A witch has a 1% chance to drop an unbound Stitched Doll. Looting does not chang
 
 Sneak-right-click an adult villager with an unbound doll to bind one doll. A baby villager takes one unbound doll in Survival and plays a happy sound. Creative mode plays the feedback without taking the item. Bound dolls occupy one slot each.
 
-Hold a bound doll to guide its villager back within three blocks. Right-click into the air to send the villager to the block you stood in when you clicked. Move aside to make room. The villager glows while the doll guides it, and stops being guided when you put the doll away. Contract exemption blocks binding and following.
+Hold a bound doll to guide its villager back within three blocks. Right-click once to send the villager to the block you stood in when you clicked. Normal interactions such as opening doors and trading take priority. Move aside to make room. Once the villager arrives, it resumes following if you are still holding the doll. If another player already issued an active destination order for that villager, wait until it ends and right-click again. The villager glows while the doll guides it, and stops being guided when you put the doll away. Contract exemption blocks binding and following.
 
 ## Content overview
 

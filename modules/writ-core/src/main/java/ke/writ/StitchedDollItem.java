@@ -54,14 +54,23 @@ final class StitchedDollItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (target(stack) == null || player.isShiftKeyDown() || player.isSpectator()) {
+        UUID target = target(stack);
+        if (target == null || player.isShiftKeyDown() || player.isSpectator()) {
             return InteractionResultHolder.pass(stack);
         }
-        if (player instanceof ServerPlayer serverPlayer && !Writ.DOLL_FOLLOWING.direct(serverPlayer, hand, stack)) {
-            player.displayClientMessage(Component.translatable("writ.message.doll_follow_unavailable"), true);
-            return InteractionResultHolder.consume(stack);
+        if (level.isClientSide) {
+            InteractionResult result = DollInput.clientUse.apply(hand, target);
+            if (result != null) return new InteractionResultHolder<>(result, stack);
+        } else if (player instanceof ServerPlayer serverPlayer) {
+            boolean usesPressPacket = serverPlayer.connection != null
+                    && DollInput.supported(serverPlayer.connection.connection);
+            if (usesPressPacket) {
+                if (DollInput.takePress(serverPlayer, hand, target)) DollInput.direct(serverPlayer, hand);
+                return InteractionResultHolder.consume(stack);
+            }
+            if (!DollInput.direct(serverPlayer, hand)) return InteractionResultHolder.consume(stack);
         }
-        // Prevent vanilla use-key repetition from replacing the original destination while the key is held.
+        // Peers from the previous stage build still use the original right-click protocol.
         player.startUsingItem(hand);
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }

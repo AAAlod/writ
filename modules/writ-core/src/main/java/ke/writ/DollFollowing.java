@@ -3,6 +3,7 @@ package ke.writ;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -37,17 +38,55 @@ final class DollFollowing {
         if (target(level, player, id) == null) return false;
 
         LevelState state = levels.computeIfAbsent(level, ignored -> new LevelState());
-        state.destinations.put(player.getUUID(), new Destination(
-                player, hand, stack, id, player.blockPosition(), level.getGameTime() + DESTINATION_TIMEOUT));
+        long now = level.getGameTime();
+        BlockPos pos = player.blockPosition();
+        for (Destination order : state.destinations.values()) {
+            if (order.player() != player && order.id().equals(id) && validDestination(level, order, now)) return false;
+        }
+
+        Destination previous = state.destinations.get(player.getUUID());
+        if (previous != null && previous.player() == player && previous.hand() == hand
+                && previous.stack() == stack && previous.id().equals(id) && previous.pos().equals(pos)
+                && now < previous.expires()) return true;
+
+        state.destinations.put(player.getUUID(), new Destination(player, hand, stack, id, pos, now + DESTINATION_TIMEOUT));
         return true;
     }
 
     @SubscribeEvent
     public void tick(TickEvent.LevelTickEvent event) {
-        if (event.phase == TickEvent.Phase.END && event.level instanceof ServerLevel level
-                && level.getGameTime() % CHECK_INTERVAL == 0) {
-            update(level, level.players());
+        if (!(event.level instanceof ServerLevel level)) return;
+        if (event.phase == TickEvent.Phase.START) {
+            isolatePathFailure(level);
+        } else {
+            restorePathFailure(level);
+            if (level.getGameTime() % CHECK_INTERVAL == 0) update(level, level.players());
         }
+    }
+
+    void isolatePathFailure(ServerLevel level) {
+        LevelState state = levels.get(level);
+        if (state == null) return;
+        for (Follow follow : state.following.values()) {
+            if (follow.move == null || follow.villager.isRemoved()) continue;
+            var brain = follow.villager.getBrain();
+            if (brain.getMemory(MemoryModuleType.WALK_TARGET).orElse(null) != follow.move) continue;
+            // Vanilla records reachability against one shared timestamp. Keep the native timestamp
+            // out of Brain while it is processing a route owned by the doll.
+            follow.nativeFailure = brain.getMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE);
+            brain.eraseMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE);
+        }
+    }
+
+    void restorePathFailure(ServerLevel level) {
+        LevelState state = levels.get(level);
+        if (state != null) state.following.values().forEach(DollFollowing::restorePathFailure);
+    }
+
+    private static void restorePathFailure(Follow follow) {
+        if (follow.nativeFailure == null) return;
+        follow.villager.getBrain().setMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE, follow.nativeFailure);
+        follow.nativeFailure = null;
     }
 
     @SubscribeEvent
@@ -62,15 +101,13 @@ final class DollFollowing {
         LevelState state = levels.computeIfAbsent(level, ignored -> new LevelState());
         long now = level.getGameTime();
         Map<UUID, Candidate> choices = new HashMap<>();
+        state.directRetryAt.values().removeIf(retryAt -> retryAt <= now);
         state.destinations.entrySet().removeIf(entry -> !players.contains(entry.getValue().player()));
         for (ServerPlayer player : players) {
             Destination destination = state.destinations.get(player.getUUID());
             Villager villager = destination == null ? null : target(level, player, destination.id());
             if (destination != null && (destination.player() != player
-                    || player.getItemInHand(destination.hand()) != destination.stack() || villager == null
-                    || !destination.id().equals(StitchedDollItem.target(destination.stack()))
-                    || !level.hasChunkAt(destination.pos()) || now >= destination.expires()
-                    || villager.blockPosition().equals(destination.pos()))) {
+                    || !validDestination(level, destination, villager, now))) {
                 state.destinations.remove(player.getUUID());
                 destination = null;
                 villager = null;
@@ -104,15 +141,26 @@ final class DollFollowing {
                 follow.retryAt = 0;
                 return;
             }
-            if (!move(follow, now)) {
+            if (!move(follow, state, now)) {
                 state.destinations.remove(follow.player.getUUID(), follow.destination);
                 follow.destination = null;
             }
         });
-        if (state.following.isEmpty() && state.destinations.isEmpty()) levels.remove(level);
+        if (state.following.isEmpty() && state.destinations.isEmpty() && state.directRetryAt.isEmpty()) levels.remove(level);
     }
 
-    private static boolean move(Follow follow, long now) {
+    private static boolean validDestination(ServerLevel level, Destination destination, long now) {
+        return validDestination(level, destination, target(level, destination.player(), destination.id()), now);
+    }
+
+    private static boolean validDestination(ServerLevel level, Destination destination, Villager villager, long now) {
+        return villager != null && destination.player().getItemInHand(destination.hand()) == destination.stack()
+                && destination.id().equals(StitchedDollItem.target(destination.stack()))
+                && now < destination.expires() && level.hasChunkAt(destination.pos())
+                && !villager.blockPosition().equals(destination.pos());
+    }
+
+    private static boolean move(Follow follow, LevelState state, long now) {
         Villager villager = follow.villager;
         var brain = villager.getBrain();
         WalkTarget current = brain.getMemory(MemoryModuleType.WALK_TARGET).orElse(null);
@@ -129,6 +177,9 @@ final class DollFollowing {
             // The outer check releases movement at 3 blocks; the Brain uses block Manhattan distance.
             follow.move = new WalkTarget(follow.player, SPEED, 1);
         } else {
+            UUID id = villager.getUUID();
+            if (now < state.directRetryAt.getOrDefault(id, 0L)) return true;
+            state.directRetryAt.put(id, now + RETRY_INTERVAL);
             BlockPos pos = follow.destination.pos();
             var path = villager.getNavigation().createPath(pos, 0);
             if (path == null || !path.canReach() || !path.getTarget().equals(pos)) {
@@ -163,7 +214,7 @@ final class DollFollowing {
         if (id == null || !player.isAlive() || player.isSpectator() || player.hasDisconnected()
                 || player.serverLevel() != level || !(level.getEntity(id) instanceof Villager villager)) return null;
         double range = Writ.dollMaxFollowDistance();
-        if (villager.getType() != EntityType.VILLAGER || !villager.isAlive() || villager.isBaby()
+        if (villager.getType() != EntityType.VILLAGER || !villager.isAlive() || villager.isBaby() || villager.isNoAi()
                 || villager.distanceToSqr(player) > range * range || ContractExemption.isActive(villager)) return null;
         return villager;
     }
@@ -186,6 +237,7 @@ final class DollFollowing {
     }
 
     private static void releaseMovement(Follow follow) {
+        restorePathFailure(follow);
         if (follow.move == null || follow.villager.isRemoved()) return;
         var brain = follow.villager.getBrain();
         if (brain.getMemory(MemoryModuleType.WALK_TARGET).orElse(null) == follow.move) {
@@ -198,6 +250,7 @@ final class DollFollowing {
     private static final class LevelState {
         final Map<UUID, Destination> destinations = new HashMap<>();
         final Map<UUID, Follow> following = new HashMap<>();
+        final Map<UUID, Long> directRetryAt = new HashMap<>();
     }
 
     private record Destination(ServerPlayer player, InteractionHand hand, ItemStack stack, UUID id, BlockPos pos,
@@ -210,6 +263,7 @@ final class DollFollowing {
         Destination destination;
         WalkTarget move;
         MobEffectInstance glow;
+        Optional<Long> nativeFailure;
         long retryAt;
 
         Follow(Villager villager, ServerPlayer player) {

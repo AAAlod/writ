@@ -146,6 +146,7 @@ public final class Writ {
         }
         applyConfig();
         VariantNet.register();
+        DollInput.register();
         ITEMS.register(bus); TABS.register(bus); LOOT_MODIFIERS.register(bus);
         MinecraftForge.EVENT_BUS.register(this);
         MinecraftForge.EVENT_BUS.addListener(ContractExemption::registerCommands);

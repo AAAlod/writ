@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -25,7 +26,9 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayerFactory;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -209,12 +212,135 @@ public final class StitchedDollGameTests {
         h.assertTrue(move.getCloseEnoughDist() == 0 && move.getTarget().currentBlockPosition().equals(clicked),
                 "right click did not replace following with an exact block destination");
 
-        player.moveTo(player.getX(), player.getY(), player.getZ() + 1.0);
+        player.moveTo(player.getX() - 4.0, player.getY(), player.getZ());
         h.assertTrue(move.getTarget().currentBlockPosition().equals(clicked), "destination followed a moving player");
+        boolean[] arrived = {false};
         for (int tick = 1; tick <= 115; tick += 5) {
-            h.runAfterDelay(tick, () -> controller.update(h.getLevel(), List.of(player)));
+            h.runAfterDelay(tick, () -> {
+                arrived[0] |= target.blockPosition().equals(clicked);
+                controller.update(h.getLevel(), List.of(player));
+            });
         }
-        h.succeedWhen(() -> h.assertTrue(target.blockPosition().equals(clicked), "villager has not entered the original clicked block"));
+        h.succeedWhen(() -> {
+            h.assertTrue(arrived[0], "villager has not entered the original clicked block");
+            h.assertTrue(target.distanceToSqr(player) <= 9.0, "villager did not resume ordinary following after arrival");
+        });
+    }
+
+    @GameTest(template = "doll_walk_path")
+    public static void dollPointCommandsKeepActivePathAndDoNotQueueLosingPlayer(GameTestHelper h) {
+        pathFloor(h);
+        var target = villager(h, 1, 1);
+        target.setOnGround(true);
+        var first = player(h, "doll-point-first");
+        var second = player(h, "doll-point-second");
+        first.moveTo(target.getX() + 4.0, target.getY(), target.getZ());
+        second.moveTo(target.getX() + 3.0, target.getY(), target.getZ() + 1.0);
+        var firstDoll = bind(first, InteractionHand.MAIN_HAND, target);
+        var secondDoll = bind(second, InteractionHand.MAIN_HAND, target);
+        var controller = new DollFollowing();
+        h.assertTrue(controller.direct(first, InteractionHand.MAIN_HAND, firstDoll), "first click was refused");
+        h.assertFalse(controller.direct(second, InteractionHand.MAIN_HAND, secondDoll),
+                "a competing order was queued before the next controller update");
+        controller.update(h.getLevel(), List.of(first, second));
+        var active = target.getBrain().getMemory(MemoryModuleType.WALK_TARGET).orElseThrow();
+        h.assertTrue(controller.direct(first, InteractionHand.MAIN_HAND, firstDoll), "repeat click was refused");
+        controller.update(h.getLevel(), List.of(first, second));
+        h.assertTrue(target.getBrain().getMemory(MemoryModuleType.WALK_TARGET).orElseThrow() == active,
+                "repeat click replaced the active route");
+        h.assertFalse(controller.direct(second, InteractionHand.MAIN_HAND, secondDoll), "a competing point order was queued");
+        first.moveTo(first.getX() - 1.0, first.getY(), first.getZ());
+        h.assertTrue(controller.direct(first, InteractionHand.MAIN_HAND, firstDoll), "new point was refused");
+        controller.update(h.getLevel(), List.of(first, second));
+        h.assertTrue(target.getBrain().getMemory(MemoryModuleType.WALK_TARGET).isEmpty(),
+                "changing the point bypassed the route check interval");
+        first.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        controller.update(h.getLevel(), List.of(first, second));
+        h.assertTrue(target.getBrain().getMemory(MemoryModuleType.WALK_TARGET).orElseThrow().getCloseEnoughDist() == 1,
+                "the losing point command survived and took over");
+        h.succeed();
+    }
+
+    @GameTest(template = "doll_walk_path")
+    public static void dollLeavesNoAiVillagersAlone(GameTestHelper h) {
+        pathFloor(h);
+        var target = villager(h, 1, 1);
+        target.setNoAi(true);
+        var player = player(h, "doll-no-ai");
+        player.moveTo(target.getX() + 4.0, target.getY(), target.getZ());
+        var doll = bind(player, InteractionHand.MAIN_HAND, target);
+        var controller = new DollFollowing();
+        h.assertFalse(controller.direct(player, InteractionHand.MAIN_HAND, doll), "NoAI villager accepted a point command");
+        controller.update(h.getLevel(), List.of(player));
+        h.assertTrue(target.getBrain().getMemory(MemoryModuleType.WALK_TARGET).isEmpty(), "NoAI villager received a route");
+        h.assertFalse(target.hasEffect(MobEffects.GLOWING), "NoAI villager glowed");
+        h.succeed();
+    }
+
+    @GameTest(template = "doll_walk_path")
+    public static void dollLeavesNativePathFailureMemoryIntact(GameTestHelper h) {
+        pathFloor(h);
+        var target = villager(h, 1, 1);
+        target.setOnGround(true);
+        var player = player(h, "doll-native-patrol");
+        player.moveTo(target.getX() + 4.0, target.getY(), target.getZ());
+        bind(player, InteractionHand.MAIN_HAND, target);
+        var controller = new DollFollowing();
+        long nativeFailure = h.getLevel().getGameTime() - 2;
+        target.getBrain().setMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE, nativeFailure);
+        controller.update(h.getLevel(), List.of(player));
+        isolateForTest(h, controller, () -> {}, () -> {
+            h.assertTrue(target.getX() != h.absolutePos(new BlockPos(1, 2, 1)).getX() + 0.5,
+                    "fixture did not make the villager start walking");
+            h.assertTrue(target.getBrain().getMemory(MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE)
+                    .filter(tick -> tick == nativeFailure).isPresent(), "doll route erased a native path failure");
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            controller.update(h.getLevel(), List.of(player));
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "doll_walk_path")
+    public static void blockedDollRouteDoesNotLeaveNativePathFailure(GameTestHelper h) {
+        pathFloor(h);
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(0, 2, 0), new BlockPos(2, 3, 2))) {
+            if (pos.getX() != 1 || pos.getZ() != 1) h.setBlock(pos, Blocks.STONE);
+        }
+        var target = villager(h, 1, 1);
+        target.setOnGround(true);
+        var player = player(h, "doll-blocked");
+        player.moveTo(target.getX() + 4.0, target.getY(), target.getZ());
+        bind(player, InteractionHand.MAIN_HAND, target);
+        var controller = new DollFollowing();
+        var failure = MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE;
+        controller.update(h.getLevel(), List.of(player));
+        boolean[] attempted = {false};
+        isolateForTest(h, controller,
+                () -> attempted[0] |= target.getBrain().hasMemoryValue(failure), () -> {
+                    h.assertTrue(attempted[0], "fixture did not make the doll route fail");
+                    player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                    controller.update(h.getLevel(), List.of(player));
+                    h.assertFalse(target.getBrain().hasMemoryValue(failure), "doll route left a native path failure");
+                    h.succeed();
+                });
+    }
+
+    private static void isolateForTest(GameTestHelper h, DollFollowing controller, Runnable beforeRestore, Runnable verify) {
+        Consumer<TickEvent.LevelTickEvent> isolate = event -> {
+            if (event.level != h.getLevel()) return;
+            if (event.phase == TickEvent.Phase.START) {
+                controller.isolatePathFailure(h.getLevel());
+            } else {
+                beforeRestore.run();
+                controller.restorePathFailure(h.getLevel());
+            }
+        };
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, TickEvent.LevelTickEvent.class, isolate);
+        h.runAfterDelay(6, () -> {
+            MinecraftForge.EVENT_BUS.unregister(isolate);
+            controller.restorePathFailure(h.getLevel());
+            verify.run();
+        });
     }
 
     @GameTest(template = "doll_walk_path")
@@ -233,15 +359,20 @@ public final class StitchedDollGameTests {
                 "an unreachable exact block accepted a partial route");
 
         player.releaseUsingItem();
-        player.moveTo(target.getX() + 4.0, target.getY(), target.getZ());
-        doll.getItem().use(h.getLevel(), player, InteractionHand.MAIN_HAND);
-        Writ.DOLL_FOLLOWING.update(h.getLevel(), List.of(player));
-        h.assertTrue(target.getBrain().getMemory(MemoryModuleType.WALK_TARGET).orElseThrow().getTarget()
-                .currentBlockPosition().equals(player.blockPosition()), "the true item-use entry did not set an exact destination");
-        player.releaseUsingItem();
-        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        Writ.DOLL_FOLLOWING.update(h.getLevel(), List.of(player));
-        h.succeed();
+        target.setNoAi(true);
+        h.runAfterDelay(21, () -> {
+            target.setNoAi(false);
+            player.moveTo(target.getX() + 4.0, target.getY(), target.getZ());
+            target.setOnGround(true);
+            doll.getItem().use(h.getLevel(), player, InteractionHand.MAIN_HAND);
+            Writ.DOLL_FOLLOWING.update(h.getLevel(), List.of(player));
+            h.assertTrue(target.getBrain().getMemory(MemoryModuleType.WALK_TARGET).orElseThrow().getTarget()
+                    .currentBlockPosition().equals(player.blockPosition()), "the true item-use entry did not set an exact destination");
+            player.releaseUsingItem();
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            Writ.DOLL_FOLLOWING.update(h.getLevel(), List.of(player));
+            h.succeed();
+        });
     }
 
     @GameTest(template = "empty")
