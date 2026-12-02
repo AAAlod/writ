@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -56,7 +57,7 @@ public final class LightningToolEvents {
             return;
         }
         Entity entity = event.getTarget();
-        if (!(entity instanceof LivingEntity target)) {
+        if (!(entity instanceof LivingEntity target) || target instanceof ArmorStand) {
             // 非生物：雷击不处理，原有实体交互继续。
             return;
         }
@@ -83,7 +84,7 @@ public final class LightningToolEvents {
 
         LightningMode mode = LightningModeSelector.modeFor(player);
         LightningPrototype.StrikeResult result = LightningPrototype.strike(player, target, mode);
-        if (result.applied()) {
+        if (result.applied() || (mode == LightningMode.REAL && result.succeeded())) {
             if (tool.causesDirectBacklash()) {
                 LightningPrototype.applyDirectBacklash(player);
             }

@@ -22,7 +22,9 @@ public final class CooldownTracker {
         LIGHTNING
     }
 
+    private static final int PRUNE_INTERVAL_TICKS = 1200;
     private static final Map<UUID, long[]> DEADLINES = new HashMap<>();
+    private static long nextPruneTick = Long.MIN_VALUE;
 
     private CooldownTracker() {
     }
@@ -49,18 +51,15 @@ public final class CooldownTracker {
      * 开始一条动作冷却。{@code durationTicks <= 0} 表示该动作关闭冷却。
      */
     public static void start(UUID playerId, Action action, long now, int durationTicks) {
+        if (now >= nextPruneTick) {
+            DEADLINES.values().removeIf(deadlines -> allExpired(deadlines, now));
+            nextPruneTick = now + PRUNE_INTERVAL_TICKS;
+        }
         long[] deadlines = DEADLINES.get(playerId);
         if (durationTicks <= 0) {
             if (deadlines != null) {
                 deadlines[action.ordinal()] = 0L;
-                boolean allClear = true;
-                for (long deadline : deadlines) {
-                    if (deadline != 0L) {
-                        allClear = false;
-                        break;
-                    }
-                }
-                if (allClear) {
+                if (allExpired(deadlines, now)) {
                     DEADLINES.remove(playerId);
                 }
             }
@@ -73,8 +72,18 @@ public final class CooldownTracker {
         deadlines[action.ordinal()] = now + durationTicks;
     }
 
+    private static boolean allExpired(long[] deadlines, long now) {
+        for (long deadline : deadlines) {
+            if (deadline > now) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /** 服务器停止时清理运行态。 */
     public static void clearAll() {
         DEADLINES.clear();
+        nextPruneTick = Long.MIN_VALUE;
     }
 }

@@ -1,7 +1,9 @@
 package ke.writ.crystal.interaction;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -13,10 +15,8 @@ import java.util.UUID;
  */
 public final class InteractionGate {
 
-    private record Attempt(int targetEntityId, long tick) {
-    }
-
-    private static final Map<UUID, Attempt> LAST_ATTEMPTS = new HashMap<>();
+    private static final Map<UUID, Set<Integer>> TARGETS_BY_PLAYER = new HashMap<>();
+    private static long currentTick = Long.MIN_VALUE;
 
     private InteractionGate() {
     }
@@ -24,19 +24,19 @@ public final class InteractionGate {
     /**
      * 尝试开启一次交互结算。
      *
-     * @return true 表示本次交互可以结算；false 表示与上一次结算相同（同目标同刻），应跳过
+     * @return true 表示本次交互可以结算；false 表示该玩家本刻已尝试对这个目标结算，应跳过
      */
     public static boolean tryBegin(UUID playerId, int targetEntityId, long nowTick) {
-        Attempt previous = LAST_ATTEMPTS.get(playerId);
-        if (previous != null && previous.tick() == nowTick && previous.targetEntityId() == targetEntityId) {
-            return false;
+        if (currentTick != nowTick) {
+            TARGETS_BY_PLAYER.clear();
+            currentTick = nowTick;
         }
-        LAST_ATTEMPTS.put(playerId, new Attempt(targetEntityId, nowTick));
-        return true;
+        return TARGETS_BY_PLAYER.computeIfAbsent(playerId, ignored -> new HashSet<>()).add(targetEntityId);
     }
 
     /** 服务器停止时清理运行态。 */
     public static void clearAll() {
-        LAST_ATTEMPTS.clear();
+        TARGETS_BY_PLAYER.clear();
+        currentTick = Long.MIN_VALUE;
     }
 }

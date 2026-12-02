@@ -3,10 +3,12 @@ package ke.writ.crystal.crafting;
 import com.google.gson.JsonObject;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraftforge.common.crafting.IIngredientSerializer;
 import org.jetbrains.annotations.Nullable;
@@ -36,7 +38,8 @@ public final class ChannelingBookIngredient extends Ingredient {
 
     private ChannelingBookIngredient() {
         // 供配方书/JEI 等展示用的样本物品（匹配仍由 test 决定）。
-        super(Stream.of(new ItemValue(new ItemStack(Items.ENCHANTED_BOOK))));
+        super(Stream.of(new ItemValue(EnchantedBookItem.createForEnchantment(
+                new EnchantmentInstance(Enchantments.CHANNELING, 1)))));
     }
 
     public static ChannelingBookIngredient instance() {

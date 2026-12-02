@@ -28,6 +28,8 @@ import net.minecraftforge.event.ForgeEventFactory;
  */
 public final class LightningPrototype {
 
+    private static final String TOOL_LIGHTNING = "writ:crystal_tool_lightning";
+
     /**
      * 原型临时参数：合法目标距离上限（格）。
      *
@@ -51,7 +53,8 @@ public final class LightningPrototype {
         TARGET_UNAVAILABLE,
         SELF_TARGET,
         WRONG_LEVEL,
-        TOO_FAR
+        TOO_FAR,
+        BOLT_SPAWN_FAILED
     }
 
     public record StrikeResult(Validation validation, LightningMode mode, boolean boltSpawned,
@@ -60,13 +63,18 @@ public final class LightningPrototype {
             return this.validation == Validation.OK && this.boltSpawned;
         }
 
-        /** 是否真的对目标生效（精准模式下被 Forge {@code EntityStruckByLightningEvent} 取消时为 false）。 */
+        /** 是否已同步对目标执行精准结算；真实模式由闪电实体后续结算。 */
         public boolean applied() {
             return this.succeeded() && this.appliedToTarget;
         }
     }
 
     private LightningPrototype() {
+    }
+
+    /** 供宿主区别晶石工具生成的雷电与自然雷电等其他来源。 */
+    public static boolean isToolLightning(LightningBolt bolt) {
+        return bolt.getPersistentData().getBoolean(TOOL_LIGHTNING);
     }
 
     /** 服务端侧目标校验：存活、不是自己、同维度、距离合法。 */
@@ -97,17 +105,21 @@ public final class LightningPrototype {
         ServerLevel level = caster.serverLevel();
         LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
         if (bolt == null) {
-            return new StrikeResult(Validation.TARGET_UNAVAILABLE, mode, false, false);
+            return new StrikeResult(Validation.BOLT_SPAWN_FAILED, mode, false, false);
         }
         // 闪电实体放在目标脚部 + 0.5 格（目标所在方块中部）：原版用 y-1e-6 取落点方块，
         // 这样落点方块就是目标所在方块而不是脚下地面，真实模式的点燃与落点语义才正确。
         bolt.moveTo(target.getX(), target.getY() + 0.5D, target.getZ());
         bolt.setCause(caster);
         bolt.setDamage(LOW_TARGET_DAMAGE);
+        bolt.getPersistentData().putBoolean(TOOL_LIGHTNING, true);
+        boolean precise = mode == LightningMode.PRECISE;
+        bolt.setVisualOnly(precise);
+        if (!level.addFreshEntity(bolt)) {
+            return new StrikeResult(Validation.BOLT_SPAWN_FAILED, mode, false, false);
+        }
 
-        if (mode == LightningMode.PRECISE) {
-            bolt.setVisualOnly(true);
-            level.addFreshEntity(bolt);
+        if (precise) {
             if (ForgeEventFactory.onEntityStruckByLightning(target, bolt)) {
                 // 其他模组取消了对该目标的雷击结算：只保留视觉实体，不伤害、不转化。
                 return new StrikeResult(Validation.OK, mode, true, false);
@@ -115,9 +127,8 @@ public final class LightningPrototype {
             target.thunderHit(level, bolt);
             return new StrikeResult(Validation.OK, mode, true, true);
         }
-        level.addFreshEntity(bolt);
         // 真实模式的逐实体结算由原版 bolt tick 延迟执行（含 Forge EntityStruckByLightningEvent 的取消语义）。
-        return new StrikeResult(Validation.OK, mode, true, true);
+        return new StrikeResult(Validation.OK, mode, true, false);
     }
 
     /** 晶石直接接触反噬；法杖不调用。 */
