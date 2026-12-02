@@ -1,7 +1,7 @@
 {
   "modules": {
     "crystal-tools": {
-      "commit": "033453d61705bfaef7ce6560e318001e1cdefa20",
+      "commit": "0cb72d20a4acfad7cf7a38abd24fbe5e2577af1a",
       "files": {
         "src/main/java/ke/writ/crystal/CrystalToolsIds.java": "07b4a01b10f94d19fd97f0777875d2159f3ab3d847d4910fc1d5c247e3826958",
         "src/main/java/ke/writ/crystal/CrystalToolsModule.java": "ddc28a106ba1b7cb0ffba31d1fcf1d420705bb8d1f3285348d236020873802fc",
@@ -13,8 +13,8 @@
         "src/main/java/ke/writ/crystal/enlightenment/EnlightenmentFeedback.java": "1be43f9267c470b3b5a03d95299ef80c0a6a7b7ebe9304d07e72bf9e5f257bf3",
         "src/main/java/ke/writ/crystal/enlightenment/EnlightenmentLogic.java": "bddb3598eb83a85b7ba19cffa1d225afc06474362ea95238307cab9b152139eb",
         "src/main/java/ke/writ/crystal/enlightenment/EnlightenmentOutcome.java": "21a2a11ab43fff150bfd3eee679dc99fe1c250b0ab5202ef21ceb87003b1e0b7",
-        "src/main/java/ke/writ/crystal/event/CrystalToolEvents.java": "7c40f4c12276fbf783e49ef505d4c82cc6931f2b9fe673a0223650c265be06b4",
-        "src/main/java/ke/writ/crystal/event/LightningToolEvents.java": "c55420ea7e5cfe994bb809798e0a6525a0aa9cf007211e5e7c99e8d3fd0707df",
+        "src/main/java/ke/writ/crystal/event/CrystalToolEvents.java": "061712b8d1b4aaa4a55b0d23c4feb44957ccee6e0bb3b55f701b69cf2d44d4f1",
+        "src/main/java/ke/writ/crystal/event/LightningToolEvents.java": "d582d969f2c4f59cff0571cd937454e8c2ce9e4776d14ce72758f61ab4842de6",
         "src/main/java/ke/writ/crystal/interaction/InteractionGate.java": "eb522443f596c96918e458c5c5b3b4f15a9b6b24554d16c1d57504b23891a06c",
         "src/main/java/ke/writ/crystal/item/EnlightenmentCrystalItem.java": "9517da3570c59d19d8373e4152b2c953707ccff8dff45f144674ce7a6b323bfc",
         "src/main/java/ke/writ/crystal/item/LightningCrystalItem.java": "48ccf894625e5f395f7d325d809644bb4ebd7b693157c86976b9a222d25301b7",
@@ -45,7 +45,7 @@
         "src/main/resources/data/writ/recipes/lightning_staff.json": "41f6fd19a14bf33465b70630724ebe0458fc0bd9498c0aa8ca1d29671cee0675",
         "src/main/resources/data/writ/recipes/lightning_staff_direct.json": "05bd1dd5a91cd57dd05fd0ac73066fd01b7e226fc66b0ecbdd1c96cd94e572af"
       },
-      "tree": "78ce8c43e1b7e292f818e34e4d68305ee2eafb8b"
+      "tree": "32de613f578d17e07c26ed53c78a23c4e53094d7"
     },
     "resonance-device": {
       "commit": "7742739df51ca18e0b2ce692f6c173aef8f94301",

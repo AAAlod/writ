@@ -20,7 +20,7 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 /**
- * 点化晶石的服务端实体交互入口。
+ * 点化晶石的实体交互入口，效果由服务端结算。
  *
  * <p>使用 Forge 普通实体交互事件（{@link PlayerInteractEvent.EntityInteract}），在 LOWEST 优先级
  * 最后处理并检查取消状态：其他监听器在更早位置取消/拦截时不抢先写入状态。非村民目标不拦截，
@@ -41,19 +41,21 @@ public final class CrystalToolEvents {
             // 遵守其他监听器取消普通实体交互的结果。
             return;
         }
-        if (event.getLevel().isClientSide()) {
-            return;
-        }
         ItemStack stack = event.getItemStack();
         if (!(stack.getItem() instanceof EnlightenmentCrystalItem)) {
             return;
         }
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
+        Entity target = event.getTarget();
+        if (!(target instanceof Villager villager) || !villager.isAlive() || villager.level() != event.getLevel()) {
+            // 非村民（或不可用目标）：点化不处理，保留原有实体交互。
             return;
         }
-        Entity target = event.getTarget();
-        if (!(target instanceof Villager villager) || !villager.isAlive() || villager.level() != player.level()) {
-            // 非村民（或不可用目标）：点化不处理，保留原有实体交互。
+        if (event.getLevel().isClientSide()) {
+            // Forge 已发送本次实体交互，客户端消费结果可阻止同次点击回退到副手。
+            consumeInteraction(event);
+            return;
+        }
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
 

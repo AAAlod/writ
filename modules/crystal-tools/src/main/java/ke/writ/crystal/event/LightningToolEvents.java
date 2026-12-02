@@ -21,7 +21,7 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 /**
- * 阶段 05 雷击工具的服务端实体交互入口。
+ * 阶段 05 雷击工具的实体交互入口，效果由服务端结算。
  *
  * <ul>
  *   <li>沿用普通实体交互事件，在 LOWEST 优先级最后处理并尊重取消结果——这是宿主对「契约豁免」等策略
@@ -47,19 +47,21 @@ public final class LightningToolEvents {
         if (event.isCanceled()) {
             return;
         }
-        if (event.getLevel().isClientSide()) {
-            return;
-        }
         ItemStack stack = event.getItemStack();
         if (!(stack.getItem() instanceof LightningToolItem tool)) {
-            return;
-        }
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
         Entity entity = event.getTarget();
         if (!(entity instanceof LivingEntity target) || target instanceof ArmorStand) {
             // 非生物：雷击不处理，原有实体交互继续。
+            return;
+        }
+        if (event.getLevel().isClientSide()) {
+            // Forge 已发送本次实体交互，客户端消费结果可阻止同次点击回退到副手。
+            consumeInteraction(event);
+            return;
+        }
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
 
