@@ -42,18 +42,20 @@ public final class LightningHostGameTests {
         var recipes = level.getRecipeManager();
         var crystal = recipes.byKey(new ResourceLocation(Writ.ID, "lightning_crystal")).orElseThrow();
         var staff = recipes.byKey(new ResourceLocation(Writ.ID, "lightning_staff")).orElseThrow();
+        var directStaff = recipes.byKey(new ResourceLocation(Writ.ID, "lightning_staff_direct")).orElseThrow();
         var buffer = new FriendlyByteBuf(Unpooled.buffer());
         List<Recipe<?>> decoded;
         try {
-            new ClientboundUpdateRecipesPacket(List.of(crystal, staff)).write(buffer);
+            new ClientboundUpdateRecipesPacket(List.of(crystal, staff, directStaff)).write(buffer);
             decoded = new ClientboundUpdateRecipesPacket(buffer).getRecipes();
         } finally {
             buffer.release();
         }
-        helper.assertTrue(decoded.size() == 2 && decoded.get(0) instanceof ShapelessRecipe
-                && decoded.get(1) instanceof ShapelessRecipe, "both integrated recipes must sync as shapeless");
+        helper.assertTrue(decoded.size() == 3 && decoded.stream().allMatch(ShapelessRecipe.class::isInstance),
+                "all three integrated recipes must sync as shapeless");
         var crystalRecipe = (ShapelessRecipe) decoded.get(0);
         var staffRecipe = (ShapelessRecipe) decoded.get(1);
+        var directStaffRecipe = (ShapelessRecipe) decoded.get(2);
         var ingredient = crystalRecipe.getIngredients().stream()
                 .filter(ChannelingBookIngredient.class::isInstance).findFirst().orElseThrow();
         helper.assertTrue(ingredient.getItems().length > 0
@@ -66,7 +68,16 @@ public final class LightningHostGameTests {
         helper.assertTrue(crystalRecipe.matches(grid, level)
                         && crystalRecipe.assemble(grid, level.registryAccess()).is(CrystalToolsModule.LIGHTNING_CRYSTAL.get()),
                 "an integrated recipe decoded from the network should accept a Channeling book");
+        helper.assertFalse(directStaffRecipe.matches(grid, level), "the direct staff recipe needs a stick");
+        grid.setItem(0, new ItemStack(Items.STICK));
+        helper.assertTrue(directStaffRecipe.matches(grid, level),
+                "the synced direct staff recipe should accept a stick, crystal and Channeling book in shuffled slots");
+        var result = directStaffRecipe.assemble(grid, level.registryAccess());
+        helper.assertTrue(result.is(CrystalToolsModule.LIGHTNING_STAFF.get()) && result.getCount() == 1,
+                "the synced direct staff recipe must craft exactly one staff");
         grid.setItem(7, EnchantedBookItem.createForEnchantment(new EnchantmentInstance(Enchantments.MENDING, 1)));
+        helper.assertFalse(directStaffRecipe.matches(grid, level), "a book without Channeling must not craft a staff");
+        grid.setItem(0, ItemStack.EMPTY);
         helper.assertFalse(crystalRecipe.matches(grid, level), "a book without Channeling must not match");
         grid.setItem(1, new ItemStack(Items.STICK));
         grid.setItem(7, new ItemStack(CrystalToolsModule.LIGHTNING_CRYSTAL.get()));
