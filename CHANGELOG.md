@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.0
+
+### Gameplay
+
+- Added the Stitched Doll. Witches have a 1% chance to drop an unbound doll, and each woodland mansion loot chest has a 50% chance to contain one by default.
+- Sneak-right-click an adult villager to bind a doll to it. A bound doll gets a random appearance and occupies its own inventory slot. In Survival, a baby villager takes one unbound doll if you try to bind it.
+- Hold the doll to guide its villager within three blocks. Right-click to send the villager to the block where you stand. The villager glows while being guided.
+
+### Server settings and fixes
+
+- Set `[stitched_doll].max_follow_distance` in `config/writ-common.toml` to change the default maximum guiding distance of 32 blocks. Datapacks can override both doll loot modifiers.
+- The Resonance Focus now lets armor stand interactions proceed normally. With the cooldown disabled, it processes each player and target pair only once per game tick.
+
 ## 1.1.3
 
 ### Gameplay
