@@ -59,25 +59,12 @@ final class StitchedDollItem extends Item {
             return InteractionResultHolder.pass(stack);
         }
         if (level.isClientSide) {
-            InteractionResult result = DollInput.clientUse.apply(hand, target);
-            if (result != null) return new InteractionResultHolder<>(result, stack);
+            return new InteractionResultHolder<>(DollInput.clientUse.apply(hand, target), stack);
         } else if (player instanceof ServerPlayer serverPlayer) {
-            boolean usesPressPacket = serverPlayer.connection != null
-                    && DollInput.supported(serverPlayer.connection.connection);
-            if (usesPressPacket) {
-                if (DollInput.takePress(serverPlayer, hand, target)) DollInput.direct(serverPlayer, hand);
-                return InteractionResultHolder.consume(stack);
-            }
-            if (!DollInput.direct(serverPlayer, hand)) return InteractionResultHolder.consume(stack);
+            if (DollInput.takePress(serverPlayer, hand, target)) DollInput.direct(serverPlayer, hand);
+            return InteractionResultHolder.consume(stack);
         }
-        // Peers from the previous stage build still use the original right-click protocol.
-        player.startUsingItem(hand);
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
-    }
-
-    @Override
-    public int getUseDuration(ItemStack stack) {
-        return 72000;
+        return InteractionResultHolder.pass(stack);
     }
 
     static void interact(PlayerInteractEvent.EntityInteract event) {

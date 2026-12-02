@@ -28,7 +28,7 @@
       "tree": "11aff4369f6791f161a2331e52385d93e123af77"
     },
     "writ-core": {
-      "commit": "89feba3c5cb58f43ec337129b3518a1d80f814dd",
+      "commit": "7ddb486bffa037f52e7d8b5d42cab7d113415d5e",
       "files": {
         "src/gametest/datapack/data/probe/loot_tables/chests/isolated.json": "fab62d482f0f009c21599a01f03ed2fe600495a112759cbbba4783b8f75a0218",
         "src/gametest/datapack/data/probe/tags/items/chaos_items.json": "227c128f55bac2c3c2fb8ce420fee3805ea2ba5a1f1953f5568394515efdc927",
@@ -71,7 +71,7 @@
         "src/gametest/java/ke/writ/ProfessionExpansionGameTests.java": "63b618cdcfd7ca92583ddd84318bc670abc56de8cd74113cf32be135bec06516",
         "src/gametest/java/ke/writ/RandomWritGameTests.java": "621479df885c986d688bb99c6853b878d1f3b67d0c8a3103351f4ae1b9dfe8bf",
         "src/gametest/java/ke/writ/RecipeGameTests.java": "cbc403430872951e385dee342ccedb4d04fed15acd2f186451aeff7966b081e8",
-        "src/gametest/java/ke/writ/StitchedDollGameTests.java": "52f38fac11d3bf646ea6a22e037c0f55bca816b127697b3999aeb07a133fa40c",
+        "src/gametest/java/ke/writ/StitchedDollGameTests.java": "4ae4663efed4fa3a74133d55c45c017d96a9f01997046e703d50749b4eae49b4",
         "src/gametest/java/ke/writ/TestRestore.java": "198f76c6f45b3c2fec45e77201c4857b7644834c3f91501fe3f90b035c9ed307",
         "src/gametest/java/ke/writ/TooltipGameTests.java": "6338bc7fbfec1d5876f875da31921326d87d40e55eedb4c83a7509b5b345a3cd",
         "src/gametest/java/ke/writ/TradeGameTests.java": "e9511008d4432b293f4eccb450b070cb33516df29981b0d3d0f2458b7f3da833",
@@ -89,9 +89,9 @@
         "src/main/java/ke/writ/ConfigFile.java": "54688a13a1ae7bf178b236c0f3b29e9b147a6dcb22f81d7f0a958096aa09617f",
         "src/main/java/ke/writ/ContainerPayments.java": "c2f89489f7a225d28d26d3a8a5708391e3606bfbfdb501f51926145dd8af9cdd",
         "src/main/java/ke/writ/ContractExemption.java": "1444b7ecd0660143c60aa07730bf5bfe0dd2f891804e97ecbb2945c6dead9d3d",
-        "src/main/java/ke/writ/DollClient.java": "773543637dc9cc167e5a53fd950df24867e449d319d3bc6c858e061dc9e0b352",
+        "src/main/java/ke/writ/DollClient.java": "b099d4ed8288119e0cefa49fe0244d5d80802cfd9eba7f0ffc0066b53bda9855",
         "src/main/java/ke/writ/DollFollowing.java": "41c42fbef1dcc3190c0b76a667e34dd7553158fd923a89f0e5d09557a753883e",
-        "src/main/java/ke/writ/DollInput.java": "52a226a774a5c5de7a91a1c1637f2e376995f5ed959a9596fcb4dc8b9613ea94",
+        "src/main/java/ke/writ/DollInput.java": "3e8ea312ef079cf0d3b28f05e82e6da8cdc02fae3e304444f5f5f1882a11b3bb",
         "src/main/java/ke/writ/HeroGifts.java": "6d88e2149dd5d6dd8a1fffd2488874b7f6a42d9b5382b350da7b0fc5bd71dfb5",
         "src/main/java/ke/writ/ItemNbt.java": "54656e8155181b26a3db04f7fd16b8cd003e6bba57c3635ff07149d337af13d6",
         "src/main/java/ke/writ/Limits.java": "bd0241788870d8dce68175569af4b80b41243a2f6feb2800cf4161e36c40c9b9",
@@ -105,7 +105,7 @@
         "src/main/java/ke/writ/ReloadStats.java": "3dde056f4ed3148cfb1148850578a1a09bbc8e8b753fb6cc4ae24370fbfbcbcd",
         "src/main/java/ke/writ/SnapshotView.java": "1fca160230d2d81d42694cae4813fcc4eef64f56a1e768242f63fb95d35ff5f1",
         "src/main/java/ke/writ/SourceData.java": "a5242eb87c261b786838fc90d1d1ef3d972b4239f7c89ce10a223e629759ff02",
-        "src/main/java/ke/writ/StitchedDollItem.java": "be2b4befddcdb1dadc174293476860d54309864a2e67d5272c66c907c0cd854b",
+        "src/main/java/ke/writ/StitchedDollItem.java": "379570d9107d50f3f279b3ece67e9d795d761219c9169292f07a8f5b65ca66b2",
         "src/main/java/ke/writ/StitchedDollLoot.java": "3059339d0c996d87b2b0467d700f710487fd76810a70286beda4949167e59b16",
         "src/main/java/ke/writ/Texts.java": "ddb6f3a8db8a995c78e4438cfe05232dab70c3df3e5e04c2b68725230559cc7c",
         "src/main/java/ke/writ/VariantBridge.java": "3dd1e7983c9ae034887e5e0b0cf43e7adb6c96be91468cdfba33ac86f0944afd",
@@ -453,7 +453,7 @@
         "src/test/resources/migration/mason-premerge.json": "0ebe61c223fe41f70d96a702f7013332b9c8e47a6f06b7ab8212f4e12f4045f4",
         "src/test/resources/migration/trade-system-before.json": "05511aa397798891c71e8d78b9051fffa1247a502913490740bfcc0cd9894690"
       },
-      "tree": "06c67fd6cfae3dac03d0e3c9d4b41608423c9d7a"
+      "tree": "2a8400fe8a249d54eb34d01c01d4f862bfda8aa7"
     }
   },
   "schema": 1

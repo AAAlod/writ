@@ -6,11 +6,17 @@ import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -18,9 +24,12 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
@@ -303,9 +312,7 @@ public final class StitchedDollGameTests {
     @GameTest(template = "doll_walk_path")
     public static void blockedDollRouteDoesNotLeaveNativePathFailure(GameTestHelper h) {
         pathFloor(h);
-        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(0, 2, 0), new BlockPos(2, 3, 2))) {
-            if (pos.getX() != 1 || pos.getZ() != 1) h.setBlock(pos, Blocks.STONE);
-        }
+        encloseDollTarget(h);
         var target = villager(h, 1, 1);
         target.setOnGround(true);
         var player = player(h, "doll-blocked");
@@ -323,6 +330,89 @@ public final class StitchedDollGameTests {
                     h.assertFalse(target.getBrain().hasMemoryValue(failure), "doll route left a native path failure");
                     h.succeed();
                 });
+    }
+
+    @GameTest(template = "doll_walk_path", timeoutTicks = 1450)
+    public static void blockedDollFollowingKeepsVillagerPoiMemory(GameTestHelper h) {
+        pathFloor(h);
+        // The villager can reach both POIs inside the enclosure. Only the doll is outside.
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(0, 2, 0), new BlockPos(4, 3, 2))) {
+            if (pos.getX() == 0 || pos.getX() == 4 || pos.getZ() != 1) h.setBlock(pos, Blocks.STONE);
+        }
+        var homePos = new BlockPos(1, 2, 1);
+        var jobPos = new BlockPos(3, 2, 0);
+        var bed = Blocks.WHITE_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.WEST);
+        h.setBlock(homePos.east(), bed.setValue(BedBlock.PART, BedPart.FOOT));
+        h.setBlock(homePos, bed.setValue(BedBlock.PART, BedPart.HEAD));
+        h.setBlock(jobPos, Blocks.COMPOSTER);
+        var target = villager(h, 3, 1);
+        target.setVillagerData(target.getVillagerData().setProfession(VillagerProfession.FARMER));
+        target.setVillagerXp(1);
+        target.refreshBrain(h.getLevel());
+        target.setOnGround(true);
+        var player = player(h, "doll-blocked-poi");
+        player.moveTo(target.getX() + 4.0, target.getY(), target.getZ());
+        bind(player, InteractionHand.MAIN_HAND, target);
+        var level = h.getLevel();
+        var home = GlobalPos.of(level.dimension(), h.absolutePos(homePos));
+        var job = GlobalPos.of(level.dimension(), h.absolutePos(jobPos));
+        var failure = MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE;
+        var controller = new DollFollowing();
+        controller.update(level, List.of(player));
+        boolean[] attempted = {false};
+        Consumer<TickEvent.LevelTickEvent> follow = event -> {
+            if (event.level != level) return;
+            if (event.phase == TickEvent.Phase.START) {
+                controller.isolatePathFailure(level);
+            } else {
+                attempted[0] |= target.getBrain().hasMemoryValue(failure);
+                controller.restorePathFailure(level);
+                if (level.getGameTime() % 5 == 0) controller.update(level, List.of(player));
+            }
+        };
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, TickEvent.LevelTickEvent.class, follow);
+        h.runAfterDelay(1280, () -> MinecraftForge.EVENT_BUS.unregister(follow));
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    var poi = level.getPoiManager();
+                    h.assertTrue(poi.take(type -> true, (type, pos) -> pos.equals(home.pos()), home.pos(), 0).isPresent(),
+                            "fixture could not reserve the bed");
+                    h.assertTrue(poi.take(type -> true, (type, pos) -> pos.equals(job.pos()), job.pos(), 0).isPresent(),
+                            "fixture could not reserve the workstation");
+                    target.getBrain().setMemory(MemoryModuleType.HOME, home);
+                    target.getBrain().setMemory(MemoryModuleType.JOB_SITE, job);
+                })
+                .thenIdle(1240)
+                .thenExecute(() -> {
+                    try {
+                        h.assertTrue(attempted[0], "fixture did not produce a blocked doll route");
+                        h.assertTrue(target.getBrain().getMemory(MemoryModuleType.HOME).filter(home::equals).isPresent(),
+                                "blocked following removed the home memory");
+                        h.assertTrue(target.getBrain().getMemory(MemoryModuleType.JOB_SITE).filter(job::equals).isPresent(),
+                                "blocked following removed the job site memory");
+                        h.setBlock(jobPos, Blocks.AIR);
+                    } catch (RuntimeException exception) {
+                        MinecraftForge.EVENT_BUS.unregister(follow);
+                        throw exception;
+                    }
+                })
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    MinecraftForge.EVENT_BUS.unregister(follow);
+                    player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                    controller.update(level, List.of(player));
+                    h.assertFalse(level.getPoiManager().getType(job.pos()).isPresent(), "fixture did not remove the POI");
+                    h.assertFalse(target.getBrain().hasMemoryValue(MemoryModuleType.JOB_SITE),
+                            "the villager retained a naturally removed workstation while following");
+                })
+                .thenSucceed();
+    }
+
+    private static void encloseDollTarget(GameTestHelper h) {
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(0, 2, 0), new BlockPos(2, 3, 2))) {
+            if (pos.getX() != 1 || pos.getZ() != 1) h.setBlock(pos, Blocks.STONE);
+        }
     }
 
     private static void isolateForTest(GameTestHelper h, DollFollowing controller, Runnable beforeRestore, Runnable verify) {
@@ -350,29 +440,86 @@ public final class StitchedDollGameTests {
         target.setOnGround(true);
         var player = player(h, "doll-unreachable");
         player.moveTo(target.getX(), target.getY() + 2.0, target.getZ());
-        var doll = bind(player, InteractionHand.MAIN_HAND, target);
+        bind(player, InteractionHand.MAIN_HAND, target);
         player.setShiftKeyDown(false);
-        h.assertTrue(doll.getItem().use(h.getLevel(), player, InteractionHand.MAIN_HAND).getResult().consumesAction(),
-                "ordinary right click did not start a destination");
+        var connection = packetListener(player);
+        DollInput.markPress(player, InteractionHand.MAIN_HAND, target.getUUID(), 1);
+        usePacket(connection, 1);
         Writ.DOLL_FOLLOWING.update(h.getLevel(), List.of(player));
         h.assertFalse(target.getBrain().hasMemoryValue(MemoryModuleType.WALK_TARGET) || target.hasEffect(MobEffects.GLOWING),
                 "an unreachable exact block accepted a partial route");
 
-        player.releaseUsingItem();
         target.setNoAi(true);
         h.runAfterDelay(21, () -> {
             target.setNoAi(false);
             player.moveTo(target.getX() + 4.0, target.getY(), target.getZ());
             target.setOnGround(true);
-            doll.getItem().use(h.getLevel(), player, InteractionHand.MAIN_HAND);
+            DollInput.markPress(player, InteractionHand.MAIN_HAND, target.getUUID(), 2);
+            usePacket(connection, 2);
             Writ.DOLL_FOLLOWING.update(h.getLevel(), List.of(player));
             h.assertTrue(target.getBrain().getMemory(MemoryModuleType.WALK_TARGET).orElseThrow().getTarget()
                     .currentBlockPosition().equals(player.blockPosition()), "the true item-use entry did not set an exact destination");
-            player.releaseUsingItem();
+            h.assertFalse(player.isUsingItem(), "a doll click started using an item");
             player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             Writ.DOLL_FOLLOWING.update(h.getLevel(), List.of(player));
             h.succeed();
         });
+    }
+
+    @GameTest(template = "doll_walk_path")
+    public static void canceledDollPressCannotBePickedUpByHeldUse(GameTestHelper h) {
+        pathFloor(h);
+        var target = villager(h, 1, 1);
+        var player = player(h, "doll-canceled-use");
+        var doll = bind(player, InteractionHand.MAIN_HAND, target);
+        player.setShiftKeyDown(false);
+        player.moveTo(target.getX() + 4.0, target.getY(), target.getZ());
+        target.setOnGround(true);
+        var connection = packetListener(player);
+
+        boolean[] canceled = {false};
+        Consumer<PlayerInteractEvent.RightClickItem> cancelFirst = event -> {
+            if (event.getEntity() == player && !canceled[0]) {
+                canceled[0] = true;
+                event.setCanceled(true);
+            }
+        };
+        MinecraftForge.EVENT_BUS.addListener(
+                EventPriority.HIGHEST, false, PlayerInteractEvent.RightClickItem.class, cancelFirst);
+        try {
+            DollInput.markPress(player, InteractionHand.MAIN_HAND, target.getUUID(), 10);
+            usePacket(connection, 10);
+            usePacket(connection, 11); // Held-key repeat queued in the same server tick.
+            DollInput.markPress(player, InteractionHand.MAIN_HAND, target.getUUID(), 12);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            usePacket(connection, 12); // Vanilla discards this without posting RightClickItem.
+            player.setItemInHand(InteractionHand.MAIN_HAND, doll);
+            usePacket(connection, 13);
+            Writ.DOLL_FOLLOWING.update(h.getLevel(), List.of(player));
+            h.assertTrue(canceled[0], "fixture did not cancel the first Forge use event");
+            h.assertTrue(target.getBrain().getMemory(MemoryModuleType.WALK_TARGET).orElseThrow()
+                    .getCloseEnoughDist() > 0, "a held-use packet picked up a canceled exact order");
+
+            DollInput.markPress(player, InteractionHand.MAIN_HAND, target.getUUID(), 14);
+            usePacket(connection, 14);
+            Writ.DOLL_FOLLOWING.update(h.getLevel(), List.of(player));
+            h.assertTrue(target.getBrain().getMemory(MemoryModuleType.WALK_TARGET).orElseThrow()
+                    .getCloseEnoughDist() == 0, "a fresh press did not start an exact order");
+            h.assertFalse(player.isUsingItem(), "a valid input started the hold-to-use state");
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(cancelFirst);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            Writ.DOLL_FOLLOWING.update(h.getLevel(), List.of(player));
+        }
+        h.succeed();
+    }
+
+    private static ServerGamePacketListenerImpl packetListener(ServerPlayer player) {
+        return new ServerGamePacketListenerImpl(player.serverLevel().getServer(), new Connection(PacketFlow.SERVERBOUND), player);
+    }
+
+    private static void usePacket(ServerGamePacketListenerImpl connection, int sequence) {
+        connection.handleUseItem(new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, sequence));
     }
 
     @GameTest(template = "empty")
