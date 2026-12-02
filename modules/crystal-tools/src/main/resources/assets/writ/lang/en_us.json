@@ -1,5 +1,7 @@
 {
   "item.writ.enlightenment_crystal": "Enlightenment Crystal",
+  "item.writ.lightning_crystal": "Lightning Crystal",
+  "item.writ.lightning_staff": "Lightning Staff",
   "writ.crystal.enlightenment.tooltip.usage": "Right-click a villager: turn a nitwit into an employable villager, or grant 1 trade experience.",
   "writ.crystal.enlightenment.tooltip.cooldown": "Cooldowns are tracked per player and action: conversion %s s, trade experience %s s.",
   "writ.crystal.enlightenment.success.conversion": "The nitwit is enlightened and can now take a job.",
@@ -8,5 +10,17 @@
   "writ.crystal.enlightenment.refused.unemployed": "This villager has no profession yet.",
   "writ.crystal.enlightenment.refused.master": "This villager has already mastered their trade.",
   "writ.crystal.enlightenment.cooldown.conversion": "Conversion is cooling down: %s s remaining.",
-  "writ.crystal.enlightenment.cooldown.experience": "Trade experience is cooling down: %s s remaining."
+  "writ.crystal.enlightenment.cooldown.experience": "Trade experience is cooling down: %s s remaining.",
+  "writ.crystal.lightning_crystal.tooltip.usage": "Right-click a creature to strike it with lightning (prototype).",
+  "writ.crystal.lightning_crystal.tooltip.note": "Crystal: direct contact causes backlash. Prototype mode via /writcrystaldev lightning.",
+  "writ.crystal.lightning_staff.tooltip.usage": "Right-click a creature to strike it with lightning (prototype).",
+  "writ.crystal.lightning_staff.tooltip.note": "Staff: the direct-contact backlash is waived. Prototype mode via /writcrystaldev lightning.",
+  "writ.crystal.lightning.mode.real": "real lightning",
+  "writ.crystal.lightning.mode.precise": "precise shock",
+  "writ.crystal.lightning.feedback.real": "Real lightning struck the target.",
+  "writ.crystal.lightning.feedback.precise": "Precise shock struck the target.",
+  "writ.crystal.lightning.feedback.cooldown": "Lightning is cooling down: %s s remaining.",
+  "writ.crystal.lightning.feedback.too_far": "Target is out of range (max %s blocks).",
+  "writ.crystal.lightning.feedback.invalid_target": "That target cannot be struck.",
+  "death.attack.writ_lightning_backlash": "%1$s was scorched by the crystal's backlash"
 }

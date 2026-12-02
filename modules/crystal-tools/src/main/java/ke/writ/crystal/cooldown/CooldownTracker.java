@@ -17,7 +17,9 @@ public final class CooldownTracker {
 
     public enum Action {
         CONVERSION,
-        EXPERIENCE
+        EXPERIENCE,
+        /** 阶段 05 原型的雷击动作（与阶段 04 的村民动作各自结算）。 */
+        LIGHTNING
     }
 
     private static final Map<UUID, long[]> DEADLINES = new HashMap<>();
@@ -51,7 +53,14 @@ public final class CooldownTracker {
         if (durationTicks <= 0) {
             if (deadlines != null) {
                 deadlines[action.ordinal()] = 0L;
-                if (deadlines[0] == 0L && deadlines[1] == 0L) {
+                boolean allClear = true;
+                for (long deadline : deadlines) {
+                    if (deadline != 0L) {
+                        allClear = false;
+                        break;
+                    }
+                }
+                if (allClear) {
                     DEADLINES.remove(playerId);
                 }
             }

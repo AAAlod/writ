@@ -1,5 +1,7 @@
 {
   "item.writ.enlightenment_crystal": "Cristal d’éveil",
+  "item.writ.lightning_crystal": "Cristal de foudre",
+  "item.writ.lightning_staff": "Bâton de foudre",
   "writ.crystal.enlightenment.tooltip.usage": "Clic droit sur un villageois : éveille un idiot pour qu’il puisse travailler, ou accorde 1 point d’expérience de commerce.",
   "writ.crystal.enlightenment.tooltip.cooldown": "Les temps de recharge sont suivis par joueur et par action : conversion %s s, expérience de commerce %s s.",
   "writ.crystal.enlightenment.success.conversion": "L’idiot a été éveillé et peut désormais prendre un métier.",
@@ -8,5 +10,17 @@
   "writ.crystal.enlightenment.refused.unemployed": "Ce villageois n’a pas encore de métier.",
   "writ.crystal.enlightenment.refused.master": "Ce villageois a déjà atteint le niveau maximal de son métier.",
   "writ.crystal.enlightenment.cooldown.conversion": "Conversion en recharge : %s s restantes.",
-  "writ.crystal.enlightenment.cooldown.experience": "Expérience de commerce en recharge : %s s restantes."
+  "writ.crystal.enlightenment.cooldown.experience": "Expérience de commerce en recharge : %s s restantes.",
+  "writ.crystal.lightning_crystal.tooltip.usage": "Clic droit sur une créature pour déclencher un éclair (prototype).",
+  "writ.crystal.lightning_crystal.tooltip.note": "Cristal : le contact direct provoque un contrecoup. Mode via /writcrystaldev lightning (prototype).",
+  "writ.crystal.lightning_staff.tooltip.usage": "Clic droit sur une créature pour déclencher un éclair (prototype).",
+  "writ.crystal.lightning_staff.tooltip.note": "Bâton : le contrecoup du contact direct est annulé. Mode via /writcrystaldev lightning (prototype).",
+  "writ.crystal.lightning.mode.real": "éclair réel",
+  "writ.crystal.lightning.mode.precise": "décharge précise",
+  "writ.crystal.lightning.feedback.real": "L’éclair réel a frappé la cible.",
+  "writ.crystal.lightning.feedback.precise": "La décharge précise a frappé la cible.",
+  "writ.crystal.lightning.feedback.cooldown": "L’éclair est en recharge : %s s restantes.",
+  "writ.crystal.lightning.feedback.too_far": "La cible est hors de portée (max %s blocs).",
+  "writ.crystal.lightning.feedback.invalid_target": "Cette cible ne peut pas être foudroyée.",
+  "death.attack.writ_lightning_backlash": "%1$s a été brûlé par le contrecoup du cristal"
 }
