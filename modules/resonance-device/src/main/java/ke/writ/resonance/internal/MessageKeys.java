@@ -41,8 +41,6 @@ public final class MessageKeys {
     public static final String CONFIG_ERROR = "writ.resonance.config_error";
     /** Feedback when no effect could be applied to the target. */
     public static final String EFFECT_UNAVAILABLE = "writ.resonance.effect_unavailable";
-    /** Feedback when a use is attempted during the cooldown; one argument: remaining seconds. */
-    public static final String COOLDOWN = "writ.resonance.cooldown";
 
     private MessageKeys() {
     }

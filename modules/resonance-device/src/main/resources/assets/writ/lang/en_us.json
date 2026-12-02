@@ -14,6 +14,5 @@
   "writ.resonance.owner_invalid": "This Resonance Focus has corrupted ownership data and cannot be used.",
   "writ.resonance.no_default_effect": "No default effect is configured for this Resonance Focus.",
   "writ.resonance.config_error": "Resonance Focus effects are misconfigured: %s",
-  "writ.resonance.effect_unavailable": "The effect cannot be applied to this target.",
-  "writ.resonance.cooldown": "Resonance Focus is cooling down: %ss"
+  "writ.resonance.effect_unavailable": "The effect cannot be applied to this target."
 }

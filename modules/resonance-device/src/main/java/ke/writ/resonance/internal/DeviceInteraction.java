@@ -140,8 +140,6 @@ public final class DeviceInteraction {
         if (cooldownTicks > 0) {
             long remaining = remainingCooldownTicks(player.getUUID(), gameTime, cooldownTicks);
             if (remaining > 0) {
-                send(player, Component.translatable(MessageKeys.COOLDOWN,
-                        EffectFormat.secondsText((int) remaining)));
                 return;
             }
         }
@@ -274,6 +272,17 @@ public final class DeviceInteraction {
         }
         long elapsed = gameTime - lastUse;
         return elapsed >= cooldownTicks ? 0L : cooldownTicks - elapsed;
+    }
+
+    /** Restores the vanilla item overlay when the client receives a new player state. */
+    public static void restoreCooldownOverlay(Player entity) {
+        if (entity instanceof ServerPlayer player) {
+            int remaining = (int) remainingCooldownTicks(player.getUUID(), player.level().getGameTime(),
+                    ModuleRuntime.get().defaultCooldownTicks());
+            if (remaining > 0) {
+                player.getCooldowns().addCooldown(ResonanceItems.device(), remaining);
+            }
+        }
     }
 
     /** Records one effective use and prunes the map only if it has grown past the threshold. */

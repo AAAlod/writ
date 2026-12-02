@@ -72,6 +72,12 @@ public final class ModuleRuntime {
         MinecraftForge.EVENT_BUS.addListener(
                 (PlayerEvent.PlayerLoggedOutEvent event) ->
                         DeviceInteraction.forgetInteractionHistory(event.getEntity().getUUID()));
+        MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) ->
+                DeviceInteraction.restoreCooldownOverlay(event.getEntity()));
+        MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent event) ->
+                DeviceInteraction.restoreCooldownOverlay(event.getEntity()));
+        MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent event) ->
+                DeviceInteraction.restoreCooldownOverlay(event.getEntity()));
         MinecraftForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> DeviceInteraction.clearSession());
     }
 }

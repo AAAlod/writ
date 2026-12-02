@@ -14,6 +14,5 @@
   "writ.resonance.owner_invalid": "Les données de propriété de ce Focalisateur de Résonance sont corrompues ; il ne peut pas être utilisé.",
   "writ.resonance.no_default_effect": "Aucun effet par défaut n'est configuré pour ce Focalisateur de Résonance.",
   "writ.resonance.config_error": "Les effets du Focalisateur de Résonance sont mal configurés : %s",
-  "writ.resonance.effect_unavailable": "L'effet ne peut pas être appliqué à cette cible.",
-  "writ.resonance.cooldown": "Focalisateur de Résonance en recharge : %s s"
+  "writ.resonance.effect_unavailable": "L'effet ne peut pas être appliqué à cette cible."
 }
