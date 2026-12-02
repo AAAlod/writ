@@ -1,5 +1,6 @@
 package ke.writ.crystal.cooldown;
 
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -23,7 +24,9 @@ public final class CooldownTracker {
     }
 
     private static final int PRUNE_INTERVAL_TICKS = 1200;
-    private static final Map<UUID, long[]> DEADLINES = new HashMap<>();
+    private record Cooldown(long deadline, int duration) {}
+
+    private static final Map<UUID, Cooldown[]> COOLDOWNS = new HashMap<>();
     private static long nextPruneTick = Long.MIN_VALUE;
 
     private CooldownTracker() {
@@ -35,12 +38,18 @@ public final class CooldownTracker {
      * @param now 当前服务端游戏刻
      */
     public static long remainingTicks(UUID playerId, Action action, long now) {
-        long[] deadlines = DEADLINES.get(playerId);
-        if (deadlines == null) {
-            return 0L;
-        }
-        long deadline = deadlines[action.ordinal()];
-        return deadline <= now ? 0L : deadline - now;
+        Cooldown cooldown = get(playerId, action);
+        return cooldown == null || cooldown.deadline() <= now ? 0L : cooldown.deadline() - now;
+    }
+
+    public static int durationTicks(UUID playerId, Action action) {
+        Cooldown cooldown = get(playerId, action);
+        return cooldown == null ? 0 : cooldown.duration();
+    }
+
+    private static Cooldown get(UUID playerId, Action action) {
+        Cooldown[] cooldowns = COOLDOWNS.get(playerId);
+        return cooldowns == null ? null : cooldowns[action.ordinal()];
     }
 
     public static boolean isCoolingDown(UUID playerId, Action action, long now) {
@@ -52,38 +61,43 @@ public final class CooldownTracker {
      */
     public static void start(UUID playerId, Action action, long now, int durationTicks) {
         if (now >= nextPruneTick) {
-            DEADLINES.values().removeIf(deadlines -> allExpired(deadlines, now));
+            COOLDOWNS.values().removeIf(cooldowns -> allExpired(cooldowns, now));
             nextPruneTick = now + PRUNE_INTERVAL_TICKS;
         }
-        long[] deadlines = DEADLINES.get(playerId);
+        Cooldown[] cooldowns = COOLDOWNS.get(playerId);
         if (durationTicks <= 0) {
-            if (deadlines != null) {
-                deadlines[action.ordinal()] = 0L;
-                if (allExpired(deadlines, now)) {
-                    DEADLINES.remove(playerId);
+            if (cooldowns != null) {
+                cooldowns[action.ordinal()] = null;
+                if (allExpired(cooldowns, now)) {
+                    COOLDOWNS.remove(playerId);
                 }
             }
             return;
         }
-        if (deadlines == null) {
-            deadlines = new long[Action.values().length];
-            DEADLINES.put(playerId, deadlines);
+        if (cooldowns == null) {
+            cooldowns = new Cooldown[Action.values().length];
+            COOLDOWNS.put(playerId, cooldowns);
         }
-        deadlines[action.ordinal()] = now + durationTicks;
+        cooldowns[action.ordinal()] = new Cooldown(now + durationTicks, durationTicks);
     }
 
-    private static boolean allExpired(long[] deadlines, long now) {
-        for (long deadline : deadlines) {
-            if (deadline > now) {
+    private static boolean allExpired(Cooldown[] cooldowns, long now) {
+        for (Cooldown cooldown : cooldowns) {
+            if (cooldown != null && cooldown.deadline() > now) {
                 return false;
             }
         }
         return true;
     }
 
+    /** 将游戏刻转换为秒，最多保留两位小数。 */
+    public static String secondsText(long ticks) {
+        return BigDecimal.valueOf(ticks).divide(BigDecimal.valueOf(20)).stripTrailingZeros().toPlainString();
+    }
+
     /** 服务器停止时清理运行态。 */
     public static void clearAll() {
-        DEADLINES.clear();
+        COOLDOWNS.clear();
         nextPruneTick = Long.MIN_VALUE;
     }
 }

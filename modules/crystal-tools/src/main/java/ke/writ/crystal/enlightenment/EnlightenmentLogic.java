@@ -22,45 +22,43 @@ public final class EnlightenmentLogic {
     /**
      * 对一个成年村民执行点化。调用方必须已确认服务端权威、目标存活、同维度。
      *
-     * @return 结论与（冷却时的）剩余刻数
+     * @return 本次操作的结论
      */
-    public static EnlightenmentResult tryUse(ServerPlayer player, Villager villager) {
+    public static EnlightenmentOutcome tryUse(ServerPlayer player, Villager villager) {
         long now = player.getServer().getTickCount();
 
         if (villager.isBaby()) {
-            return EnlightenmentResult.refused(EnlightenmentOutcome.REFUSED_BABY);
+            return EnlightenmentOutcome.REFUSED_BABY;
         }
 
         VillagerData data = villager.getVillagerData();
         VillagerProfession profession = data.getProfession();
 
         if (profession == VillagerProfession.NITWIT) {
-            long remaining = CooldownTracker.remainingTicks(player.getUUID(), CooldownTracker.Action.CONVERSION, now);
-            if (remaining > 0L) {
-                return EnlightenmentResult.cooldown(EnlightenmentOutcome.COOLDOWN_CONVERSION, remaining);
+            if (CooldownTracker.isCoolingDown(player.getUUID(), CooldownTracker.Action.CONVERSION, now)) {
+                return EnlightenmentOutcome.COOLDOWN_CONVERSION;
             }
             convertNitwit(villager);
             CooldownTracker.start(player.getUUID(), CooldownTracker.Action.CONVERSION, now,
                     CrystalToolsConfig.conversionCooldownTicks());
-            return EnlightenmentResult.success(EnlightenmentOutcome.SUCCESS_CONVERSION);
+            return EnlightenmentOutcome.SUCCESS_CONVERSION;
         }
 
         if (profession == VillagerProfession.NONE) {
-            return EnlightenmentResult.refused(EnlightenmentOutcome.REFUSED_UNEMPLOYED);
+            return EnlightenmentOutcome.REFUSED_UNEMPLOYED;
         }
 
         if (data.getLevel() >= VillagerData.MAX_VILLAGER_LEVEL) {
-            return EnlightenmentResult.refused(EnlightenmentOutcome.REFUSED_MASTER);
+            return EnlightenmentOutcome.REFUSED_MASTER;
         }
 
-        long remaining = CooldownTracker.remainingTicks(player.getUUID(), CooldownTracker.Action.EXPERIENCE, now);
-        if (remaining > 0L) {
-            return EnlightenmentResult.cooldown(EnlightenmentOutcome.COOLDOWN_EXPERIENCE, remaining);
+        if (CooldownTracker.isCoolingDown(player.getUUID(), CooldownTracker.Action.EXPERIENCE, now)) {
+            return EnlightenmentOutcome.COOLDOWN_EXPERIENCE;
         }
         addTradeExperience(villager);
         CooldownTracker.start(player.getUUID(), CooldownTracker.Action.EXPERIENCE, now,
                 CrystalToolsConfig.experienceCooldownTicks());
-        return EnlightenmentResult.success(EnlightenmentOutcome.SUCCESS_EXPERIENCE);
+        return EnlightenmentOutcome.SUCCESS_EXPERIENCE;
     }
 
     /**

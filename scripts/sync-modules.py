@@ -35,10 +35,15 @@ CRYSTAL_REQUIRED_RESOURCES = {RESOURCES + path for path in LANGUAGES | {
 }} | {GLOBAL_LOOT}
 CRYSTAL_RESOURCES = CRYSTAL_REQUIRED_RESOURCES | {RESOURCES + path for path in (
     "assets/writ/models/item/lightning_crystal.json",
+    "assets/writ/models/item/enlightenment_crystal_cooldown.json",
+    "assets/writ/textures/item/enlightenment_crystal_cooldown.png",
     "assets/writ/models/item/lightning_staff.json",
+    "assets/writ/textures/item/lightning_crystal.png",
+    "assets/writ/textures/item/lightning_staff.png",
     "data/writ/damage_type/lightning_backlash.json",
     "data/writ/recipes/lightning_crystal.json",
     "data/writ/recipes/lightning_staff.json",
+    "data/writ/recipes/lightning_staff_direct.json",
 )}
 CORE_PREFIXES = ("src/main/", "src/test/", "src/gametest/")
 DEVICE_DEV_PREFIXES = (DEVICE_JAVA + "dev/", RESOURCES + "data/writ_resonance_dev/")

@@ -1,9 +1,10 @@
 package ke.writ.crystal.event;
 
 import ke.writ.crystal.cooldown.CooldownTracker;
+import ke.writ.crystal.enlightenment.EnlightenmentCooldownSync;
 import ke.writ.crystal.enlightenment.EnlightenmentFeedback;
 import ke.writ.crystal.enlightenment.EnlightenmentLogic;
-import ke.writ.crystal.enlightenment.EnlightenmentResult;
+import ke.writ.crystal.enlightenment.EnlightenmentOutcome;
 import ke.writ.crystal.interaction.InteractionGate;
 import ke.writ.crystal.item.EnlightenmentCrystalItem;
 import net.minecraft.server.level.ServerPlayer;
@@ -12,6 +13,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -62,14 +64,32 @@ public final class CrystalToolEvents {
             return;
         }
 
-        EnlightenmentResult result = EnlightenmentLogic.tryUse(player, villager);
-        EnlightenmentFeedback.send(player, result);
+        EnlightenmentOutcome outcome = EnlightenmentLogic.tryUse(player, villager);
+        if (outcome.updatesCooldownDisplay()) {
+            EnlightenmentCooldownSync.sync(player);
+        }
+        EnlightenmentFeedback.send(player, outcome);
         consumeInteraction(event);
     }
 
     private static void consumeInteraction(PlayerInteractEvent.EntityInteract event) {
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
+    }
+
+    @SubscribeEvent
+    public void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        EnlightenmentCooldownSync.sync((ServerPlayer) event.getEntity());
+    }
+
+    @SubscribeEvent
+    public void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        EnlightenmentCooldownSync.sync((ServerPlayer) event.getEntity());
+    }
+
+    @SubscribeEvent
+    public void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        EnlightenmentCooldownSync.sync((ServerPlayer) event.getEntity());
     }
 
     @SubscribeEvent

@@ -1,8 +1,10 @@
 package ke.writ.crystal;
 
 import com.mojang.serialization.Codec;
+import ke.writ.crystal.client.EnlightenmentCooldownClient;
 import ke.writ.crystal.config.CrystalToolsConfig;
 import ke.writ.crystal.crafting.ChannelingBookIngredient;
+import ke.writ.crystal.enlightenment.EnlightenmentCooldownSync;
 import ke.writ.crystal.event.CrystalToolEvents;
 import ke.writ.crystal.event.LightningToolEvents;
 import ke.writ.crystal.item.EnlightenmentCrystalItem;
@@ -11,12 +13,14 @@ import ke.writ.crystal.item.LightningStaffItem;
 import ke.writ.crystal.loot.EnlightenmentEndCityLootModifier;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.crafting.CraftingHelper;
 import net.minecraftforge.common.loot.IGlobalLootModifier;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -81,6 +85,10 @@ public final class CrystalToolsModule {
 
         ITEMS.register(modEventBus);
         GLOBAL_LOOT_MODIFIER_SERIALIZERS.register(modEventBus);
+        EnlightenmentCooldownSync.register();
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            EnlightenmentCooldownClient.register(modEventBus);
+        }
 
         // 阶段 05：注册自定义配方 ingredient（writ:channeling_book，引雷等级 >=1 的附魔书）。
         modEventBus.addListener(CrystalToolsModule::onCommonSetup);

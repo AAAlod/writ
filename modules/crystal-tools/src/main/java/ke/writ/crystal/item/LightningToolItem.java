@@ -22,11 +22,9 @@ public abstract class LightningToolItem extends Item {
 
     public abstract String tooltipUsageKey();
 
-    public abstract String tooltipNoteKey();
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable(tooltipUsageKey()).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable(tooltipNoteKey()).withStyle(ChatFormatting.DARK_GRAY));
     }
 }

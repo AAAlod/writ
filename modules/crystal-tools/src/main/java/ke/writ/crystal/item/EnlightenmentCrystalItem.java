@@ -1,7 +1,7 @@
 package ke.writ.crystal.item;
 
 import ke.writ.crystal.config.CrystalToolsConfig;
-import ke.writ.crystal.enlightenment.EnlightenmentFeedback;
+import ke.writ.crystal.cooldown.CooldownTracker;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -21,11 +21,11 @@ public class EnlightenmentCrystalItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("writ.crystal.enlightenment.tooltip.usage")
+        tooltip.add(Component.translatable("writ.crystal.enlightenment.tooltip.conversion",
+                        CooldownTracker.secondsText(CrystalToolsConfig.conversionCooldownTicks()))
                 .withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("writ.crystal.enlightenment.tooltip.cooldown",
-                        EnlightenmentFeedback.configuredSeconds(CrystalToolsConfig.conversionCooldownTicks()),
-                        EnlightenmentFeedback.configuredSeconds(CrystalToolsConfig.experienceCooldownTicks()))
-                .withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("writ.crystal.enlightenment.tooltip.experience",
+                        CooldownTracker.secondsText(CrystalToolsConfig.experienceCooldownTicks()))
+                .withStyle(ChatFormatting.GRAY));
     }
 }

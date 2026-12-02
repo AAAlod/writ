@@ -1,32 +1,35 @@
 package ke.writ.crystal.enlightenment;
 
+import org.jetbrains.annotations.Nullable;
+
 /**
  * 点化晶石对目标村民的处理结论。每次操作最多令一个动作生效。
  */
 public enum EnlightenmentOutcome {
 
-    SUCCESS_CONVERSION("writ.crystal.enlightenment.success.conversion", false),
-    SUCCESS_EXPERIENCE("writ.crystal.enlightenment.success.experience", false),
-    REFUSED_BABY("writ.crystal.enlightenment.refused.baby", false),
-    REFUSED_UNEMPLOYED("writ.crystal.enlightenment.refused.unemployed", false),
-    REFUSED_MASTER("writ.crystal.enlightenment.refused.master", false),
-    COOLDOWN_CONVERSION("writ.crystal.enlightenment.cooldown.conversion", true),
-    COOLDOWN_EXPERIENCE("writ.crystal.enlightenment.cooldown.experience", true);
+    SUCCESS_CONVERSION("writ.crystal.enlightenment.success.conversion"),
+    SUCCESS_EXPERIENCE("writ.crystal.enlightenment.success.experience"),
+    REFUSED_BABY("writ.crystal.enlightenment.refused.baby"),
+    REFUSED_UNEMPLOYED("writ.crystal.enlightenment.refused.unemployed"),
+    REFUSED_MASTER("writ.crystal.enlightenment.refused.master"),
+    COOLDOWN_CONVERSION(null),
+    COOLDOWN_EXPERIENCE(null);
 
     private final String translationKey;
-    private final boolean cooldown;
 
-    EnlightenmentOutcome(String translationKey, boolean cooldown) {
+    EnlightenmentOutcome(@Nullable String translationKey) {
         this.translationKey = translationKey;
-        this.cooldown = cooldown;
     }
 
+    @Nullable
     public String translationKey() {
         return this.translationKey;
     }
 
-    /** 该结论是否需要带剩余时间参数。 */
-    public boolean isCooldown() {
-        return this.cooldown;
+    public boolean updatesCooldownDisplay() {
+        return switch (this) {
+            case SUCCESS_CONVERSION, SUCCESS_EXPERIENCE, COOLDOWN_CONVERSION, COOLDOWN_EXPERIENCE -> true;
+            case REFUSED_BABY, REFUSED_UNEMPLOYED, REFUSED_MASTER -> false;
+        };
     }
 }

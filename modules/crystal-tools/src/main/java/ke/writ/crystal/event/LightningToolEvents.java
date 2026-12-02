@@ -14,6 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -75,9 +76,7 @@ public final class LightningToolEvents {
             return;
         }
 
-        long remaining = CooldownTracker.remainingTicks(player.getUUID(), CooldownTracker.Action.LIGHTNING, now);
-        if (remaining > 0L) {
-            LightningFeedback.send(player, LightningFeedback.cooldown(remaining));
+        if (CooldownTracker.isCoolingDown(player.getUUID(), CooldownTracker.Action.LIGHTNING, now)) {
             consumeInteraction(event);
             return;
         }
@@ -89,10 +88,9 @@ public final class LightningToolEvents {
                 LightningPrototype.applyDirectBacklash(player);
             }
             LightningPrototype.startPrototypeCooldown(player, now);
-            LightningFeedback.send(player, LightningFeedback.success(mode));
         } else if (result.succeeded()) {
             // 精准模式下其他模组通过 EntityStruckByLightningEvent 取消了对该目标的结算：
-            // 只保留视觉雷击，不造成伤害/转化，也不触发反噬、冷却与成功反馈。
+            // 只保留视觉雷击，不造成伤害/转化，也不触发反噬或冷却。
             LightningFeedback.send(player, LightningFeedback.invalidTarget(LightningPrototype.Validation.TARGET_UNAVAILABLE));
         } else {
             LightningFeedback.send(player, LightningFeedback.invalidTarget(result.validation()));
@@ -103,6 +101,21 @@ public final class LightningToolEvents {
     private static void consumeInteraction(PlayerInteractEvent.EntityInteract event) {
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
+    }
+
+    @SubscribeEvent
+    public void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        LightningPrototype.restoreCooldownOverlay(event.getEntity());
+    }
+
+    @SubscribeEvent
+    public void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        LightningPrototype.restoreCooldownOverlay(event.getEntity());
+    }
+
+    @SubscribeEvent
+    public void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        LightningPrototype.restoreCooldownOverlay(event.getEntity());
     }
 
     @SubscribeEvent

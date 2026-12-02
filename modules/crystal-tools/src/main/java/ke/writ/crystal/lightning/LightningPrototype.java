@@ -1,11 +1,13 @@
 package ke.writ.crystal.lightning;
 
+import ke.writ.crystal.CrystalToolsModule;
 import ke.writ.crystal.cooldown.CooldownTracker;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.ForgeEventFactory;
 
 /**
@@ -138,6 +140,24 @@ public final class LightningPrototype {
 
     public static long startPrototypeCooldown(ServerPlayer caster, long now) {
         CooldownTracker.start(caster.getUUID(), CooldownTracker.Action.LIGHTNING, now, PROTOTYPE_COOLDOWN_TICKS);
+        showCooldownOverlay(caster, PROTOTYPE_COOLDOWN_TICKS);
         return PROTOTYPE_COOLDOWN_TICKS;
+    }
+
+    /** Restores both overlays when the client receives a new player state. */
+    public static void restoreCooldownOverlay(Player entity) {
+        if (entity instanceof ServerPlayer player) {
+            long now = player.serverLevel().getServer().getTickCount();
+            int remaining = (int) CooldownTracker.remainingTicks(player.getUUID(), CooldownTracker.Action.LIGHTNING, now);
+            if (remaining > 0) {
+                showCooldownOverlay(player, remaining);
+            }
+        }
+    }
+
+    private static void showCooldownOverlay(ServerPlayer player, int remainingTicks) {
+        var itemCooldowns = player.getCooldowns();
+        itemCooldowns.addCooldown(CrystalToolsModule.LIGHTNING_CRYSTAL.get(), remainingTicks);
+        itemCooldowns.addCooldown(CrystalToolsModule.LIGHTNING_STAFF.get(), remainingTicks);
     }
 }

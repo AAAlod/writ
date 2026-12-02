@@ -16,9 +16,4 @@ public class LightningCrystalItem extends LightningToolItem {
     public String tooltipUsageKey() {
         return "writ.crystal.lightning_crystal.tooltip.usage";
     }
-
-    @Override
-    public String tooltipNoteKey() {
-        return "writ.crystal.lightning_crystal.tooltip.note";
-    }
 }
