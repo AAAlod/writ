@@ -66,19 +66,23 @@ try {
         foreach ($required in @('ke/writ/Writ.class', 'ke/writ/ConfigFile.class', 'ke/writ/WritIntegratedMod.class',
             'ke/writ/resonance/ResonanceModule.class', 'assets/writ/models/item/resonance_device.json', 'assets/writ/textures/item/resonance_device.png', 'assets/writ/models/item/trade_writ.json', 'assets/writ/models/item/chaos_writ.json', 'assets/writ/lang/en_us.json', 'assets/writ/lang/zh_cn.json', 'assets/writ/lang/fr_fr.json', 'data/writ/writs/presets/a_unlock.json',
             'ke/writ/HeroGifts.class', 'data/writ/loot_modifiers/hero_gifts.json', 'data/writ/recipes/random_writ.json',
+            'ke/writ/crystal/CrystalToolsModule.class', 'META-INF/accesstransformer.cfg',
+            'assets/writ/models/item/enlightenment_crystal.json', 'assets/writ/textures/item/enlightenment_crystal.png',
+            'data/writ/loot_modifiers/enlightenment_crystal_end_city.json',
             'data/writ/advancements/recipes/random_writ.json', 'assets/writ/models/item/random_writ.json',
             'data/writ/recipes/resonance_device.json', 'data/writ/advancements/recipes/resonance_device.json',
             'assets/writ/textures/item/random_writ.png', 'assets/writ/textures/item/random_writ.png.mcmeta')) {
             if ($null -eq $zip.GetEntry($required)) { throw "Missing required JAR entry: $required" }
         }
         $unexpected = @($zip.Entries | Where-Object {
-            $_.FullName -eq 'ke/writ/WritCoreMod.class' -or $_.FullName.StartsWith('ke/writ/resonance/dev/')
+            $_.FullName -eq 'ke/writ/WritCoreMod.class' -or $_.FullName.StartsWith('ke/writ/resonance/dev/') -or
+            $_.FullName.StartsWith('ke/writ/crystal/dev/') -or $_.FullName -match '(^|/)writ_crystal_tools_dev/'
         })
         if ($unexpected.Count -ne 0) { throw 'Standalone entrypoints or dev classes found in the integrated JAR.' }
         $languageKeys = @(
             'item.writ.random_writ', 'item.writ.resonance_device', 'writ.effect.contract_exemption.applied', 'writ.tooltip.random.summary', 'writ.tooltip.random.use',
             'writ.tooltip.random.notice', 'writ.tooltip.chaos.summary', 'writ.tooltip.expand_hint',
-            'writ.message.random.empty_pool'
+            'writ.message.random.empty_pool', 'item.writ.enlightenment_crystal'
         )
         $deviceResources = Join-Path $root 'modules/resonance-device/src/main/resources'
         $englishDevice = [System.IO.File]::ReadAllText((Join-Path $deviceResources 'assets/writ/lang/en_us.json')) | ConvertFrom-Json
@@ -125,8 +129,18 @@ try {
         if ($null -eq $glmEntry) { throw "Missing required JAR entry: $glmPath" }
         $glmReader = [System.IO.StreamReader]::new($glmEntry.Open(), [System.Text.Encoding]::UTF8)
         try { $glm = $glmReader.ReadToEnd() | ConvertFrom-Json } finally { $glmReader.Dispose() }
-        if ($glm.replace -cne $false -or $glm.entries -notcontains 'writ:chest_loot' -or $glm.entries -notcontains 'writ:hero_gifts') {
-            throw 'Global loot modifiers must retain chest loot and hero gifts with replace=false.'
+        foreach ($modifier in @('chest_loot', 'hero_gifts', 'stitched_doll_witch', 'stitched_doll_mansion', 'enlightenment_crystal_end_city')) {
+            if ($glm.replace -cne $false -or @($glm.entries | Where-Object { $_ -ceq "writ:$modifier" }).Count -ne 1) {
+                throw "Global loot modifiers must contain writ:$modifier once with replace=false."
+            }
+        }
+        $atEntry = $zip.GetEntry('META-INF/accesstransformer.cfg')
+        $atReader = [System.IO.StreamReader]::new($atEntry.Open())
+        try { $at = $atReader.ReadToEnd() -split '\r?\n' } finally { $atReader.Dispose() }
+        foreach ($member in @('m_35528_()V', 'f_35374_')) {
+            if ($at -cnotcontains "public net.minecraft.world.entity.npc.Villager $member") {
+                throw "Missing crystal Access Transformer entry '$member'."
+            }
         }
         $preset = $zip.GetEntry('data/writ/writs/presets/terracotta.json')
         if ($null -eq $preset) { throw 'Missing built-in terracotta preset.' }

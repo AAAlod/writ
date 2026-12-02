@@ -1,0 +1,12 @@
+{
+  "item.writ.enlightenment_crystal": "点化晶石",
+  "writ.crystal.enlightenment.tooltip.usage": "右键村民：点化傻子村民使其可以就业，或为在职村民增加 1 点交易经验。",
+  "writ.crystal.enlightenment.tooltip.cooldown": "冷却按玩家与动作分别计时：转化 %s 秒，交易经验 %s 秒。",
+  "writ.crystal.enlightenment.success.conversion": "傻子村民已被点化，现在可以正常就业。",
+  "writ.crystal.enlightenment.success.experience": "点化成功：村民获得 1 点交易经验。",
+  "writ.crystal.enlightenment.refused.baby": "幼年村民无法被点化。",
+  "writ.crystal.enlightenment.refused.unemployed": "该村民还没有职业。",
+  "writ.crystal.enlightenment.refused.master": "该村民已达到职业最高等级。",
+  "writ.crystal.enlightenment.cooldown.conversion": "转化冷却中：剩余 %s 秒。",
+  "writ.crystal.enlightenment.cooldown.experience": "交易经验冷却中：剩余 %s 秒。"
+}

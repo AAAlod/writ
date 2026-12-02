@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+from itertools import combinations
 import json
 from pathlib import Path
 import re
@@ -16,20 +17,38 @@ SYNC_BRANCH_PREFIX = "sync/"
 INTEGRATION_BRANCH = "refs/heads/integration-forge-1.20.1"
 CORE = "writ-core"
 DEVICE = "resonance-device"
+CRYSTAL = "crystal-tools"
 LANGUAGES = {f"assets/writ/lang/{locale}.json" for locale in ("en_us", "fr_fr", "zh_cn")}
 DEVICE_JAVA = "src/main/java/ke/writ/resonance/"
+CRYSTAL_JAVA = "src/main/java/ke/writ/crystal/"
 RESOURCES = "src/main/resources/"
+GLOBAL_LOOT = RESOURCES + "data/forge/loot_modifiers/global_loot_modifiers.json"
 DEVICE_RESOURCES = {RESOURCES + path for path in LANGUAGES | {
     "assets/writ/models/item/resonance_device.json",
     "assets/writ/textures/item/resonance_device.png",
 }}
+CRYSTAL_REQUIRED_RESOURCES = {RESOURCES + path for path in LANGUAGES | {
+    "META-INF/accesstransformer.cfg",
+    "assets/writ/models/item/enlightenment_crystal.json",
+    "assets/writ/textures/item/enlightenment_crystal.png",
+    "data/writ/loot_modifiers/enlightenment_crystal_end_city.json",
+}} | {GLOBAL_LOOT}
+CRYSTAL_RESOURCES = CRYSTAL_REQUIRED_RESOURCES | {RESOURCES + path for path in (
+    "assets/writ/models/item/lightning_crystal.json",
+    "assets/writ/models/item/lightning_staff.json",
+    "data/writ/damage_type/lightning_backlash.json",
+    "data/writ/recipes/lightning_crystal.json",
+    "data/writ/recipes/lightning_staff.json",
+)}
 CORE_PREFIXES = ("src/main/", "src/test/", "src/gametest/")
 DEVICE_DEV_PREFIXES = (DEVICE_JAVA + "dev/", RESOURCES + "data/writ_resonance_dev/")
-DEVICE_STANDALONE_RESOURCES = {RESOURCES + "META-INF/mods.toml", RESOURCES + "pack.mcmeta"}
+CRYSTAL_DEV_PREFIXES = (CRYSTAL_JAVA + "dev/", RESOURCES + "assets/writ_crystal_tools_dev/")
+STANDALONE_RESOURCES = {RESOURCES + "META-INF/mods.toml", RESOURCES + "pack.mcmeta"}
 REQUIRED = {
-    CORE: {"src/main/java/ke/writ/Writ.java", RESOURCES + "META-INF/mods.toml"}
+    CORE: {"src/main/java/ke/writ/Writ.java", RESOURCES + "META-INF/mods.toml", GLOBAL_LOOT}
     | {RESOURCES + path for path in LANGUAGES},
     DEVICE: {DEVICE_JAVA + "ResonanceModule.java"} | DEVICE_RESOURCES,
+    CRYSTAL: {CRYSTAL_JAVA + "CrystalToolsModule.java"} | CRYSTAL_REQUIRED_RESOURCES,
 }
 
 
@@ -43,16 +62,20 @@ def hashes(files):
 
 def accepted(module, path):
     if module == CORE:
-        return path.startswith(CORE_PREFIXES) and not path.startswith(DEVICE_JAVA)
-    return path in DEVICE_RESOURCES or (
-        path.startswith(DEVICE_JAVA) and not path.startswith(DEVICE_JAVA + "dev/") and path.endswith(".java")
+        return path.startswith(CORE_PREFIXES) and not path.startswith((DEVICE_JAVA, CRYSTAL_JAVA))
+    java_prefix, resources = (DEVICE_JAVA, DEVICE_RESOURCES) if module == DEVICE else (
+        CRYSTAL_JAVA, CRYSTAL_RESOURCES
+    )
+    return path in resources or (
+        path.startswith(java_prefix) and not path.startswith(java_prefix + "dev/") and path.endswith(".java")
     )
 
 
 def excluded_production_file(module, path):
-    return module == DEVICE and (
-        path.startswith(DEVICE_DEV_PREFIXES) or path in DEVICE_STANDALONE_RESOURCES
-    )
+    if module == CORE:
+        return False
+    dev_prefixes = DEVICE_DEV_PREFIXES if module == DEVICE else CRYSTAL_DEV_PREFIXES
+    return path.startswith(dev_prefixes) or path in STANDALONE_RESOURCES
 
 
 def read_snapshot(module, repo, commit):
@@ -110,17 +133,28 @@ def unique_keys(pairs):
 
 
 def check_resources(snapshots):
-    core = snapshots[CORE]
-    device = snapshots[DEVICE]
-    duplicates = core.keys() & device.keys()
     languages = {RESOURCES + path for path in LANGUAGES}
-    if duplicates - languages:
-        raise ValueError(f"duplicate module files: {sorted(duplicates - languages)}")
+    shared_paths = languages | {GLOBAL_LOOT}
+    for (left, left_files), (right, right_files) in combinations(snapshots.items(), 2):
+        duplicates = (left_files.keys() & right_files.keys()) - shared_paths
+        if duplicates:
+            raise ValueError(f"duplicate module files in {left} and {right}: {sorted(duplicates)}")
     for path in sorted(languages):
-        core_keys = json.loads(core[path], object_pairs_hook=unique_keys)
-        device_keys = json.loads(device[path], object_pairs_hook=unique_keys)
-        if common := core_keys.keys() & device_keys.keys():
-            raise ValueError(f"duplicate translation keys in {path}: {sorted(common)}")
+        seen = set()
+        for snapshot in snapshots.values():
+            keys = json.loads(snapshot[path], object_pairs_hook=unique_keys).keys()
+            if common := seen & keys:
+                raise ValueError(f"duplicate translation keys in {path}: {sorted(common)}")
+            seen.update(keys)
+    entries = set()
+    for module in (CORE, CRYSTAL):
+        loot = json.loads(snapshots[module][GLOBAL_LOOT], object_pairs_hook=unique_keys)
+        ids = loot.get("entries")
+        if loot.get("replace") is not False or not isinstance(ids, list) or not all(
+            isinstance(entry, str) for entry in ids
+        ) or len(set(ids)) != len(ids) or entries.intersection(ids):
+            raise ValueError(f"{module}: expected an append-only loot modifier list with unique IDs")
+        entries.update(ids)
 
 
 def install(snapshots, lock, changed):
@@ -171,7 +205,7 @@ def main():
         parser.error("integration checkout must be clean")
     names = [name for name, _, _ in args.module]
     if len(names) != len(set(names)) or not set(names) <= REQUIRED.keys():
-        parser.error("choose writ-core and/or resonance-device at most once each")
+        parser.error("choose writ-core, resonance-device and/or crystal-tools at most once each")
 
     lock, snapshots = checked_existing()
     changed = {}
@@ -182,7 +216,7 @@ def main():
             lock["modules"][name] = record
             changed[name] = commit
     if snapshots.keys() != REQUIRED.keys():
-        parser.error("the first import requires both modules")
+        parser.error("the first import requires all modules that are not already locked")
     check_resources(snapshots)
     if not changed:
         print("Module snapshots already match the requested commits")
