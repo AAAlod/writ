@@ -332,8 +332,8 @@ public final class DeviceInteraction {
         return LAST_INTERACTIONS.size();
     }
 
-    static void recordInteractionForTest(UUID playerId, int targetId, long gameTime) {
-        recordInteraction(playerId, targetId, gameTime);
+    static boolean recordInteractionForTest(UUID playerId, int targetId, long gameTime) {
+        return recordInteraction(playerId, targetId, gameTime);
     }
 
     private static void send(ServerPlayer player, Component message) {
