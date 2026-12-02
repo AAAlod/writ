@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "writ:enlightenment_crystal"
+    },
+    {
+      "type": "writ:channeling_book"
+    }
+  ],
+  "result": {
+    "item": "writ:lightning_crystal"
+  }
+}

@@ -11,6 +11,19 @@ public final class CrystalToolsIds {
     /** 阶段 04 物品 ID 路径，完整 ID 为 {@code writ:enlightenment_crystal}。 */
     public static final String ENLIGHTENMENT_CRYSTAL_PATH = "enlightenment_crystal";
 
+    /** 阶段 05 原型物品 ID 路径。 */
+    public static final String LIGHTNING_CRYSTAL_PATH = "lightning_crystal";
+    public static final String LIGHTNING_STAFF_PATH = "lightning_staff";
+
+    /** 阶段 05 原型反噬伤害类型（数据包注册）。 */
+    public static final String LIGHTNING_BACKLASH_DAMAGE_PATH = "lightning_backlash";
+    public static final String LIGHTNING_BACKLASH_DAMAGE_ID = NAMESPACE + ":" + LIGHTNING_BACKLASH_DAMAGE_PATH;
+    public static final String LIGHTNING_BACKLASH_MESSAGE_ID = "writ_lightning_backlash";
+
+    /** 阶段 05 配方 ID。 */
+    public static final String LIGHTNING_CRYSTAL_RECIPE_PATH = "lightning_crystal";
+    public static final String LIGHTNING_STAFF_RECIPE_PATH = "lightning_staff";
+
     /** 战利品修改器 ID（= data/writ/loot_modifiers/&lt;path&gt;.json）。 */
     public static final String END_CITY_LOOT_MODIFIER_PATH = "enlightenment_crystal_end_city";
 

@@ -2,7 +2,7 @@ param(
     [switch]$SkipGameTest,
     [switch]$SkipBuild,
     # Keep in sync with the current required GameTest count.
-    [int]$MinGameTests = 121
+    [int]$MinGameTests = 124
 )
 
 $ErrorActionPreference = 'Stop'
@@ -69,6 +69,10 @@ try {
             'ke/writ/crystal/CrystalToolsModule.class', 'META-INF/accesstransformer.cfg',
             'assets/writ/models/item/enlightenment_crystal.json', 'assets/writ/textures/item/enlightenment_crystal.png',
             'data/writ/loot_modifiers/enlightenment_crystal_end_city.json',
+            'ke/writ/crystal/crafting/ChannelingBookIngredient.class',
+            'assets/writ/models/item/lightning_crystal.json', 'assets/writ/models/item/lightning_staff.json',
+            'data/writ/recipes/lightning_crystal.json', 'data/writ/recipes/lightning_staff.json',
+            'data/writ/damage_type/lightning_backlash.json',
             'data/writ/advancements/recipes/random_writ.json', 'assets/writ/models/item/random_writ.json',
             'data/writ/recipes/resonance_device.json', 'data/writ/advancements/recipes/resonance_device.json',
             'assets/writ/textures/item/random_writ.png', 'assets/writ/textures/item/random_writ.png.mcmeta')) {
@@ -82,7 +86,8 @@ try {
         $languageKeys = @(
             'item.writ.random_writ', 'item.writ.resonance_device', 'writ.effect.contract_exemption.applied', 'writ.tooltip.random.summary', 'writ.tooltip.random.use',
             'writ.tooltip.random.notice', 'writ.tooltip.chaos.summary', 'writ.tooltip.expand_hint',
-            'writ.message.random.empty_pool', 'item.writ.enlightenment_crystal'
+            'writ.message.random.empty_pool', 'item.writ.enlightenment_crystal',
+            'item.writ.lightning_crystal', 'item.writ.lightning_staff'
         )
         $deviceResources = Join-Path $root 'modules/resonance-device/src/main/resources'
         $crystalResources = Join-Path $root "modules/crystal-tools/src/main/resources"

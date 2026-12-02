@@ -29,6 +29,7 @@ public final class WritIntegratedMod {
         new Writ(bus);
         ResonanceModule.init(bus, WritIntegratedMod::useDefaultDeviceEffect);
         CrystalToolsModule.init(bus);
+        LightningHostProtection.register();
         ResonanceHostConfig.register(bus);
         bus.addListener(WritIntegratedMod::addCreativeTabItems);
     }

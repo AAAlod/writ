@@ -28,12 +28,13 @@ python scripts/sync-modules.py --module resonance-device '<DEVICE_REPO>' <FULL_S
 
 已获集成授权时也可以在子库发起同步。例如在核心库根目录执行 `python ../writ-integration/scripts/sync-modules.py --module writ-core . (git rev-parse HEAD)`。总库先建好本次的 `sync/*` 分支。总库的正式分支提交、远端推送、标签和发布都按各自的审核流程执行。
 
-从总库运行 `./scripts/verify-release.ps1` 执行完整发布校验，默认最低要求为 121 项 GameTest。验证两种获取模式时，分别在 `run-gametest/config/writ-common.toml` 设置 `TRADE` 和 `CRAFT_9`。第二次可用 `-SkipBuild` 复用同一份已核实的 JAR。跳过构建或 GameTest 的运行只适用于局部复核，完整校验应从当前源码清理并重新构建。
+从总库运行 `./scripts/verify-release.ps1` 执行完整发布校验，默认最低要求为 124 项 GameTest。验证两种获取模式时，分别在 `run-gametest/config/writ-common.toml` 设置 `TRADE` 和 `CRAFT_9`。第二次可用 `-SkipBuild` 复用同一份已核实的 JAR。跳过构建或 GameTest 的运行只适用于局部复核，完整校验应从当前源码清理并重新构建。
 
 ## 宿主接线与联调
 
 - 子库负责行为、独立默认值和最小接入接口。总库负责面向玩家的入口。法器由总库读取服务端配置并调用 `ResonanceModule.setDefaultCooldownTicks`，通过 Forge 的 `BuildCreativeModeTabContentsEvent` 把已注册物品加入 `writ:writs`。核心库和法器库都可以单独构建。
 - 总库在同一个 Mod 入口初始化晶石模块，并通过其创造栏接口加入 `writ:writs`。构建合并三语片段和 Forge 全局战利品修改器列表，保留核心已有条目。使用晶石快照里的 Access Transformer 编译并打包，独立外壳及测试素材留在来源库。
+- 雷击工具为自己生成的闪电标记来源。总库在工具交互前检查目标的契约豁免，并在 Forge 逐实体雷击事件中跳过受保护的波及目标。点化晶石和自然闪电沿用原有规则。
 - 总库的数据包资源维护组合后的默认策略。当前总库提供的混沌配置排除共鸣法器，使用整合包数据包覆盖同一路径即可放行。核心独立构建继续使用自己的配置。共鸣法器的配方与配方书进度由总库维护，放在 `integration/src/main/resources/data/writ/`。宿主配方、进度与模块资源发生路径冲突时，构建会失败。
 - 冷却由服务器执行，客户端提示使用 Forge 登录时同步的服务端配置。接入影响玩家提示的设置时，同时检查服务端实际行为和客户端所见。修改配置后重启存档或服务器。使用世界时间记录的交互和冷却状态由法器模块在服务器停止时清理，以免影响同一客户端接着打开的其他存档。
 - 交付新增生产资源时，同时列出快照导入路径与发布 JAR 预期条目。本轮法器纹理同时进入同步白名单与 JAR 校验。更新默认行为时检查总库原有的测试前置条件。本轮冷却测试从实际配置取值，检查到期前拦截和到期时放行。

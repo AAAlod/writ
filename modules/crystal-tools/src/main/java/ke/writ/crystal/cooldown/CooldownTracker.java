@@ -17,7 +17,9 @@ public final class CooldownTracker {
 
     public enum Action {
         CONVERSION,
-        EXPERIENCE
+        EXPERIENCE,
+        /** 阶段 05 原型的雷击动作（与阶段 04 的村民动作各自结算）。 */
+        LIGHTNING
     }
 
     private static final int PRUNE_INTERVAL_TICKS = 1200;
