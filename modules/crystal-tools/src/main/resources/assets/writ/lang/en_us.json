@@ -1,0 +1,12 @@
+{
+  "item.writ.enlightenment_crystal": "Enlightenment Crystal",
+  "writ.crystal.enlightenment.tooltip.usage": "Right-click a villager: turn a nitwit into an employable villager, or grant 1 trade experience.",
+  "writ.crystal.enlightenment.tooltip.cooldown": "Cooldowns are tracked per player and action: conversion %s s, trade experience %s s.",
+  "writ.crystal.enlightenment.success.conversion": "The nitwit is enlightened and can now take a job.",
+  "writ.crystal.enlightenment.success.experience": "Enlightenment: the villager gained 1 trade experience.",
+  "writ.crystal.enlightenment.refused.baby": "Baby villagers cannot be enlightened.",
+  "writ.crystal.enlightenment.refused.unemployed": "This villager has no profession yet.",
+  "writ.crystal.enlightenment.refused.master": "This villager has already mastered their trade.",
+  "writ.crystal.enlightenment.cooldown.conversion": "Conversion is cooling down: %s s remaining.",
+  "writ.crystal.enlightenment.cooldown.experience": "Trade experience is cooling down: %s s remaining."
+}

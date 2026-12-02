@@ -7,6 +7,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 sourceSets {
     main {
         java.srcDirs = ['modules/writ-core/src/main/java', 'modules/resonance-device/src/main/java',
+                        'modules/crystal-tools/src/main/java',
                         'integration/src/main/java']
         resources.srcDirs = ['modules/writ-core/src/main/resources']
     }
@@ -26,6 +27,7 @@ sourceSets {
 }
 minecraft {
     mappings channel: 'official', version: minecraftVersion
+    accessTransformer = file('modules/crystal-tools/src/main/resources/META-INF/accesstransformer.cfg')
     runs {
         client { workingDirectory project.file('run'); mods { writ { source sourceSets.main } } }
         server { workingDirectory project.file('run'); args '--nogui'; mods { writ { source sourceSets.main } } }

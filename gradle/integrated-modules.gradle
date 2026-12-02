@@ -5,13 +5,19 @@ import java.security.MessageDigest
 def lockFile = file('modules.lock.json')
 def core = file('modules/writ-core')
 def device = file('modules/resonance-device')
-def roots = ['writ-core': core, 'resonance-device': device]
-def coreLanguages = new File(core, 'src/main/resources/assets/writ/lang')
+def crystal = file('modules/crystal-tools')
+def roots = ['writ-core': core, 'resonance-device': device, 'crystal-tools': crystal]
+def coreResources = new File(core, 'src/main/resources')
+def coreLanguages = new File(coreResources, 'assets/writ/lang')
 def deviceResources = new File(device, 'src/main/resources')
 def deviceLanguages = fileTree(new File(deviceResources, 'assets/writ/lang')) { include '*.json' }
+def crystalResources = new File(crystal, 'src/main/resources')
+def crystalLanguages = new File(crystalResources, 'assets/writ/lang')
 def hostLanguages = file('integration/src/main/resources/assets/writ/lang')
 def hostDefaultEffectKey = 'writ.resonance.tooltip.default_effect'
 def chaosConfigPath = 'data/writ/writs/chaos/config.json'
+def globalLootPath = 'data/forge/loot_modifiers/global_loot_modifiers.json'
+def crystalGlobalLoot = new File(crystalResources, globalLootPath)
 
 // The integrated pack owns the default for this shared registry pool.
 sourceSets.main.resources.exclude(chaosConfigPath)
@@ -22,7 +28,7 @@ def verifyModules = tasks.register('verifyModuleSnapshots') {
     doLast {
         def lock = new JsonSlurper().parse(lockFile, 'UTF-8')
         if (lock.schema != 1 || lock.modules.keySet() != roots.keySet()) {
-            throw new GradleException('Expected both module snapshots in modules.lock.json')
+            throw new GradleException('Expected core, resonance and crystal snapshots in modules.lock.json')
         }
         roots.each { name, root ->
             def snapshot = lock.modules[name]
@@ -44,9 +50,11 @@ def verifyModules = tasks.register('verifyModuleSnapshots') {
 tasks.named('compileJava') { dependsOn verifyModules }
 tasks.named('processResources') {
     dependsOn verifyModules
-    inputs.files(deviceLanguages, fileTree(hostLanguages) { include '*.json' })
+    inputs.files(deviceLanguages, fileTree(crystalLanguages) { include '*.json' },
+            fileTree(hostLanguages) { include '*.json' }, crystalGlobalLoot)
     duplicatesStrategy = DuplicatesStrategy.FAIL
     from(deviceResources) { exclude 'assets/writ/lang/**' }
+    from(crystalResources) { exclude 'assets/writ/lang/**', globalLootPath }
     from('integration/src/main/resources') {
         include chaosConfigPath, 'data/**/recipes/**/*.json', 'data/**/advancements/**/*.json'
     }
@@ -56,14 +64,24 @@ tasks.named('processResources') {
             def destination = new File(destinationDir, "assets/writ/lang/${fragment.name}")
             def coreKeys = parser.parse(new File(coreLanguages, fragment.name), 'UTF-8')
             def deviceKeys = parser.parse(fragment, 'UTF-8')
-            def conflicts = coreKeys.keySet().intersect(deviceKeys.keySet())
+            def crystalKeys = parser.parse(new File(crystalLanguages, fragment.name), 'UTF-8')
+            def conflicts = coreKeys.keySet().intersect(deviceKeys.keySet()) +
+                    (coreKeys.keySet() + deviceKeys.keySet()).intersect(crystalKeys.keySet())
             if (conflicts) throw new GradleException("Duplicate translation keys in ${fragment.name}: ${conflicts}")
             // Writ names the default effect it provides. All other translations come from their owning modules.
             def hostKeys = parser.parse(new File(hostLanguages, fragment.name), 'UTF-8')
             if (hostKeys.keySet() != ([hostDefaultEffectKey] as Set) || !deviceKeys.containsKey(hostDefaultEffectKey)) {
                 throw new GradleException("Expected only the host default-effect override for ${fragment.name}")
             }
-            destination.setText(JsonOutput.prettyPrint(JsonOutput.toJson(coreKeys + deviceKeys + hostKeys)) + '\n', 'UTF-8')
+            destination.setText(JsonOutput.prettyPrint(JsonOutput.toJson(coreKeys + deviceKeys + crystalKeys + hostKeys)) + '\n', 'UTF-8')
         }
+        def coreLoot = parser.parse(new File(coreResources, globalLootPath), 'UTF-8')
+        def crystalLoot = parser.parse(crystalGlobalLoot, 'UTF-8')
+        def entries = coreLoot.entries + crystalLoot.entries
+        if (coreLoot.replace != false || crystalLoot.replace != false || entries.toSet().size() != entries.size()) {
+            throw new GradleException('Expected append-only global loot modifiers with unique IDs')
+        }
+        new File(destinationDir, globalLootPath).setText(
+                JsonOutput.prettyPrint(JsonOutput.toJson([replace: false, entries: entries])) + '\n', 'UTF-8')
     }
 }

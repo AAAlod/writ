@@ -2,6 +2,7 @@ package ke.writ;
 
 import java.util.Locale;
 import java.util.OptionalInt;
+import ke.writ.crystal.CrystalToolsModule;
 import ke.writ.resonance.EffectResult;
 import ke.writ.resonance.Operation;
 import ke.writ.resonance.ResonanceModule;
@@ -27,6 +28,7 @@ public final class WritIntegratedMod {
         var bus = FMLJavaModLoadingContext.get().getModEventBus();
         new Writ(bus);
         ResonanceModule.init(bus, WritIntegratedMod::useDefaultDeviceEffect);
+        CrystalToolsModule.init(bus);
         ResonanceHostConfig.register(bus);
         bus.addListener(WritIntegratedMod::addCreativeTabItems);
     }
@@ -34,6 +36,7 @@ public final class WritIntegratedMod {
     private static void addCreativeTabItems(BuildCreativeModeTabContentsEvent event) {
         if (WRIT_TAB.equals(event.getTabKey())) {
             event.accept(ForgeRegistries.ITEMS.getValue(RESONANCE_DEVICE));
+            CrystalToolsModule.addCreativeTabItems(event);
         }
     }
 

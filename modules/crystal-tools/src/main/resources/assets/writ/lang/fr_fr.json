@@ -1,0 +1,12 @@
+{
+  "item.writ.enlightenment_crystal": "Cristal d’éveil",
+  "writ.crystal.enlightenment.tooltip.usage": "Clic droit sur un villageois : éveille un idiot pour qu’il puisse travailler, ou accorde 1 point d’expérience de commerce.",
+  "writ.crystal.enlightenment.tooltip.cooldown": "Les temps de recharge sont suivis par joueur et par action : conversion %s s, expérience de commerce %s s.",
+  "writ.crystal.enlightenment.success.conversion": "L’idiot a été éveillé et peut désormais prendre un métier.",
+  "writ.crystal.enlightenment.success.experience": "Éveil : le villageois a gagné 1 point d’expérience de commerce.",
+  "writ.crystal.enlightenment.refused.baby": "Les villageois enfants ne peuvent pas être éveillés.",
+  "writ.crystal.enlightenment.refused.unemployed": "Ce villageois n’a pas encore de métier.",
+  "writ.crystal.enlightenment.refused.master": "Ce villageois a déjà atteint le niveau maximal de son métier.",
+  "writ.crystal.enlightenment.cooldown.conversion": "Conversion en recharge : %s s restantes.",
+  "writ.crystal.enlightenment.cooldown.experience": "Expérience de commerce en recharge : %s s restantes."
+}
