@@ -2,7 +2,7 @@ param(
     [switch]$SkipGameTest,
     [switch]$SkipBuild,
     # Keep in sync with the current required GameTest count.
-    [int]$MinGameTests = 122
+    [int]$MinGameTests = 124
 )
 
 $ErrorActionPreference = 'Stop'
@@ -90,6 +90,8 @@ try {
             'item.writ.lightning_crystal', 'item.writ.lightning_staff'
         )
         $deviceResources = Join-Path $root 'modules/resonance-device/src/main/resources'
+        $crystalResources = Join-Path $root "modules/crystal-tools/src/main/resources"
+        $englishCrystal = [System.IO.File]::ReadAllText((Join-Path $crystalResources "assets/writ/lang/en_us.json")) | ConvertFrom-Json
         $englishDevice = [System.IO.File]::ReadAllText((Join-Path $deviceResources 'assets/writ/lang/en_us.json')) | ConvertFrom-Json
         foreach ($language in @('en_us', 'zh_cn', 'fr_fr')) {
             $languagePath = "assets/writ/lang/$language.json"
@@ -120,6 +122,22 @@ try {
                 $localizedSlots = @([regex]::Matches($localized, '%%|%s') | Where-Object { $_.Value -ceq '%s' })
                 if ($localizedSlots.Count -ne $englishSlots.Count -or $localized -match '%\d+\$') {
                     throw "Unexpected format arguments for '$($english.Name)' in $languagePath."
+                }
+            }
+            $crystalFragment = [System.IO.File]::ReadAllText((Join-Path $crystalResources $languagePath)) | ConvertFrom-Json
+            foreach ($english in $englishCrystal.PSObject.Properties) {
+                $localized = $translations.PSObject.Properties[$english.Name].Value
+                if ([string]::IsNullOrWhiteSpace($localized) -or $localized -cne $crystalFragment.PSObject.Properties[$english.Name].Value) {
+                    throw "Missing or changed crystal translation '$($english.Name)' in $languagePath."
+                }
+                if ($localized -match '/writcrystaldev') {
+                    throw "Crystal translation '$($english.Name)' in $languagePath references a standalone development command."
+                }
+                $format = '%%|%(?:\d+\$)?s'
+                $englishSlots = @([regex]::Matches($english.Value, $format) | Where-Object { $_.Value -cne '%%' } | ForEach-Object Value | Sort-Object)
+                $localizedSlots = @([regex]::Matches($localized, $format) | Where-Object { $_.Value -cne '%%' } | ForEach-Object Value | Sort-Object)
+                if (($localizedSlots -join ',') -cne ($englishSlots -join ',')) {
+                    throw "Unexpected format arguments for crystal translation '$($english.Name)' in $languagePath."
                 }
             }
         }

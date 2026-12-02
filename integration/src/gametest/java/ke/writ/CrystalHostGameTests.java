@@ -78,7 +78,7 @@ public final class CrystalHostGameTests {
         helper.succeed();
     }
 
-    private static ServerPlayer testPlayer(GameTestHelper helper) {
+    static ServerPlayer testPlayer(GameTestHelper helper) {
         var level = helper.getLevel();
         var server = level.getServer();
         var player = new ServerPlayer(server, level, new GameProfile(UUID.randomUUID(), "crystal-host"));
