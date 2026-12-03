@@ -42,7 +42,7 @@
   "writ.message.villager.baby": "Este aldeão é jovem demais para assinar um contrato",
   "writ.message.villager.unemployed": "Este aldeão precisa de uma profissão primeiro",
   "writ.message.villager.nitwit": "Palermas não fazem trocas",
-  "writ.message.villager.novice": "Faça uma troca com este aldeão antes de apresentar um contrato",
+  "writ.message.villager.novice": "Este aldeão ainda nem sabe o básico",
   "writ.message.busy": "Este aldeão está atendendo outro cliente",
   "writ.message.limit.total": "Este aldeão não aceita mais contratos",
   "writ.message.limit.trade": "Este aldeão não aceita mais contratos de troca nem aleatórios",

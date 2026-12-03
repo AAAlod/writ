@@ -42,7 +42,7 @@
   "writ.message.villager.baby": "這位村民年紀太小，還不能簽約",
   "writ.message.villager.unemployed": "這位村民還沒有職業",
   "writ.message.villager.nitwit": "傻子不做交易",
-  "writ.message.villager.novice": "先與這位村民完成一次交易，再出示契約",
+  "writ.message.villager.novice": "這位村民連門都沒入",
   "writ.message.busy": "這位村民正在招呼其他客人",
   "writ.message.limit.total": "這位村民無法再簽訂更多契約",
   "writ.message.limit.trade": "這位村民無法再簽訂更多交易契約或隨機契約",

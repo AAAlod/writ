@@ -42,7 +42,7 @@
   "writ.message.villager.baby": "Este aldeano es demasiado joven para firmar un contrato",
   "writ.message.villager.unemployed": "Este aldeano necesita una profesión primero",
   "writ.message.villager.nitwit": "Los holgazanes no comercian",
-  "writ.message.villager.novice": "Comercia una vez con este aldeano antes de presentarle un contrato",
+  "writ.message.villager.novice": "Este aldeano todavía no sabe ni lo básico",
   "writ.message.busy": "Este aldeano está atendiendo a otro cliente",
   "writ.message.limit.total": "Este aldeano no puede aceptar más contratos",
   "writ.message.limit.trade": "Este aldeano no puede aceptar más contratos de comercio ni aleatorios",

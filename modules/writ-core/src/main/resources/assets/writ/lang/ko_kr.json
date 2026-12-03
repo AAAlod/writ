@@ -42,7 +42,7 @@
   "writ.message.villager.baby": "이 주민은 너무 어려서 계약서에 서명할 수 없습니다",
   "writ.message.villager.unemployed": "이 주민은 먼저 직업이 있어야 합니다",
   "writ.message.villager.nitwit": "멍청이는 거래하지 않습니다",
-  "writ.message.villager.novice": "계약서를 내밀기 전에 이 주민과 한 번 거래하세요",
+  "writ.message.villager.novice": "이 주민은 아직 기본도 모릅니다",
   "writ.message.busy": "이 주민은 다른 손님을 상대하고 있습니다",
   "writ.message.limit.total": "이 주민은 더 이상 계약서를 받을 수 없습니다",
   "writ.message.limit.trade": "이 주민은 더 이상 거래 계약서나 무작위 계약서를 받을 수 없습니다",

@@ -49,7 +49,7 @@
   "writ.message.villager.baby": "This villager is too young to sign a writ",
   "writ.message.villager.unemployed": "This villager needs a profession first",
   "writ.message.villager.nitwit": "Nitwits don't trade",
-  "writ.message.villager.novice": "Trade with this villager once before offering a writ",
+  "writ.message.villager.novice": "This villager hasn't learned the ropes yet",
   "writ.message.busy": "This villager is busy with another customer",
   "writ.message.limit.total": "This villager can't take on any more writs",
   "writ.message.limit.trade": "This villager can't take on any more trade or random writs",

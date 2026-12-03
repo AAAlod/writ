@@ -42,7 +42,7 @@
   "writ.message.villager.baby": "この村人は幼すぎて署名できません",
   "writ.message.villager.unemployed": "この村人はまず職業に就く必要があります",
   "writ.message.villager.nitwit": "無職の村人は取引しません",
-  "writ.message.villager.novice": "契約書を見せる前に、この村人と一度取引してください",
+  "writ.message.villager.novice": "この村人はまだ基本も知らない",
   "writ.message.busy": "この村人は他のお客さんの相手をしています",
   "writ.message.limit.total": "この村人はこれ以上契約書を受け付けません",
   "writ.message.limit.trade": "この村人はこれ以上取引契約書もランダム契約書も受け付けません",

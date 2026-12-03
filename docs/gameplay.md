@@ -96,10 +96,10 @@ Added trades are permanent. They are saved with the villager, run out after thei
 | Adult | "This villager is too young to sign a writ" |
 | Has a profession | "This villager needs a profession first" |
 | Not a nitwit | "Nitwits don't trade" |
-| Has traded at least once | "Trade with this villager once before offering a writ" |
+| Villager has at least 1 point of trading XP | "This villager hasn't learned the ropes yet" |
 | Not trading with another player at the moment | "This villager is busy with another customer" |
 
-The trading requirement exists because a villager that has traded keeps its profession for good, so added trades cannot be lost to a later profession change.
+Complete one trade with the villager or use an Enlightenment Crystal to give it 1 point of trading XP. Either meets this requirement. Trading XP locks the villager’s profession and preserves the trades added by writs.
 
 Only regular villagers can sign. Using a writ on a wandering trader or a merchant from another mod shows "Only villagers can sign writs", and the normal interaction continues: a wandering trader still opens its trade screen.
 
@@ -345,11 +345,11 @@ Chaos writs exclude the device from both payment and result by default. Pack aut
 
 ## Common problems
 
-**"Trade with this villager once before offering a writ."**
-Complete at least one ordinary trade with the villager first. This also locks its profession.
+**Why does the game say the villager hasn't learned the ropes yet?**
+Complete one ordinary trade with the villager or use an Enlightenment Crystal on it, then offer the writ again.
 
 **"Wrong profession; this writ is for: …"**
-Find a villager with one of the listed professions, or give a new villager the matching job site block before its first trade.
+Find a villager with one of the listed professions. A villager with no trading XP can still claim a job site block for the matching profession.
 
 **"This villager can't take on any more … writs."**
 The villager has reached a limit. Use another villager.

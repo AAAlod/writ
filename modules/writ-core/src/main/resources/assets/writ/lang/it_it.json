@@ -42,7 +42,7 @@
   "writ.message.villager.baby": "Questo villico è troppo giovane per firmare un contratto",
   "writ.message.villager.unemployed": "Questo villico deve prima avere una professione",
   "writ.message.villager.nitwit": "Gli zucconi non commerciano",
-  "writ.message.villager.novice": "Fai uno scambio con questo villico prima di presentargli un contratto",
+  "writ.message.villager.novice": "Questo villico non conosce nemmeno le basi",
   "writ.message.busy": "Questo villico sta servendo un altro cliente",
   "writ.message.limit.total": "Questo villico non può accettare altri contratti",
   "writ.message.limit.trade": "Questo villico non può accettare altri contratti di scambio o casuali",

@@ -42,7 +42,7 @@
   "writ.message.villager.baby": "Этот крестьянин слишком мал, чтобы подписать договор",
   "writ.message.villager.unemployed": "Этому крестьянину сначала нужна профессия",
   "writ.message.villager.nitwit": "Деревенщины не торгуют",
-  "writ.message.villager.novice": "Сначала совершите с этим крестьянином хотя бы одну сделку",
+  "writ.message.villager.novice": "Этот крестьянин ещё даже азов не знает",
   "writ.message.busy": "Этот крестьянин занят другим покупателем",
   "writ.message.limit.total": "Этот крестьянин больше не может принимать договоры",
   "writ.message.limit.trade": "Этот крестьянин больше не может принимать торговые и случайные договоры",

@@ -49,7 +49,7 @@
   "writ.message.villager.baby": "Ce villageois est trop jeune pour signer un contrat",
   "writ.message.villager.unemployed": "Ce villageois doit d'abord avoir un métier",
   "writ.message.villager.nitwit": "Les idiots ne font pas de commerce",
-  "writ.message.villager.novice": "Faites un premier échange avec ce villageois avant de lui présenter un contrat",
+  "writ.message.villager.novice": "Ce villageois ne connaît même pas les bases",
   "writ.message.busy": "Ce villageois est occupé avec un autre client",
   "writ.message.limit.total": "Ce villageois ne peut plus accepter de contrat",
   "writ.message.limit.trade": "Ce villageois ne peut plus accepter de contrats d'échange ou aléatoires",

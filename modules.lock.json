@@ -75,7 +75,7 @@
       "tree": "dc557d7f39323a27ec51d4367edd834064bb7f32"
     },
     "writ-core": {
-      "commit": "7ddb486bffa037f52e7d8b5d42cab7d113415d5e",
+      "commit": "85b0428b393769e8c9dac3525cd48a024255a3f9",
       "files": {
         "src/gametest/datapack/data/probe/loot_tables/chests/isolated.json": "fab62d482f0f009c21599a01f03ed2fe600495a112759cbbba4783b8f75a0218",
         "src/gametest/datapack/data/probe/tags/items/chaos_items.json": "227c128f55bac2c3c2fb8ce420fee3805ea2ba5a1f1953f5568394515efdc927",
@@ -164,19 +164,19 @@
         "src/main/java/ke/writ/WritItem.java": "fb4559f927930dc19531715156cac8b012c9f2a6e1be9e7b02a795c8dedf32e8",
         "src/main/java/ke/writ/WritSelectionScreen.java": "6217ca6a7cd16642460c0065b8531231bc72d1b75958d08d1a691039f548a1ec",
         "src/main/resources/META-INF/mods.toml": "420bdc02675295a19b5f531d05fa624f494c303eb59326fd870536d8421de0d5",
-        "src/main/resources/assets/writ/lang/de_de.json": "c80f73d6af37f9848764415bef3c9a49f598d997e0cac1dbdf3f0b9b1acd8d8c",
-        "src/main/resources/assets/writ/lang/en_us.json": "317ca2f658ea7ef4245818b5da6f3984a445ddbbd2d9c1d072532fe8a6058112",
-        "src/main/resources/assets/writ/lang/es_es.json": "78d88c22c963a41047024a67cb0854710ac11b6ac248fadc9b70d81193ad9db4",
-        "src/main/resources/assets/writ/lang/es_mx.json": "3c9ce7b560216654af145eae2d0f5e6b2c0ea63fa1976d607fc380c561094a0a",
-        "src/main/resources/assets/writ/lang/fr_fr.json": "4350d0570614a5ba164d5b0562962a5ae2f51d56f701b6d35d832f595bb80a0a",
-        "src/main/resources/assets/writ/lang/it_it.json": "ff6584de4b1373f866aab9c7a3a4a7a110112f10fb96b4d3d43fd936e5aefb1e",
-        "src/main/resources/assets/writ/lang/ja_jp.json": "3a190a63a1abf50a676d2ed8032ca34dff83615b9ee576a6a2e9b36d8baf49d8",
-        "src/main/resources/assets/writ/lang/ko_kr.json": "8b25b8110592753f2fbea897c1afebceee7c975127b3f01ed0a2d0ee3970b5c9",
-        "src/main/resources/assets/writ/lang/pl_pl.json": "445edf1a28587768e693b2d860f6e4426581ebf691b1e750b6381b1b4827f2e3",
-        "src/main/resources/assets/writ/lang/pt_br.json": "ee59d7eb33209f6651b67d3aad1cca2d48a3fe17f2024de1d4a411419c8de0ea",
-        "src/main/resources/assets/writ/lang/ru_ru.json": "d2f657f076c72e280e9032e86a970e8cdf8d9cb88b250003725b8cabc67d6915",
-        "src/main/resources/assets/writ/lang/zh_cn.json": "77f2d51ac1cd073803910c2271edd5356cef234fbd53a0974d0c590a9a3cebb0",
-        "src/main/resources/assets/writ/lang/zh_tw.json": "4a5081c2833ad0a2d209a5ce967a2de1f7b6c0407c7cd6beba6b1415ffd64d0f",
+        "src/main/resources/assets/writ/lang/de_de.json": "ff68ee0a90366a2e6584704e1f25316cb096819b9e9e25a51da12f1047b57c15",
+        "src/main/resources/assets/writ/lang/en_us.json": "0d52885758f7bcf8643be97a1cd1042b56b07a76561095c27340d768820620a6",
+        "src/main/resources/assets/writ/lang/es_es.json": "677bbc152d392f457a4a3f49d930c208ad473dfaed941290003f6c6ca1aae412",
+        "src/main/resources/assets/writ/lang/es_mx.json": "c6da3ce45b940345757289eaaa43f872b0ec48542eb0aced59b1d4435c1d21f2",
+        "src/main/resources/assets/writ/lang/fr_fr.json": "ccb679f16f9693993f9e067f9f4f5253c7f923de024f729913c10bbfa1f53414",
+        "src/main/resources/assets/writ/lang/it_it.json": "59814cbc8498c7c063f91cb20e9b83abe0421ed9187aa9e539d384701d9eb9d2",
+        "src/main/resources/assets/writ/lang/ja_jp.json": "cd236f1eee411f940fea66c36d3b5b04074f720288ad6c86dd6708175a8378f2",
+        "src/main/resources/assets/writ/lang/ko_kr.json": "f3fcfa5b9f6576e4d43d44480816646ee5ae4a0f982509f8113b5b92a6e1194f",
+        "src/main/resources/assets/writ/lang/pl_pl.json": "cbd25d2f60009c27ad2ba66b6903cc592c08cda8925242780cc0c03c206f83d1",
+        "src/main/resources/assets/writ/lang/pt_br.json": "668787d9c916dd8846525faea85c84cbbf4ce19eb42a7f2e4075dc8cd27b1ae4",
+        "src/main/resources/assets/writ/lang/ru_ru.json": "8db03afc8633853b3758a063df6faf78b5a8feeee1ddfdf02439ec5c85ece63d",
+        "src/main/resources/assets/writ/lang/zh_cn.json": "e7da72f7c5502fa576d34e4b43eca1d7eea7297e6833fd83ba16abf63d0c725e",
+        "src/main/resources/assets/writ/lang/zh_tw.json": "a644f51a2d0edacd785e285ce62191ca837be1ca7ae1ab618907cd956dd0ca25",
         "src/main/resources/assets/writ/models/item/chaos_writ.json": "2e89373283862bd4cdeb1de7225d40e35b138e3c945f337f7a46c3dd1fbb9cb9",
         "src/main/resources/assets/writ/models/item/random_writ.json": "6031014389edd4662d5bbb50f74283bb172a99da4d9491394ad8a91cc7d37b02",
         "src/main/resources/assets/writ/models/item/stitched_doll.json": "d6c8e6ca10bd7ef2caac5a631bf18c644086eb71a5c2edbcdcd97e3fb3c9d2c3",
@@ -500,7 +500,7 @@
         "src/test/resources/migration/mason-premerge.json": "0ebe61c223fe41f70d96a702f7013332b9c8e47a6f06b7ab8212f4e12f4045f4",
         "src/test/resources/migration/trade-system-before.json": "05511aa397798891c71e8d78b9051fffa1247a502913490740bfcc0cd9894690"
       },
-      "tree": "2a8400fe8a249d54eb34d01c01d4f862bfda8aa7"
+      "tree": "a8e0d7d56f2b2eea396885a7b040f9d8ec01e2b8"
     }
   },
   "schema": 1

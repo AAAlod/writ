@@ -16,7 +16,7 @@ Instead of breaking and replacing job site blocks until the right book shows up,
 1. Check Overworld loot chests, barrels and chest minecarts for general writs, or explore structures and defeat bosses for themed writs.
 2. Read its tooltip: tier, the professions that can sign it, and the exact trade. Hold Shift for item details.
 3. If the writ offers choices, use it while looking at empty space. Pick a trade in the selector and confirm.
-4. Use it on an adult villager with the right profession that you have traded with at least once.
+4. Use the writ on an adult villager with the right profession and at least 1 point of trading XP.
 5. The trade is added to the end of the villager's list. A refused writ is never consumed, and the message tells you why.
 
 By default each villager accepts up to 8 trade and random writs, 3 chaos writs and 10 writs in total.
@@ -72,7 +72,7 @@ Writ is an AI-assisted project. AI coding assistants, including Claude Code, Ope
 1. 在主世界的战利品箱、木桶和箱子矿车里找通用契约，也可以探索结构或击败首领来获得主题契约。
 2. 看提示框：档位、适用职业、具体交易都写在上面，按住 Shift 查看物品详情。
 3. 有选项时，看向空处使用契约，在选择器中挑选交易并确认。
-4. 对村民使用契约。村民要已成年、职业对得上，而且你和它交易过至少一次。
+4. 找一位职业符合要求、至少有 1 点交易经验的成年村民，对它使用契约。
 5. 新交易加在交易列表最后。被拒绝时契约不会消耗，提示会说明原因。
 
 默认每位村民最多签 8 张交易契约和随机契约、3 张混沌契约，总共 10 张。

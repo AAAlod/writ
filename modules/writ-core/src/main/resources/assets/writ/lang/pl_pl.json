@@ -42,7 +42,7 @@
   "writ.message.villager.baby": "Ten osadnik jest za młody, by podpisać umowę",
   "writ.message.villager.unemployed": "Ten osadnik musi najpierw mieć zawód",
   "writ.message.villager.nitwit": "Głupcy nie handlują",
-  "writ.message.villager.novice": "Pohandluj z tym osadnikiem choć raz, zanim pokażesz mu umowę",
+  "writ.message.villager.novice": "Ten osadnik nie zna nawet podstaw",
   "writ.message.busy": "Ten osadnik obsługuje innego klienta",
   "writ.message.limit.total": "Ten osadnik nie przyjmie już więcej umów",
   "writ.message.limit.trade": "Ten osadnik nie przyjmie już więcej umów handlowych ani losowych",

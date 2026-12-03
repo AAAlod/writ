@@ -42,7 +42,7 @@
   "writ.message.villager.baby": "Dieser Dorfbewohner ist zu jung, um eine Urkunde zu unterzeichnen",
   "writ.message.villager.unemployed": "Dieser Dorfbewohner braucht zuerst einen Beruf",
   "writ.message.villager.nitwit": "Nichtsnutze handeln nicht",
-  "writ.message.villager.novice": "Handle einmal mit diesem Dorfbewohner, bevor du ihm eine Urkunde vorlegst",
+  "writ.message.villager.novice": "Dieser Dorfbewohner kennt nicht mal die Grundlagen",
   "writ.message.busy": "Dieser Dorfbewohner bedient gerade einen anderen Kunden",
   "writ.message.limit.total": "Dieser Dorfbewohner kann keine weiteren Urkunden annehmen",
   "writ.message.limit.trade": "Dieser Dorfbewohner kann keine weiteren Handels- oder Zufallsurkunden annehmen",

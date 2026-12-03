@@ -47,8 +47,8 @@ Settings are in `config/writ-common.toml`, shared by all worlds and read only at
 1. **Find a trade writ.** Check Overworld loot chests, barrels and chest minecarts for general writs, or explore structures and defeat bosses for themed writs.
 2. **Read it.** The tooltip shows the tier, the professions that can sign it and the exact trade.
 3. **Pick a choice (optional).** If the writ offers choices, use it while looking at empty space. Pick a trade in the selector and confirm.
-4. **Find a villager.** It must be an adult with the right profession, and you must have traded with it at least once.
-5. **Apply it.** Use the writ on the villager. The new trade appears at the end of its trade list, and one writ is used up.
+4. **Find a villager.** Use the writ on an adult villager with the right profession and at least 1 point of trading XP.
+5. **Check the trade list.** The new trade appears at the end of the list, and one writ is used up.
 
 Chaos writs come either from a Chaos Writ Unlock writ found in dungeons or from crafting nine trade writs, depending on the server's setting.
 
