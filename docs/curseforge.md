@@ -11,7 +11,7 @@ Instead of breaking and replacing job site blocks until the right book shows up,
 - **Random writs.** Craft four trade writs into one random writ. Use it on a villager to draw a fitting trade. A draw with multiple choices opens the selector before signing.
 - **Chaos writs for the brave.** A random one-for-one trade drawn from every item in the game, modded items included. It might be a bargain. It might be nonsense.
 - **Guide and protect villagers.** Use a Stitched Doll to guide a villager or a Resonance Focus to grant Writ Exemption.
-- **Coming in 1.3.0.** Cultivate villagers with the Enlightenment Crystal and craft lightning tools that can strike and transform creatures.
+- **Enlightenment and lightning.** Cultivate villagers with the Enlightenment Crystal and craft lightning tools that can strike and transform creatures.
 
 ## How it works
 
@@ -69,7 +69,7 @@ Writ is an AI-assisted project. AI coding assistants, including Claude Code, Ope
 - **随机契约**：4 张交易契约合成 1 张随机契约。对村民使用时按其职业抽取交易，抽到多个选项时先打开选择器。
 - **混沌契约**：随机一种物品换随机一种物品，范围是游戏里的全部物品，模组物品也算在内。可能捡到宝，也可能完全用不上。
 - **牵引和保护村民**。用缝线布偶引导村民移动，也可以用共鸣法器施加契约豁免。
-- **1.3.0 即将推出**。用点化晶石培养村民，或把它做成能雷击并转化生物的工具。
+- **点化与雷击**。用点化晶石培养村民，或把它做成能雷击并转化生物的工具。
 
 ## 怎么用
 

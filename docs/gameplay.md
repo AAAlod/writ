@@ -102,7 +102,7 @@ Added trades are permanent. They are saved with the villager, run out after thei
 | Villager has at least 1 point of trading XP | "This villager hasn't learned the ropes yet" |
 | Not trading with another player at the moment | "This villager is busy with another customer" |
 
-Complete one trade with the villager or use an Enlightenment Crystal to give it 1 point of trading XP. Either meets this requirement. Trading XP locks the villager’s profession and preserves the trades added by writs.
+Complete one trade with the villager to meet this requirement. Starting in 1.3.0, you can also use an Enlightenment Crystal to give the villager 1 point of trading XP. Trading XP locks the villager’s profession and preserves the trades added by writs.
 
 Only regular villagers can sign. Using a writ on a wandering trader or a merchant from another mod shows "Only villagers can sign writs", and the normal interaction continues: a wandering trader still opens its trade screen.
 
@@ -222,7 +222,7 @@ In 1.3.0, Writ Exemption also protects against [tool lightning](#lightning-tools
 
 ## Enlightenment Crystal
 
-*Coming in 1.3.0.*
+*Available since 1.3.0.*
 
 Each chest that uses the End City loot table has a 20% chance to contain an Enlightenment Crystal when its contents first generate.
 
@@ -235,7 +235,7 @@ The two cooldowns are tracked separately for each player. Both indicators can ap
 
 ## Lightning tools
 
-*Coming in 1.3.0.*
+*Available since 1.3.0.*
 
 Right-click a creature to strike it with lightning. The strike targets that creature and can trigger vanilla transformations, such as turning a villager into a witch. Writ Exemption blocks a tool strike on a protected creature. Natural lightning follows vanilla rules.
 
@@ -396,7 +396,7 @@ If Forge reports that it cannot load one of these files, correct the TOML syntax
 ## Common problems
 
 **Why does the game say the villager hasn't learned the ropes yet?**
-Complete one ordinary trade with the villager or use an Enlightenment Crystal on it, then offer the writ again.
+Complete one ordinary trade with the villager, or use an Enlightenment Crystal on it in 1.3.0 or later. Then offer the writ again.
 
 **"Wrong profession; this writ is for: …"**
 Find a villager with one of the listed professions. A villager with no trading XP can still claim a job site block for the matching profession.

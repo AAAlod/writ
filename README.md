@@ -24,7 +24,7 @@ Writ is a Minecraft Forge mod that turns villager trading into something you dis
 - **Per-villager limits** keep any one villager from collecting endless trades. Server owners can adjust them.
 - **Data-driven.** Trades, tiers, drop sources and chaos rules are defined by datapacks, so modpacks and servers can reshape the content.
 - **Guide and protect villagers.** Use a Stitched Doll to guide a villager, or a Resonance Focus to grant Writ Exemption.
-- **Coming in 1.3.0.** Cultivate villagers with an Enlightenment Crystal and craft lightning tools that can strike and transform creatures.
+- **Enlightenment and lightning.** Cultivate villagers with an Enlightenment Crystal and craft lightning tools that can strike and transform creatures.
 - **Languages.** English, Simplified Chinese and French cover all integrated features. Core translations are also available in Traditional Chinese, German, Italian, Japanese, Korean, Polish, Brazilian Portuguese, Russian and Spanish (Spain and Latin America). Missing strings appear in English.
 
 ## Requirements

@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.0 (Unreleased)
+## 1.3.0
 
 ### Gameplay
 
@@ -12,7 +12,7 @@
 
 - The Enlightenment Crystal has separate cooldowns per player. Conversion defaults to 60 seconds and shows a cooldown overlay. Granting XP defaults to 5 seconds and turns the icon grayscale. Both can be set independently in the world's `writ-crystal-tools-server.toml`.
 - The Resonance Focus uses only its item overlay to show cooldown. Both lightning tools display an overlay for their shared cooldown.
-- Fixed the Resonance Focus and crystal tools triggering an off-hand interaction when their use already handled the click.
+- Fixed unintended off-hand actions when the Resonance Focus or crystal tools handle a right-click on a creature.
 - Updated the signing feedback for villagers with no trading XP and clarified the requirement in the player guides.
 
 ## 1.2.0
