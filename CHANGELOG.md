@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.3.0 (Unreleased)
+
+### Gameplay
+
+- Added the Enlightenment Crystal. Each End City loot chest has a 20% chance to contain one by default. Use it to make a nitwit eligible for a profession or give an employed villager 1 point of trading XP. A villager can meet the signing XP requirement this way.
+- Added the Lightning Crystal and Lightning Staff. Craft a Lightning Crystal from an Enlightenment Crystal and a Channeling book. Add a stick to make the staff, or combine all three ingredients in one recipe.
+- Both tools strike the selected creature and can trigger vanilla lightning transformations. The crystal also deals backlash to its user. Writ Exemption protects creatures from tool lightning.
+
+### Server settings and fixes
+
+- The Enlightenment Crystal has separate cooldowns per player. Conversion defaults to 60 seconds and shows a cooldown overlay. Granting XP defaults to 5 seconds and turns the icon grayscale. Both can be set independently in the world's `writ-crystal-tools-server.toml`.
+- The Resonance Focus uses only its item overlay to show cooldown. Both lightning tools display an overlay for their shared cooldown.
+- Fixed the Resonance Focus and crystal tools triggering an off-hand interaction when their use already handled the click.
+- Updated the signing feedback for villagers with no trading XP and clarified the requirement in the player guides.
+
 ## 1.2.0
 
 ### Gameplay

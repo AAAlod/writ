@@ -23,7 +23,9 @@ Writ is a Minecraft Forge mod that turns villager trading into something you dis
 - **Hero of the Village gifts** can occasionally be a random or chaos writ.
 - **Per-villager limits** keep any one villager from collecting endless trades. Server owners can adjust them.
 - **Data-driven.** Trades, tiers, drop sources and chaos rules are defined by datapacks, so modpacks and servers can reshape the content.
-- **Localized** in English, Simplified and Traditional Chinese, French, German, Italian, Japanese, Korean, Polish, Brazilian Portuguese, Russian and Spanish (Spain and Latin America).
+- **Guide and protect villagers.** Use a Stitched Doll to guide a villager, or a Resonance Focus to grant Writ Exemption.
+- **Coming in 1.3.0.** Cultivate villagers with an Enlightenment Crystal and craft lightning tools that can strike and transform creatures.
+- **Languages.** English, Simplified Chinese and French cover all integrated features. Core translations are also available in Traditional Chinese, German, Italian, Japanese, Korean, Polish, Brazilian Portuguese, Russian and Spanish (Spain and Latin America). Missing strings appear in English.
 
 ## Requirements
 
@@ -38,9 +40,9 @@ Writ is a Minecraft Forge mod that turns villager trading into something you dis
 
 1. Install Minecraft Forge for 1.20.1 (47.4.10 or newer).
 2. Put the Writ `.jar` into the `mods` folder of your game, and of your server if you play multiplayer.
-3. Start the game. Writ adds the **Writ** creative tab with all three items.
+3. Start the game. The **Writ** creative tab contains the mod's writs and tools.
 
-Settings are in `config/writ-common.toml`, shared by all worlds and read only at startup. Upgrading from 1.0.0? Your old per-world `serverconfig/writ-server.toml` is no longer read. See [Server settings](docs/gameplay.md#server-settings) for every option, migration, and what to do if the file is damaged.
+Trade and doll-guiding settings apply to the game or server process. The Resonance Focus and Enlightenment Crystal have per-world settings. See [Server settings](docs/gameplay.md#server-settings) for file locations, defaults and migration.
 
 ## Quick start
 
@@ -54,9 +56,10 @@ Chaos writs come either from a Chaos Writ Unlock writ found in dungeons or from 
 
 ## Documentation
 
-- [Gameplay Guide](docs/gameplay.md): getting and using writs, tiers, choices, random and chaos writs, server settings and common problems.
-- [Datapack Reference](docs/datapacks.md): the full data format for presets, pools, sources and chaos configuration, with a complete example pack.
-- [Changelog](CHANGELOG.md)
+- [Gameplay Guide](docs/gameplay.md) for writs, tools, server settings and troubleshooting.
+- [Datapack Reference](docs/datapacks.md) for trades, loot, recipes and custom tools, with examples.
+- [Integration Guide](INTEGRATION.md) (Chinese) for module ownership, syncing and release checks.
+- [Changelog](CHANGELOG.md) for changes by version.
 
 ## Status
 

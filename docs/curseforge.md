@@ -10,6 +10,8 @@ Instead of breaking and replacing job site blocks until the right book shows up,
 - **Choose before you sign.** Search and preview the choices on a writ before you sign it. Try different terracotta colors or choose logs and saplings from item tags.
 - **Random writs.** Craft four trade writs into one random writ. Use it on a villager to draw a fitting trade. A draw with multiple choices opens the selector before signing.
 - **Chaos writs for the brave.** A random one-for-one trade drawn from every item in the game, modded items included. It might be a bargain. It might be nonsense.
+- **Guide and protect villagers.** Use a Stitched Doll to guide a villager or a Resonance Focus to grant Writ Exemption.
+- **Coming in 1.3.0.** Cultivate villagers with the Enlightenment Crystal and craft lightning tools that can strike and transform creatures.
 
 ## How it works
 
@@ -33,9 +35,9 @@ Minecraft 1.20.1 with Forge 47.4.10 or newer. Install on **both client and serve
 
 ## Configuration and datapacks
 
-Limits, the general loot chance, the chaos writ mode, chaos trade parameters and hero gift chances are set in `config/writ-common.toml`, which is shared by all worlds and read at startup. Upgrading from 1.0.0: the old `serverconfig/writ-server.toml` is no longer read, so copy your settings over. See [Server settings](https://github.com/AAAlod/writ/blob/main/docs/gameplay.md#server-settings).
+Trade and doll-guiding settings apply to the game or server process. The Resonance Focus and Enlightenment Crystal have per-world cooldown settings. File locations, defaults and migration from 1.0.0 are covered in [Server settings](https://github.com/AAAlod/writ/blob/integration-forge-1.20.1/docs/gameplay.md#server-settings).
 
-Everything else is data-driven. A datapack can add or change trades, create tiers, add chest or mob sources (including other mods' loot tables), define explicit or tag-based choices, opt presets into general loot and tune item exclusions. The [Datapack Reference](https://github.com/AAAlod/writ/blob/main/docs/datapacks.md) covers every field and includes a complete example pack.
+Datapacks can customize trades, tiers, chest and mob sources, tool drops and crafting recipes. The [Datapack Reference](https://github.com/AAAlod/writ/blob/integration-forge-1.20.1/docs/datapacks.md) explains the formats and includes examples.
 
 ## AI usage disclosure
 
@@ -43,8 +45,8 @@ Writ is an AI-assisted project. AI coding assistants, including Claude Code, Ope
 
 ## Links
 
-- [Gameplay Guide](https://github.com/AAAlod/writ/blob/main/docs/gameplay.md)
-- [Datapack Reference](https://github.com/AAAlod/writ/blob/main/docs/datapacks.md)
+- [Gameplay Guide](https://github.com/AAAlod/writ/blob/integration-forge-1.20.1/docs/gameplay.md)
+- [Datapack Reference](https://github.com/AAAlod/writ/blob/integration-forge-1.20.1/docs/datapacks.md)
 - [Source code](https://github.com/AAAlod/writ)
 - [Bug reports and suggestions](https://github.com/AAAlod/writ/issues)
 
@@ -66,6 +68,8 @@ Writ is an AI-assisted project. AI coding assistants, including Claude Code, Ope
 - **签约前先挑选**：签约前可在选择器里搜索和预览交易。陶瓦可选颜色，原木和树苗可从物品标签提供的选项中挑选。
 - **随机契约**：4 张交易契约合成 1 张随机契约。对村民使用时按其职业抽取交易，抽到多个选项时先打开选择器。
 - **混沌契约**：随机一种物品换随机一种物品，范围是游戏里的全部物品，模组物品也算在内。可能捡到宝，也可能完全用不上。
+- **牵引和保护村民**。用缝线布偶引导村民移动，也可以用共鸣法器施加契约豁免。
+- **1.3.0 即将推出**。用点化晶石培养村民，或把它做成能雷击并转化生物的工具。
 
 ## 怎么用
 
@@ -89,9 +93,9 @@ Minecraft 1.20.1，Forge 47.4.10 或更高。**客户端和服务器都要安装
 
 ## 配置与数据包
 
-签约上限、通用掉落概率、混沌契约获取模式、混沌交易参数和村庄英雄礼物概率都在 `config/writ-common.toml` 中设置，所有存档共用，启动时读取。从 1.0.0 升级时，旧的 `serverconfig/writ-server.toml` 不再读取，需要把设置手动抄过去。详见[服务器设置](https://github.com/AAAlod/writ/blob/main/docs/gameplay.zh-CN.md#服务器设置)。
+交易和布偶牵引设置由同一游戏或服务器进程的所有存档共用。共鸣法器和点化晶石的冷却按存档设置。文件位置、默认值和从 1.0.0 升级的方法见[服务器设置](https://github.com/AAAlod/writ/blob/integration-forge-1.20.1/docs/gameplay.zh-CN.md#服务器设置)。
 
-其余内容都由数据包定义：添加或修改交易、新建档位、添加箱子或生物来源（包括其他模组的战利品表）、为交易添加显式或基于物品标签的选项、让预置加入通用掉落池、配置物品排除名单。[数据包参考](https://github.com/AAAlod/writ/blob/main/docs/datapacks.zh-CN.md)列出了全部字段，并附有完整的示例数据包。
+数据包可以自定义交易、档位、箱子和生物来源，也可以修改工具掉落与配方。文件格式和示例见[数据包参考](https://github.com/AAAlod/writ/blob/integration-forge-1.20.1/docs/datapacks.zh-CN.md)。
 
 ## AI 使用说明
 
@@ -99,7 +103,7 @@ Minecraft 1.20.1，Forge 47.4.10 或更高。**客户端和服务器都要安装
 
 ## 链接
 
-- [玩法指南](https://github.com/AAAlod/writ/blob/main/docs/gameplay.zh-CN.md)
-- [数据包参考](https://github.com/AAAlod/writ/blob/main/docs/datapacks.zh-CN.md)
+- [玩法指南](https://github.com/AAAlod/writ/blob/integration-forge-1.20.1/docs/gameplay.zh-CN.md)
+- [数据包参考](https://github.com/AAAlod/writ/blob/integration-forge-1.20.1/docs/datapacks.zh-CN.md)
 - [源代码](https://github.com/AAAlod/writ)
 - [问题反馈与建议](https://github.com/AAAlod/writ/issues)

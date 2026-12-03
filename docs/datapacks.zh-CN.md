@@ -2,7 +2,7 @@
 
 # 商契数据包参考
 
-本参考面向数据包作者和整合包作者。它说明商契读取的每一种数据文件、所有受支持的字段、文件的校验方式，以及契约掉落时如何抽取。同一套机制在玩家眼中的表现，请参阅[玩法指南](gameplay.zh-CN.md)。
+本参考面向数据包作者和整合包作者，涵盖交易数据格式、掉落抽取、数据校验和工具自定义。同一套机制在玩家眼中的表现，请参阅[玩法指南](gameplay.zh-CN.md)。
 
 ## 目录
 
@@ -12,6 +12,7 @@
 - [变体](#变体)
 - [获取来源](#获取来源)
 - [混沌配置](#混沌配置)
+- [工具与自定义](#工具与自定义)
 - [服务器配置](#服务器配置)
 - [完整示例](#完整示例)
 - [重载、校验与排错](#重载校验与排错)
@@ -20,12 +21,13 @@
 
 ### 数据包可以定制什么
 
-商契的内容完全由数据驱动。数据包可以：
+数据包可以自定义交易、掉落和工具。
 
 - 添加、修改 **预设**（交易契约记载的交易），或让内置预设不再掉落；
 - 添加、修改或禁用 **池**（预设所属的档位和其他分组）；
 - 添加或修改 **箱子来源** 和 **首领来源**（契约从哪里掉落、使用哪些池）；
-- 限制 **混沌契约** 可以抽到哪些物品。
+- 限制 **混沌契约** 可以抽到哪些物品；
+- 覆盖[工具掉落与配方](#工具与自定义)。
 
 以下内容是固定的，不能通过数据修改：
 
@@ -81,7 +83,7 @@ Minecraft 1.20.1 使用数据包格式 `15`：
 
 商契遵循 Minecraft 的常规数据包规则：
 
-- 两个数据包中有相同路径的文件时，只使用优先级较高的数据包中的文件。文件整体替换，不会合并。
+- 两个数据包中有相同路径的文件时，只使用优先级较高的数据包中的文件。例如，预设和配方会整体替换。Forge 的[战利品修改器注册列表](#工具掉落修改器)有单独的合并规则。
 - 商契的内置数据位于 `writ` 命名空间，例如 `data/writ/writs/presets/glass.json`。要修改内置文件，把它复制到自己数据包中的相同路径再编辑。存档 `datapacks` 文件夹中的数据包通常比模组数据优先级更高；可以用 `/datapack list` 和 `/datapack enable` 查看和调整顺序。
 - 添加新内容时，请使用自己的命名空间。
 
@@ -504,9 +506,71 @@ Minecraft 1.20.1 使用数据包格式 `15`：
 
 在这个示例中，支付物总是原木、羊毛或绿宝石；产出可以是除被排除物品和硬性禁止物品之外的任何物品。
 
+## 工具与自定义
+
+### 共鸣法器效果
+
+在物品堆叠的 NBT 中设置 `effects`。以下命令给予一件能施加 60 秒抗性提升 I 的法器。也可以把这份 NBT 写入战利品表生成的物品堆叠。
+
+```mcfunction
+/give @s writ:resonance_device{effects:[{id:"minecraft:resistance",duration_ticks:1200,amplifier:0}]} 1
+```
+
+| 列表条目的字段 | 取值 |
+| --- | --- |
+| `id` | 必填字符串，填写已注册的状态效果 ID，可使用其他模组的效果。 |
+| `duration_ticks` | 可选，必须是正数的 NBT 整数。省略时效果持续到被移除。即时效果按 1 刻结算。 |
+| `amplifier` | 可选，取值为 0 至 127 的 NBT 整数。默认 0，表示 I 级。 |
+
+缺少 `effects` 或列表为空时，法器使用默认的契约豁免。非空列表按顺序施加效果，潜行使用会移除列表中的效果。施加前会校验整个列表。遇到重复 ID、条目内未知字段、未注册的效果或不合法的类型和值时，法器会拒绝整份列表并提示配置问题。
+
+### 工具掉落修改器
+
+这些掉落使用 Forge 全局战利品修改器。要调整某处的掉率，在数据包中覆盖下表对应的文件。末地城修改器从 1.3.0 起可用。
+
+| 修改器文件 | 战利品表 | 默认概率 |
+| --- | --- | --- |
+| `data/writ/loot_modifiers/stitched_doll_witch.json` | `minecraft:entities/witch` | 1% |
+| `data/writ/loot_modifiers/stitched_doll_mansion.json` | `minecraft:chests/woodland_mansion` | 50% |
+| `data/writ/loot_modifiers/enlightenment_crystal_end_city.json` | `minecraft:chests/end_city_treasure` | 20% |
+
+例如，把下面的文件放在数据包的 `data/writ/loot_modifiers/enlightenment_crystal_end_city.json`，可以将点化晶石的末地城箱掉率调为 10%。将概率设为 `0` 可以关闭该来源。
+
+```json
+{
+  "type": "writ:end_city_enlightenment",
+  "conditions": [
+    { "condition": "forge:loot_table_id", "loot_table_id": "minecraft:chests/end_city_treasure" },
+    { "condition": "minecraft:random_chance", "chance": 0.1 }
+  ]
+}
+```
+
+Forge 按数据包优先级合并 `data/forge/loot_modifiers/global_loot_modifiers.json` 的注册列表。`"replace": false` 会保留低优先级的条目并加入这一份列表。`"replace": true` 会先清空此前收集的条目，再加入这一份列表。只改一个掉落来源时，覆盖对应修改器文件即可沿用现有注册。
+
+### 工具配方
+
+在更高优先级的数据包中提供相同路径即可覆盖配方。共鸣法器的配方在 `data/writ/recipes/resonance_device.json`。雷击配方从 1.3.0 起可用。
+
+| 配方 ID | 文件 |
+| --- | --- |
+| `writ:lightning_crystal` | `data/writ/recipes/lightning_crystal.json` |
+| `writ:lightning_staff` | `data/writ/recipes/lightning_staff.json` |
+| `writ:lightning_staff_direct` | `data/writ/recipes/lightning_staff_direct.json` |
+
+合成雷击晶石或直接合成雷击法杖时，用以下材料条目匹配带引雷的附魔书。一本书同时带有引雷和其他附魔也符合要求。
+
+```json
+{ "type": "writ:channeling_book" }
+```
+
+默认材料见[玩法指南](gameplay.zh-CN.md#雷击工具)。各模块资源如何合入 JAR 见[集成指南](../INTEGRATION.md#宿主接线与联调)。
+
 ## 服务器配置
 
 有些行为不由数据决定，而是写在 `config/writ-common.toml` 中：每位村民的签约上限、混沌契约的获取模式、混沌交易的可交易次数、村民经验和价格乘数，以及村庄英雄礼物的替换。该文件只在游戏或专用服务器进程启动时读取。各选项的默认值与范围、从 1.0.0 迁移的方法以及备份恢复，统一见玩法指南的[服务器设置](gameplay.zh-CN.md#服务器设置)。
+
+共鸣法器与点化晶石的存档级冷却见[存档冷却设置](gameplay.zh-CN.md#存档冷却设置)。
 
 获取模式通过两种方式与数据包数据相互作用：
 

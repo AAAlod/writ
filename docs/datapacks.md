@@ -2,7 +2,7 @@
 
 # Writ Datapack Reference
 
-This reference is for datapack and modpack authors. It describes every data file Writ reads, every supported field, how the files are validated, and how writs are selected when they drop. For the player's view of the same systems, see the [Gameplay Guide](gameplay.md).
+This reference is for datapack and modpack authors. It covers trade data formats, loot rolls, validation and tool customization. See the [Gameplay Guide](gameplay.md) for how these features work in play.
 
 ## Contents
 
@@ -12,6 +12,7 @@ This reference is for datapack and modpack authors. It describes every data file
 - [Variants](#variants)
 - [Acquisition sources](#acquisition-sources)
 - [Chaos configuration](#chaos-configuration)
+- [Tool customization](#tool-customization)
 - [Server configuration](#server-configuration)
 - [Complete example](#complete-example)
 - [Reloading, validation and troubleshooting](#reloading-validation-and-troubleshooting)
@@ -20,12 +21,13 @@ This reference is for datapack and modpack authors. It describes every data file
 
 ### What a datapack can customize
 
-Writ's content is fully data-driven. A datapack can:
+A datapack can customize trades, loot and tools.
 
-- add, change or retire **presets**: the trades that trade writs carry;
-- add, change or disable **pools**: the tiers and other groups that presets belong to;
-- add or change **chest sources** and **boss sources**: where writs drop and with which pools;
-- restrict which items **chaos writs** can draw.
+- Add, change or retire **presets**: the trades that trade writs carry;
+- Add, change or disable **pools**: the tiers and other groups that presets belong to;
+- Add or change **chest sources** and **boss sources**: where writs drop and with which pools;
+- Restrict which items **chaos writs** can draw.
+- Override [tool drops and recipes](#tool-customization).
 
 These things are fixed and cannot be changed by data:
 
@@ -81,7 +83,7 @@ Minecraft 1.20.1 uses data pack format `15`:
 
 Writ follows the normal Minecraft datapack rules:
 
-- When two packs contain a file at the same path, only the file from the higher-priority pack is used. Files are replaced whole and never merged.
+- When two packs contain a file at the same path, only the file from the higher-priority pack is used. For example, a preset or a recipe is replaced as a whole. Forge [loot modifier registration lists](#tool-loot-modifiers) have their own merge rules.
 - Writ's built-in data lives in the `writ` namespace, for example `data/writ/writs/presets/glass.json`. To change a built-in file, copy it to the same path in your pack and edit the copy. A pack in the world's `datapacks` folder normally has priority over mod data. You can check and change the order with `/datapack list` and `/datapack enable`.
 - To add new content, use your own namespace.
 
@@ -504,9 +506,71 @@ Each chaos trade then draws one payment and one result, uniformly and independen
 
 In this example, payments are always logs, wool or an emerald. Results can be any item except the excluded and hard-denied ones.
 
+## Tool customization
+
+### Resonance Focus effects
+
+Set `effects` on the item stack's NBT. For example, this command gives a focus that applies Resistance I for 60 seconds. The same NBT can be supplied on an item stack in a loot table.
+
+```mcfunction
+/give @s writ:resonance_device{effects:[{id:"minecraft:resistance",duration_ticks:1200,amplifier:0}]} 1
+```
+
+| Field in each list entry | Accepted value |
+| --- | --- |
+| `id` | Required string ID of a registered status effect, including effects from other mods. |
+| `duration_ticks` | Optional positive NBT integer. Omitting it gives a lasting effect with no expiration. Instant effects use one tick. |
+| `amplifier` | Optional NBT integer from 0 to 127. The default is 0 (level I). |
+
+An absent or empty `effects` list uses Writ Exemption. A nonempty list applies its effects in order on use and removes those effects on sneak-use. The focus validates the whole list before applying any effect. Duplicate IDs, unknown keys inside an entry, unregistered effects and invalid field types or values cause the whole list to be rejected with a configuration message.
+
+### Tool loot modifiers
+
+These are Forge global loot modifiers. To change a chance, override the modifier at the path below. The End City modifier is available starting in 1.3.0.
+
+| Modifier file | Loot table | Default chance |
+| --- | --- | --- |
+| `data/writ/loot_modifiers/stitched_doll_witch.json` | `minecraft:entities/witch` | 1% |
+| `data/writ/loot_modifiers/stitched_doll_mansion.json` | `minecraft:chests/woodland_mansion` | 50% |
+| `data/writ/loot_modifiers/enlightenment_crystal_end_city.json` | `minecraft:chests/end_city_treasure` | 20% |
+
+For example, place this file at `data/writ/loot_modifiers/enlightenment_crystal_end_city.json` in your datapack to lower the chance to 10%. Use a chance of `0` to disable this source.
+
+```json
+{
+  "type": "writ:end_city_enlightenment",
+  "conditions": [
+    { "condition": "forge:loot_table_id", "loot_table_id": "minecraft:chests/end_city_treasure" },
+    { "condition": "minecraft:random_chance", "chance": 0.1 }
+  ]
+}
+```
+
+Forge combines the registration lists at `data/forge/loot_modifiers/global_loot_modifiers.json` in pack priority order. A list with `"replace": false` keeps the lower-priority entries and adds its own. With `"replace": true`, Forge clears the entries gathered so far before adding that list. To change a single drop, override its modifier file and keep the existing registrations.
+
+### Tool recipes
+
+Use the same file path in a higher-priority datapack to override a recipe. The Resonance Focus recipe is at `data/writ/recipes/resonance_device.json`. The lightning recipes are available starting in 1.3.0.
+
+| Recipe ID | File |
+| --- | --- |
+| `writ:lightning_crystal` | `data/writ/recipes/lightning_crystal.json` |
+| `writ:lightning_staff` | `data/writ/recipes/lightning_staff.json` |
+| `writ:lightning_staff_direct` | `data/writ/recipes/lightning_staff_direct.json` |
+
+The crystal and direct staff recipes use this ingredient entry for an enchanted book carrying Channeling. Books with Channeling plus other enchantments also match.
+
+```json
+{ "type": "writ:channeling_book" }
+```
+
+The [Gameplay Guide](gameplay.md#lightning-tools) lists the default ingredients. See the [Integration Guide](../INTEGRATION.md#宿主接线与联调) for how the module resources are assembled into the JAR.
+
 ## Server configuration
 
 Some behavior is set in `config/writ-common.toml` rather than in data: the per-villager limits, the chaos writ obtain mode, the uses, experience and price multiplier of chaos trades, and Hero of the Village gift replacement. The file is read only at game or dedicated server process startup. Every option, its default and range, migration from 1.0.0 and backup recovery are described in [Server settings](gameplay.md#server-settings).
+
+The [gameplay guide](gameplay.md#per-world-cooldowns) also covers per-world cooldowns for the Resonance Focus and Enlightenment Crystal.
 
 The obtain mode interacts with datapack data in two ways:
 

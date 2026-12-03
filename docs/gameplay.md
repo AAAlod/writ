@@ -2,7 +2,7 @@
 
 # Writ Gameplay Guide
 
-This guide covers finding, reading and using writs in survival, plus the server settings that change what players experience. To customize content with datapacks, see the [Datapack Reference](datapacks.md).
+This guide covers finding and using writs and tools in survival, plus the server settings that affect them. To customize content with datapacks, see the [Datapack Reference](datapacks.md).
 
 ## Contents
 
@@ -15,6 +15,9 @@ This guide covers finding, reading and using writs in survival, plus the server 
 - [Random writs](#random-writs)
 - [Chaos writs](#chaos-writs)
 - [Stitched Doll](#stitched-doll)
+- [Resonance Focus](#resonance-focus)
+- [Enlightenment Crystal](#enlightenment-crystal)
+- [Lightning tools](#lightning-tools)
 - [Content overview](#content-overview)
 - [Server settings](#server-settings)
 - [Common problems](#common-problems)
@@ -197,6 +200,55 @@ Sneak-right-click an adult villager with an unbound doll to bind one doll. A bab
 
 Hold a bound doll to guide its villager back within three blocks. Right-click once to send the villager to the block you stood in when you clicked. Normal interactions such as opening doors and trading take priority. Move aside to make room. Once the villager arrives, it resumes following if you are still holding the doll. If another player already issued an active destination order for that villager, wait until it ends and right-click again. The villager glows while the doll guides it, and stops being guided when you put the doll away. Contract exemption blocks binding and following.
 
+<a name="resonance-device"></a>
+
+## Resonance Focus
+
+[French guide](resonance.fr-FR.md)
+
+Craft one Resonance Focus at a crafting table. Picking up an emerald unlocks the recipe in both acquisition modes. You can also find the focus in the Writ Creative tab.
+
+| Left | Center | Right |
+| --- | --- | --- |
+| Empty | Copper Ingot | Emerald |
+| Empty | Stick | Copper Ingot |
+| Leather | Empty | Empty |
+
+The first use binds the focus to you. Once bound, use it on a creature to apply Writ Exemption. Armor stands keep their normal interaction. Exempt villagers refuse new writs and keep their existing trades. Sneak-use to remove an exemption you applied. If you lose the focus, bind a replacement and use it to remove your exemption. Server operators can clear any exemption with `/writ exemption clear <target>`.
+
+The focus shows its cooldown with an item overlay. The default is 5 seconds. See [per-world cooldowns](#per-world-cooldowns) to change it.
+
+In 1.3.0, Writ Exemption also protects against [tool lightning](#lightning-tools). The focus is excluded from chaos trades by default. Modpack authors can [configure custom effects](datapacks.md#resonance-focus-effects) or edit the [chaos rules](datapacks.md#chaos-configuration).
+
+## Enlightenment Crystal
+
+*Coming in 1.3.0.*
+
+Each chest that uses the End City loot table has a 20% chance to contain an Enlightenment Crystal when its contents first generate.
+
+| Right-click target | Effect | Default cooldown |
+| --- | --- | --- |
+| Nitwit | Becomes an unemployed adult who can take a profession at a job site. | 60 seconds, shown by a cooldown overlay. |
+| Employed villager below master level | Gains 1 point of trading XP. This locks in its profession if it had no XP yet and can advance its level at the usual thresholds. | 5 seconds, shown by a grayscale item icon. |
+
+The two cooldowns are tracked separately for each player. Both indicators can appear on the crystal at once. Babies, unemployed villagers and masters are ineligible. An exempt villager can still be enlightened. See [per-world cooldowns](#per-world-cooldowns) to tune either action or the [loot modifier reference](datapacks.md#tool-loot-modifiers) to change the chest drop.
+
+## Lightning tools
+
+*Coming in 1.3.0.*
+
+Right-click a creature to strike it with lightning. The strike targets that creature and can trigger vanilla transformations, such as turning a villager into a witch. Writ Exemption blocks a tool strike on a protected creature. Natural lightning follows vanilla rules.
+
+The Lightning Crystal deals backlash to the user. The Lightning Staff avoids backlash. Both share a five-second cooldown per player, shown by an overlay on both items.
+
+| Result | Ingredients in any arrangement |
+| --- | --- |
+| Lightning Crystal | 1 Enlightenment Crystal + 1 enchanted book with Channeling |
+| Lightning Staff | 1 Lightning Crystal + 1 stick |
+| Lightning Staff (direct) | 1 Enlightenment Crystal + 1 enchanted book with Channeling + 1 stick |
+
+Modpack authors can [override the recipes](datapacks.md#tool-recipes) in a datapack.
+
 ## Content overview
 
 The built-in content changes between versions, so this section gives examples rather than a full catalog.
@@ -267,6 +319,10 @@ Each kill has a 30% chance to award a writ.
 
 ## Server settings
 
+[Trade and doll settings](#game-and-server-process-settings) apply to the whole game or server process. The [cooldowns for the Resonance Focus and Enlightenment Crystal](#per-world-cooldowns) are set per world.
+
+### Game and server process settings
+
 Writ's trade settings live in `config/writ-common.toml` in the game folder (single player) or the server folder. One file applies to every world. Writ creates it with defaults on first start; the comments in the file describe each option.
 
 Writ reads `writ-common.toml` only when the game or dedicated server process starts. `/reload` and switching worlds do not reread it. **Restart the game or server process after editing trade settings.**
@@ -323,25 +379,19 @@ Writ refuses to start when a config file or recovery file exists but cannot be u
 
 Every one of these cases is reported in the game or server log.
 
-### Resonance device
+### Per-world cooldowns
 
-[French guide](resonance.fr-FR.md)
+Forge stores these files in the world's `serverconfig/` folder, for example `saves/My World/serverconfig/` in single player or `world/serverconfig/` on a server using the default world name.
 
-Craft one Resonance Focus at a crafting table. Picking up an emerald unlocks the recipe in both acquisition modes. You can also find the focus in the Writ Creative tab.
+| File in `serverconfig/` | Section | Option | Default | Range |
+| --- | --- | --- | --- | --- |
+| `writ-resonance-server.toml` | Top level | `cooldown_ticks` | 100 ticks (5 seconds) | 0–6000 |
+| `writ-crystal-tools-server.toml` (1.3.0) | `[enlightenment_crystal]` | `conversion_cooldown_ticks` | 1200 ticks (60 seconds) | 0–2147483647 |
+| `writ-crystal-tools-server.toml` (1.3.0) | `[enlightenment_crystal]` | `experience_cooldown_ticks` | 100 ticks (5 seconds) | 0–2147483647 |
 
-| Left | Center | Right |
-| --- | --- | --- |
-| Empty | Copper Ingot | Emerald |
-| Empty | Stick | Copper Ingot |
-| Leather | Empty | Empty |
+Set an option to `0` to disable its cooldown. Edit with the world closed or the server stopped, then reopen it to apply. For new worlds, put a copy of the desired file in `defaultconfigs/`.
 
-The first use binds the focus to you. Once bound, use it on a creature to apply Writ Exemption. Armor stands are unsupported. Exempt villagers refuse new writs and keep their existing trades. Sneak-use to remove an exemption you applied. If you lose the focus, bind a replacement and use it to remove your exemption. Server operators can clear any exemption with `/writ exemption clear <target>`.
-
-The cooldown is configured per world in `<world>/serverconfig/writ-resonance-server.toml`. The `cooldown_ticks` setting defaults to 100 ticks (5 seconds), accepts 0 to 6000, and can be set to 0 to disable the cooldown. Stop the server or close the single-player world before editing, then reopen it to apply the change. To set a default for new worlds, place the file in `defaultconfigs/`.
-
-If Forge reports that it cannot load `writ-resonance-server.toml`, fix the TOML syntax while the world is closed. To regenerate the file, move the damaged file out of `serverconfig/` and reopen the world. If you supplied a template in `defaultconfigs/`, check its syntax too.
-
-Chaos writs exclude the device from both payment and result by default. Pack authors can change this in the [chaos configuration](datapacks.md#chaos-configuration).
+If Forge reports that it cannot load one of these files, correct the TOML syntax while the world is closed. To regenerate it, move the damaged file out of `serverconfig/` and reopen the world. If you supplied a template in `defaultconfigs/`, check its syntax too.
 
 ## Common problems
 
