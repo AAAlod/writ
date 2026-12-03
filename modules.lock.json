@@ -48,14 +48,14 @@
       "tree": "32de613f578d17e07c26ed53c78a23c4e53094d7"
     },
     "resonance-device": {
-      "commit": "7742739df51ca18e0b2ce692f6c173aef8f94301",
+      "commit": "94dc72dc673a272bdc15d3b22d1b321980278beb",
       "files": {
         "src/main/java/ke/writ/resonance/EffectResult.java": "b0c963b04d09e41bcc4b5feab817a0e9752228416ab54aaf56fd0c1200c2d7cb",
         "src/main/java/ke/writ/resonance/Operation.java": "2f51968743e9754c4dc0ff00ce1744e5e894de6be3dd584cd4fefc6b89a21317",
         "src/main/java/ke/writ/resonance/ResonanceEffect.java": "87fcd2789eb0bd4300da54c184214682d608929285c9b13910b4b9e1d20c3b56",
         "src/main/java/ke/writ/resonance/ResonanceModule.java": "9d5dbcf102c3499577acf98ead37e48f906e88a257d80cafd782fe81ce0b9159",
         "src/main/java/ke/writ/resonance/internal/DeviceData.java": "96b523dc7832027540c2881ad087ac65bec0c91121fe1a05dd821c5b946df1dd",
-        "src/main/java/ke/writ/resonance/internal/DeviceInteraction.java": "e7a395e34d92af9469b4b8fe6301f5801a6ffcd90bd380d081b4f2b4c090b229",
+        "src/main/java/ke/writ/resonance/internal/DeviceInteraction.java": "e99da2bb61bf3e7e17bd6e986bcf4d6aba58e1e4ef7982eef57219a9e9f2ec8a",
         "src/main/java/ke/writ/resonance/internal/DeviceTooltip.java": "a4714f188908b02e3766bad0845750fa8bb3f5a2f6a95e8610cdc4d4a7d1c15f",
         "src/main/java/ke/writ/resonance/internal/EffectFormat.java": "77f1359d97a9e3af286141112f3588045c80c21e2fc369d621767ad01af88c8a",
         "src/main/java/ke/writ/resonance/internal/EffectSpec.java": "aaf37d1a4bd29ab345a8bcd405df0880aa893dd03d451fa6bd36b93c8a3956fa",
@@ -72,7 +72,7 @@
         "src/main/resources/assets/writ/models/item/resonance_device.json": "4f0a947f12644140339112e3f1ef32f587b7fe7347376252ffa9205fb1c3d32d",
         "src/main/resources/assets/writ/textures/item/resonance_device.png": "a84bc20f36a2f40ea0fb5fbb414f06f803bbd9c3aaa379779f1a0d49f8e10a05"
       },
-      "tree": "63f3efe325318ef9026eb900e2f85f223ab19410"
+      "tree": "dc557d7f39323a27ec51d4367edd834064bb7f32"
     },
     "writ-core": {
       "commit": "7ddb486bffa037f52e7d8b5d42cab7d113415d5e",

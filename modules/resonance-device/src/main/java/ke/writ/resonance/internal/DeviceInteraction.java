@@ -28,13 +28,13 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 /**
- * Server-side device interaction logic: binding, ownership enforcement, cooldowns and effect dispatch.
+ * Device interaction logic: binding, ownership enforcement, cooldowns and effect dispatch.
  *
  * <p>Entity interactions arrive through Forge's normal {@link PlayerInteractEvent.EntityInteract}
  * path. The module listener defaults to {@code receiveCanceled == false}, so interactions already
  * cancelled by other mods are never processed, and it re-checks {@link PlayerInteractEvent#isCanceled()}
- * defensively. Only the server-side acting player is ever used; no state is written before the
- * interaction reaches this listener uncancelled.</p>
+ * defensively. The client consumes handled interactions. Only the server applies state changes
+ * using the actual acting player.</p>
  */
 public final class DeviceInteraction {
 
@@ -83,8 +83,8 @@ public final class DeviceInteraction {
     }
 
     /**
-     * Forge entity interaction hook. Only the server-side acting player is used; no identity is
-     * ever taken from client-supplied data.
+     * Forge entity interaction hook. The client consumes eligible input, and the server runs the
+     * action using the acting player's identity.
      *
      * @param event the Forge event
      */
@@ -92,28 +92,32 @@ public final class DeviceInteraction {
         if (event.isCanceled()) {
             return;
         }
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
         if (!(event.getTarget() instanceof LivingEntity target) || target instanceof ArmorStand) {
             return;
         }
         ItemStack stack = event.getItemStack();
-        if (!ResonanceItems.isDevice(stack)) {
+        if (!ResonanceItems.isDevice(stack) || event.getEntity().isSpectator()) {
             return;
         }
-        if (player.isSpectator()) {
+        if (event.getLevel().isClientSide()) {
+            // Stop the same click from falling back to the off hand after the packet is sent.
+            consumeInteraction(event);
+            return;
+        }
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
         if (isDuplicateInteraction(player, target)) {
-            event.setCancellationResult(InteractionResult.SUCCESS);
-            event.setCanceled(true);
+            consumeInteraction(event);
             return;
         }
 
         Operation operation = player.isShiftKeyDown() ? Operation.REMOVE : Operation.APPLY;
         handleEntityInteraction(player, target, stack, operation);
+        consumeInteraction(event);
+    }
 
+    private static void consumeInteraction(PlayerInteractEvent.EntityInteract event) {
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
     }
