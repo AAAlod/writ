@@ -1,9 +1,9 @@
 {
   "modules": {
     "crystal-tools": {
-      "commit": "0cb72d20a4acfad7cf7a38abd24fbe5e2577af1a",
+      "commit": "d14b179e751c8ff31a3506ca41e573d4ed071d15",
       "files": {
-        "src/main/java/ke/writ/crystal/CrystalToolsIds.java": "07b4a01b10f94d19fd97f0777875d2159f3ab3d847d4910fc1d5c247e3826958",
+        "src/main/java/ke/writ/crystal/CrystalToolsIds.java": "f2213ec605ff60549e4ba66cdda88abe30d0c035eb65c2df9964142d4aebe1ea",
         "src/main/java/ke/writ/crystal/CrystalToolsModule.java": "ddc28a106ba1b7cb0ffba31d1fcf1d420705bb8d1f3285348d236020873802fc",
         "src/main/java/ke/writ/crystal/client/EnlightenmentCooldownClient.java": "64f05f43505b8525b4b3cfb0e5fd080feb3b946c99280c01e7b14aff8c03d194",
         "src/main/java/ke/writ/crystal/config/CrystalToolsConfig.java": "6a41e017c7d026197de00edb3cfc50ca044be97a4f0e16276b58dead52ceb333",
@@ -24,7 +24,7 @@
         "src/main/java/ke/writ/crystal/lightning/LightningFeedback.java": "f276065034eb5d880e668b232cdd41ec6d75d84bac4b92d5af372effeb9f923f",
         "src/main/java/ke/writ/crystal/lightning/LightningMode.java": "5d67ae222941f75bf05da075f7d4f6453d72223f4c749af6230c3539e0345e6a",
         "src/main/java/ke/writ/crystal/lightning/LightningModeSelector.java": "327b0d7fc04b99552fb72d7906db47510ea584afa775d398f6e4571db98687e7",
-        "src/main/java/ke/writ/crystal/lightning/LightningPrototype.java": "7d5771985ddcefdcd73224f3945c0814835795e55e37ba7e066de5d2c8744d34",
+        "src/main/java/ke/writ/crystal/lightning/LightningPrototype.java": "3bbe83ecd9b2a653fccd2909037108f0c6c978362115f76700ea98b3c08b89ca",
         "src/main/java/ke/writ/crystal/loot/EnlightenmentEndCityLootModifier.java": "3b4499a2d2aeef65bfc1457186276c4dcd7ecd8ae3386be8948480b8927a9a3d",
         "src/main/resources/META-INF/accesstransformer.cfg": "5c5bbb35fa73e109833bcc507776c73f03841f31c86f543af1ca2275816ce339",
         "src/main/resources/assets/writ/lang/en_us.json": "970a22709f72df8f752b4a4c793225436440919103a94fad94c3d5ec4a568f12",
@@ -45,25 +45,26 @@
         "src/main/resources/data/writ/recipes/lightning_staff.json": "41f6fd19a14bf33465b70630724ebe0458fc0bd9498c0aa8ca1d29671cee0675",
         "src/main/resources/data/writ/recipes/lightning_staff_direct.json": "05bd1dd5a91cd57dd05fd0ac73066fd01b7e226fc66b0ecbdd1c96cd94e572af"
       },
-      "tree": "32de613f578d17e07c26ed53c78a23c4e53094d7"
+      "tree": "56a04ba101024186f8c6ff736e8977049dfd157f"
     },
     "resonance-device": {
-      "commit": "94dc72dc673a272bdc15d3b22d1b321980278beb",
+      "commit": "aa47666ef051109818234b28a10545490b46070a",
       "files": {
         "src/main/java/ke/writ/resonance/EffectResult.java": "b0c963b04d09e41bcc4b5feab817a0e9752228416ab54aaf56fd0c1200c2d7cb",
         "src/main/java/ke/writ/resonance/Operation.java": "2f51968743e9754c4dc0ff00ce1744e5e894de6be3dd584cd4fefc6b89a21317",
         "src/main/java/ke/writ/resonance/ResonanceEffect.java": "87fcd2789eb0bd4300da54c184214682d608929285c9b13910b4b9e1d20c3b56",
         "src/main/java/ke/writ/resonance/ResonanceModule.java": "9d5dbcf102c3499577acf98ead37e48f906e88a257d80cafd782fe81ce0b9159",
-        "src/main/java/ke/writ/resonance/internal/DeviceData.java": "96b523dc7832027540c2881ad087ac65bec0c91121fe1a05dd821c5b946df1dd",
-        "src/main/java/ke/writ/resonance/internal/DeviceInteraction.java": "e99da2bb61bf3e7e17bd6e986bcf4d6aba58e1e4ef7982eef57219a9e9f2ec8a",
-        "src/main/java/ke/writ/resonance/internal/DeviceTooltip.java": "a4714f188908b02e3766bad0845750fa8bb3f5a2f6a95e8610cdc4d4a7d1c15f",
+        "src/main/java/ke/writ/resonance/internal/DeviceData.java": "4d9ee87af6aabd26631994c46843e9e46840558166ba661a273f0fd4f999a3ff",
+        "src/main/java/ke/writ/resonance/internal/DeviceInteraction.java": "3afc8ce010f689cfdc8ecb6f55240b7e99e5e6595efed5273dbde16a38ebffe1",
+        "src/main/java/ke/writ/resonance/internal/DeviceTooltip.java": "3de71ddb4f800afc65cb92929077f91e017092e67e3748a038d36b29a221969a",
         "src/main/java/ke/writ/resonance/internal/EffectFormat.java": "77f1359d97a9e3af286141112f3588045c80c21e2fc369d621767ad01af88c8a",
         "src/main/java/ke/writ/resonance/internal/EffectSpec.java": "aaf37d1a4bd29ab345a8bcd405df0880aa893dd03d451fa6bd36b93c8a3956fa",
         "src/main/java/ke/writ/resonance/internal/EffectsParser.java": "8369f7065648f0f63b42dfd0a7a0dc2b9801518cc6decaacd1cf653c908d9c9c",
         "src/main/java/ke/writ/resonance/internal/Frequency.java": "7ecfa1bbe5d72d63976ca56983e70b66b609396bb112a758a77c6270f95893a5",
         "src/main/java/ke/writ/resonance/internal/MessageKeys.java": "59fc549120dcc031b5d800368a96f042facf26e3be6be07b99f02ea520572b23",
-        "src/main/java/ke/writ/resonance/internal/ModuleRuntime.java": "0c0d9bccca45c5a6e289d5c59a077aa1448b9d2750333a149766004a64cdb869",
+        "src/main/java/ke/writ/resonance/internal/ModuleRuntime.java": "a9e33977aea645fa816184bca99999e3a232d21f548a2e24fe3f39b7957475be",
         "src/main/java/ke/writ/resonance/internal/ParsedEffects.java": "06ab1ab16e36ca53863378bbe8f5d305ec0578a41761ea10fd6a35a1b1009030",
+        "src/main/java/ke/writ/resonance/internal/ResolvedEffects.java": "930f53db1fcd24862ba4335b8c2e857e4f7cfa66459d6d6f39c1daf729789e4a",
         "src/main/java/ke/writ/resonance/internal/ResonanceItems.java": "85642fcae969cab0659ceb79052a55b5b2ab858da163bbbc94b18acceb95758d",
         "src/main/java/ke/writ/resonance/item/ResonanceDeviceItem.java": "7d2b4c160800594e668285200f655fcdc3fdaafdefb0ad3e5fdbbd5e729b8a4f",
         "src/main/resources/assets/writ/lang/en_us.json": "4c5a21e040904c0bc93a6af19d286838c8b131a23e97e24e52c744765aa799ba",
@@ -72,10 +73,10 @@
         "src/main/resources/assets/writ/models/item/resonance_device.json": "4f0a947f12644140339112e3f1ef32f587b7fe7347376252ffa9205fb1c3d32d",
         "src/main/resources/assets/writ/textures/item/resonance_device.png": "a84bc20f36a2f40ea0fb5fbb414f06f803bbd9c3aaa379779f1a0d49f8e10a05"
       },
-      "tree": "dc557d7f39323a27ec51d4367edd834064bb7f32"
+      "tree": "33689663d91f07a9405240b8ca1cb4bf58c3f4a3"
     },
     "writ-core": {
-      "commit": "85b0428b393769e8c9dac3525cd48a024255a3f9",
+      "commit": "eaaaac42abe19be82e12c38817a6e2579255a842",
       "files": {
         "src/gametest/datapack/data/probe/loot_tables/chests/isolated.json": "fab62d482f0f009c21599a01f03ed2fe600495a112759cbbba4783b8f75a0218",
         "src/gametest/datapack/data/probe/tags/items/chaos_items.json": "227c128f55bac2c3c2fb8ce420fee3805ea2ba5a1f1953f5568394515efdc927",
@@ -147,7 +148,7 @@
         "src/main/java/ke/writ/PoolData.java": "473e0b511b1544dc41205ce8d11ca70732953cedab9009f299c73d38255748a3",
         "src/main/java/ke/writ/PresetChecks.java": "0e5ad75a1e5f00c2fe3fcece024df8ecbbbddd4f69c744418fdf56cf5fbdfc29",
         "src/main/java/ke/writ/Presets.java": "5a50bb0c5fe623d9ff7cb41dbabddc5289d7ea098ca62664854c4b513c6d079f",
-        "src/main/java/ke/writ/RecipeFilter.java": "f69388f2322b500cb4ea4b0a12e52980b5324c402dbafb5ddc7eba0b6373a6a6",
+        "src/main/java/ke/writ/RecipeFilter.java": "c065ce7489262a1274bd182d5d63fab8020507f6360c72529a53894aa2a64b31",
         "src/main/java/ke/writ/RecipeRules.java": "0b4433cb1b927ec9b50141cb72387442fa34a6f9127ad27fc9c1d9f10d9f9226",
         "src/main/java/ke/writ/ReloadStats.java": "3dde056f4ed3148cfb1148850578a1a09bbc8e8b753fb6cc4ae24370fbfbcbcd",
         "src/main/java/ke/writ/SnapshotView.java": "1fca160230d2d81d42694cae4813fcc4eef64f56a1e768242f63fb95d35ff5f1",
@@ -160,7 +161,7 @@
         "src/main/java/ke/writ/VariantNet.java": "db11f4c90038b1a14a3a84bc0f78500b818b42ea32165c9a0c350d36e04c9c03",
         "src/main/java/ke/writ/VariantPacket.java": "dcf049a74b2e6d43a284476e3cb2a8467c8cd06a6c62a3a3d548014979cd0d9e",
         "src/main/java/ke/writ/VariantRules.java": "82e983c269abbb9ef03fec5b2bff7da1aad67e0e498e8e9477322d7412dba598",
-        "src/main/java/ke/writ/Writ.java": "e4086fe94aa9db9b3b772e1be6409adfb91bbeef7b3f19b29ab4a32e24e1a709",
+        "src/main/java/ke/writ/Writ.java": "f093ac7d81b055856cc85f1a1268cef9e7084acaa502cc7871bcdb1344369a41",
         "src/main/java/ke/writ/WritItem.java": "fb4559f927930dc19531715156cac8b012c9f2a6e1be9e7b02a795c8dedf32e8",
         "src/main/java/ke/writ/WritSelectionScreen.java": "6217ca6a7cd16642460c0065b8531231bc72d1b75958d08d1a691039f548a1ec",
         "src/main/resources/META-INF/mods.toml": "420bdc02675295a19b5f531d05fa624f494c303eb59326fd870536d8421de0d5",
@@ -500,7 +501,7 @@
         "src/test/resources/migration/mason-premerge.json": "0ebe61c223fe41f70d96a702f7013332b9c8e47a6f06b7ab8212f4e12f4045f4",
         "src/test/resources/migration/trade-system-before.json": "05511aa397798891c71e8d78b9051fffa1247a502913490740bfcc0cd9894690"
       },
-      "tree": "a8e0d7d56f2b2eea396885a7b040f9d8ec01e2b8"
+      "tree": "f8109c3b8b48b41ba11a6e8e49642c408d943a48"
     }
   },
   "schema": 1

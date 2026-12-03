@@ -1,7 +1,5 @@
 package ke.writ.resonance.internal;
 
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -11,7 +9,6 @@ import ke.writ.resonance.EffectResult;
 import ke.writ.resonance.Operation;
 import ke.writ.resonance.ResonanceEffect;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -23,7 +20,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.registries.ForgeRegistries;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -183,21 +179,16 @@ public final class DeviceInteraction {
             return runDefaultEffect(player, target, operation);
         }
 
-        List<EffectSpec> specs = ((ParsedEffects.Explicit) parsed).effects();
-        Map<ResourceLocation, MobEffect> effects = new HashMap<>();
-        for (EffectSpec spec : specs) {
-            MobEffect effect = ForgeRegistries.MOB_EFFECTS.getValue(spec.id());
-            if (effect == null) {
-                send(player, Component.translatable(MessageKeys.CONFIG_ERROR,
-                        "unregistered effect id: " + spec.id()));
-                return false;
-            }
-            effects.put(spec.id(), effect);
+        ResolvedEffects resolved = ResolvedEffects.resolve(((ParsedEffects.Explicit) parsed).effects());
+        if (resolved.error() != null) {
+            send(player, Component.translatable(MessageKeys.CONFIG_ERROR, resolved.error()));
+            return false;
         }
 
         boolean changed = false;
-        for (EffectSpec spec : specs) {
-            MobEffect effect = effects.get(spec.id());
+        for (ResolvedEffects.Entry entry : resolved.entries()) {
+            EffectSpec spec = entry.spec();
+            MobEffect effect = entry.effect();
             try {
                 if (operation == Operation.APPLY) {
                     int duration = effect.isInstantenous()

@@ -51,10 +51,6 @@ public final class ModuleRuntime {
         defaultCooldownTicks = ticks;
     }
 
-    public boolean isInitialized() {
-        return initialized;
-    }
-
     /**
      * Registers the {@code writ:resonance_device} item and the Forge entity interaction hook.
      *

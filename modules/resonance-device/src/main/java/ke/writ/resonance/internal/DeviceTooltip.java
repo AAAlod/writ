@@ -1,16 +1,12 @@
 package ke.writ.resonance.internal;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import ke.writ.resonance.ResonanceEffect;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * Client-readable item tooltip. It only displays already synchronised item data; ownership is never
@@ -59,22 +55,16 @@ public final class DeviceTooltip {
             return;
         }
 
-        List<EffectSpec> specs = ((ParsedEffects.Explicit) parsed).effects();
-        Map<ResourceLocation, MobEffect> effects = new HashMap<>();
-        for (EffectSpec spec : specs) {
-            MobEffect effect = ForgeRegistries.MOB_EFFECTS.getValue(spec.id());
-            if (effect == null) {
-                // Mirror the server: one unresolvable id rejects the whole list.
-                tooltip.add(Component.translatable(MessageKeys.CONFIG_ERROR,
-                                "unregistered effect id: " + spec.id())
-                        .withStyle(ChatFormatting.RED));
-                return;
-            }
-            effects.put(spec.id(), effect);
+        ResolvedEffects resolved = ResolvedEffects.resolve(((ParsedEffects.Explicit) parsed).effects());
+        if (resolved.error() != null) {
+            tooltip.add(Component.translatable(MessageKeys.CONFIG_ERROR, resolved.error())
+                    .withStyle(ChatFormatting.RED));
+            return;
         }
 
-        for (EffectSpec spec : specs) {
-            MobEffect effect = effects.get(spec.id());
+        for (ResolvedEffects.Entry entry : resolved.entries()) {
+            EffectSpec spec = entry.spec();
+            MobEffect effect = entry.effect();
             tooltip.add(Component.translatable(MessageKeys.TOOLTIP_EFFECT,
                             effect.getDisplayName(),
                             Component.literal(EffectFormat.roman(spec.amplifier() + 1)),

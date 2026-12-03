@@ -7,7 +7,6 @@ import javax.annotation.Nullable;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 
@@ -117,11 +116,6 @@ public final class DeviceData {
     /** Returns the raw item tag, or {@code null} when the stack carries no tag. */
     public static CompoundTag getTagOrNull(ItemStack stack) {
         return stack.getTag();
-    }
-
-    /** Sets the explicit effects list on the item (used by tests and administrators). */
-    public static void setEffects(ItemStack stack, ListTag effects) {
-        stack.getOrCreateTag().put(TAG_EFFECTS, effects);
     }
 
     /**

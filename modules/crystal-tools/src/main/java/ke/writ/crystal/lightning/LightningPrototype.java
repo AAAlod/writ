@@ -138,10 +138,9 @@ public final class LightningPrototype {
         return caster.hurt(LightningDamageTypes.backlash(caster.serverLevel(), caster), DIRECT_BACKLASH_DAMAGE);
     }
 
-    public static long startPrototypeCooldown(ServerPlayer caster, long now) {
+    public static void startPrototypeCooldown(ServerPlayer caster, long now) {
         CooldownTracker.start(caster.getUUID(), CooldownTracker.Action.LIGHTNING, now, PROTOTYPE_COOLDOWN_TICKS);
         showCooldownOverlay(caster, PROTOTYPE_COOLDOWN_TICKS);
-        return PROTOTYPE_COOLDOWN_TICKS;
     }
 
     /** Restores both overlays when the client receives a new player state. */

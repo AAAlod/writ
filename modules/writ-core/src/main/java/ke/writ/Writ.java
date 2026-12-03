@@ -183,7 +183,6 @@ public final class Writ {
     }
     @SubscribeEvent public void serverStopped(ServerStoppedEvent event) {
         Presets.INSTANCE.stopMode();
-        RecipeFilter.clear();
         heroGiftParams = new HeroGiftParams(false, 0, 0, false);
     }
     @SubscribeEvent public void syncRecipeBook(OnDatapackSyncEvent event) {
