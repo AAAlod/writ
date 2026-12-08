@@ -190,6 +190,17 @@ File: `data/<namespace>/writs/presets/<path>.json`, with ID `<namespace>:<path>`
 
 `dynamic_result.tag` is the required item tag ID (without `#`), and `exclude_tag` is an optional item tag ID to exclude in addition to `#writ:contract_exclusions`. Every explicitly named tag must exist: a missing `tag` or `exclude_tag` invalidates the preset, while an empty candidate list prevents natural and random selection.
 
+For example, to draw logs while honoring the log-specific exclusion tag, add this field to a preset:
+
+```json
+{
+  "dynamic_result": {
+    "tag": "minecraft:logs",
+    "exclude_tag": "writ:log_contract_exclusions"
+  }
+}
+```
+
 Choices are deduplicated and sorted by item ID, with the first item becoming the default. Each choice inherits the template result's count and NBT, costs and `max_uses`. Items whose maximum stack size is smaller than the template result's `count` are filtered out; authors should ensure any inherited NBT makes sense for all matching items. Dynamic choices cannot be combined with enabled explicit `variants`.
 
 The built-in exclusion tags (`#writ:contract_exclusions`, `#writ:log_contract_exclusions` and `#writ:sapling_contract_exclusions`) are ordinary item tags that are empty by default. Datapacks can merge, nest or `replace` them—for example, to exclude valuable logs from `writ:log_supply` and offer them in a separate preset. If a saved choice on an unsigned writ is later removed or excluded, use the writ in the air to confirm a remaining choice (or restore an eligible item in data if none remain). Existing signed trades on villagers never change.
@@ -263,7 +274,7 @@ A preset that fails these checks is *manual-only*. It still loads, and any trade
 
 ### Invalid presets
 
-If any field of a preset is invalid, including any field inside one of its variants, the whole preset is discarded and the error is logged. Writs that carry the ID of a discarded preset are refused with "The trade on this writ is misconfigured on this server". Writs for IDs that do not exist at all are refused with "This server doesn't know the trade on this writ".
+If a defined field is invalid, or a variant contains an invalid or unrecognized field, the whole preset is discarded and the error is logged. Writs that carry the ID of a discarded preset are refused with "The trade on this writ is misconfigured on this server". Writs for IDs that do not exist at all are refused with "This server doesn't know the trade on this writ".
 
 Unrecognized fields at the preset top level, inside `trade` or inside `dynamic_result` are logged with their location and ignored rather than discarded, preserving compatibility with extension metadata. Check the reload log for typos. Inside `variants` and variant `trade` objects, unrecognized fields are still errors.
 
@@ -408,7 +419,7 @@ Exactly one of `loot_table` and `loot_tables` must be present.
 
 #### The two attempts
 
-Whenever a listed loot table generates loot, Writ makes **two independent attempts**. Each attempt has its own chance roll, pool roll and preset roll. One generation can therefore yield 0, 1 or 2 writs, and the two writs may be identical. With a chance `p`:
+Whenever a listed loot table generates loot, Writ makes **two independent attempts**. Each attempt has its own chance roll, pool roll and preset roll. One generation can therefore yield 0, 1 or 2 writs, and the two writs may be identical. If eligible candidates exist and both attempts can generate a writ, with a chance `p`:
 
 - the chance of at least one writ is `1 − (1 − p)²`, for example 0.39 → about 63%;
 - the expected number of writs is `2p`.
@@ -422,7 +433,7 @@ Each loot table in a source file is validated separately:
 - The loot table must exist as a JSON file in the loaded data (`data/<ns>/loot_tables/<path>.json`). Unknown tables are disabled and reported.
 - **A loot table may be claimed by only one source file.** If two or more files list the same table, that table is disabled for all of them. To change a built-in structure, override the built-in file at its path. Do not add a second file for the same table.
 - An invalid `contract_drop_chance`, an unknown pool in `pool_weights` or a negative weight disables the file's tables.
-- If a file cannot be parsed at all, it still claims its readable tables, and those tables are disabled.
+- If a source file fails validation, its readable loot table declarations are still counted for conflict detection, and those tables are disabled.
 
 #### Custom and modded loot tables
 
@@ -457,7 +468,7 @@ Behavior:
 
 ### General Overworld loot
 
-Set `"general_loot": true` on a preset to opt it into general Overworld container loot (defaults to `false` for compatibility). Any `sources` and structure-specific attempts remain in effect; to make a preset drop *only* from general Overworld loot, set `"sources": ["writ:general"]` (a virtual key for limiting special sources, not a source file).
+Set `"general_loot": true` on a preset to opt it into general Overworld container loot (defaults to `false` for compatibility). Any `sources` and structure-specific attempts remain in effect; to make a preset drop *only* from general Overworld loot, set `"sources": ["writ:general"]` (a virtual source key used in preset `sources` filters, not a source file).
 
 Each recognized Overworld chest, barrel or chest minecart makes two general attempts at `general_loot_chance` in `config/writ-common.toml` (default `0.25`). Setting it to `0` disables general attempts and removes general-only presets from the random writ candidate pool. General loot rolls only `rarity` pools, using global pool weights and preset weights.
 

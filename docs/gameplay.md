@@ -29,10 +29,10 @@ This guide covers finding and using writs and tools in survival, plus the server
 | Item | What it does |
 |---|---|
 | **Trade Writ** | Carries one specific trade. Using it on a villager adds that trade to the villager's trade list. |
-| **Random Writ** | Carries no trade. Using it on a villager draws a preset for that villager's profession; a multi-choice preset must be selected before signing. |
+| **Random Writ** | Carries no trade. Using it on a villager draws a trade for that villager's profession; if it offers multiple choices, select one before signing. |
 | **Chaos Writ** | Carries no trade. When a villager signs it, a trade is rolled on the spot: one random item as payment for one random item. |
 
-A trade writ tells you exactly what you will get. A random writ gives you a fitting trade from the regular pool, you just don't know which. A chaos writ is a gamble on anything in the game.
+A trade writ tells you exactly what you will get. A random writ draws from regular trades that suit the villager, if any are available. A chaos writ is a gamble on a much broader item pool.
 
 All three items appear in the **Writ** creative tab. The trade writ there is *blank*: it carries no trade and cannot be applied. Trade writs with trades come from loot, boss kills or server commands.
 
@@ -79,7 +79,7 @@ Besides hero gifts, chaos writs come from one of two sources, chosen by the serv
 | Crafting recipe: 9 trade writs → 1 chaos writ (full 3×3 grid, any trade writs) | Not available | Available, and added to every player's recipe book |
 | Other trade writs | Unchanged | Unchanged |
 
-**Chaos Writ Unlock** is a trade writ that any employed villager can sign. That villager then sells chaos writs for emeralds. A newly signed unlock trade has a base price of 32 emeralds; demand, reputation and Hero of the Village still change the actual price as with any trade. Unlock trades signed in an earlier version keep their old price.
+**Chaos Writ Unlock** is a trade writ with no profession restriction, but the usual signing conditions still apply. That villager then sells chaos writs for emeralds. A newly signed unlock trade has a base price of 32 emeralds; demand, reputation and Hero of the Village still change the actual price as with any trade.
 
 Unlock writs that players already own still work after a switch to `CRAFT_9`. They just stop appearing in new loot.
 
@@ -109,7 +109,7 @@ Only regular villagers can sign. Using a writ on a wandering trader or a merchan
 
 ### Profession restrictions
 
-Most trade writs list the professions that can sign them on the tooltip's **For:** line. A villager with another profession refuses with "Wrong profession; this writ is for: …". **Any profession** means any employed villager. Random writs pick a trade that suits the villager, and chaos writs have no profession restriction.
+Most trade writs list the professions that can sign them on the tooltip's **For:** line. A villager with another profession refuses with "Wrong profession; this writ is for: …". **Any profession** means there is no profession restriction beyond the usual signing conditions. Random writs pick a trade that suits the villager, and chaos writs have no profession restriction.
 
 ### Per-villager limits
 
@@ -169,7 +169,7 @@ The villager receives the selected choice. If the server removes that choice, us
 When a random writ is used on an eligible villager, the server draws one preset from the trades that trade writs can carry naturally:
 
 - Only trades the villager's profession can sign are considered.
-- Lower tiers are more likely. The draw uses the global tier weights (built-in N 45, R 35, SR 14, SSR 5, UR 1), not any structure's drop chances.
+- Lower tiers are generally more likely. The draw uses global tier weights (defaults: N 45, R 35, SR 14, SSR 5, UR 1), not structure drop chances. Tiers without eligible candidates are skipped, so these weights are not fixed percentages.
 - Boss-exclusive trades and trades that sell writs (such as Chaos Writ Unlock) are never drawn.
 - If the preset has one valid choice, the villager signs it immediately. For multiple choices, the draw creates a trade writ and opens the selector. Confirming saves the selection and attempts to sign with the original villager. If you close the screen or signing fails, you can use the resulting writ with any eligible villager later. If the selector cannot open, for example because a full inventory has no slot for the result, pick up or find the resulting writ and use it manually. The number of choices does not affect the preset's chance.
 
@@ -181,10 +181,10 @@ When a villager signs a chaos writ, the server rolls a trade:
 
 - **Payment:** one random item, quantity 1.
 - **Result:** one random item, quantity 1.
-- Both are drawn independently from every item in the game, **including items from other installed mods**.
+- Both are drawn independently from eligible item pools, which by default cover most registered items, **including items from other installed mods**.
 - By default the trade can be used 12 times before restocking and gives the villager no experience. Both are server settings.
 
-These items can never be drawn: air, all command blocks, the command block minecart, structure blocks, structure voids, jigsaws, and the three writ items. Other technical items, such as barriers, light blocks and debug sticks, can be drawn unless the server excludes them.
+Air, certain technical items such as command blocks, and the three writ items can never be drawn. See the [full exclusion rules](datapacks.md#chaos-configuration). Other technical items, such as barriers, light blocks and debug sticks, can be drawn unless the server excludes them.
 
 Keep in mind:
 
@@ -199,7 +199,7 @@ Keep in mind:
 
 A witch has a 1% chance to drop an unbound Stitched Doll (Looting does not change this chance). Each chest using the Woodland Mansion loot table also has a 50% chance to contain one when its contents first generate.
 
-- **Binding:** Sneak-right-click an adult villager with an unbound doll to bind one doll (requires an empty inventory slot; bound dolls do not stack). Trying to bind a baby villager consumes one unbound doll in Survival and plays a happy sound, while Creative mode plays only the feedback.
+- **Binding:** Sneak-right-click an adult villager with an unbound doll. If the held stack contains more than one doll, an empty inventory slot is needed for the bound doll; a single doll binds in place. Bound dolls do not stack. Trying to bind a baby villager consumes one unbound doll in Survival and plays a happy sound, while Creative mode plays only the feedback.
 - **Following:** Hold a bound doll to guide its villager back within three blocks.
 - **Move order:** Right-click once to send the villager to the block you stood on when you clicked, then step aside if needed to make room. Normal interactions such as opening doors and trading take priority. Once the villager arrives, it resumes following if you are still holding the doll. If another player already issued an active move order for that villager, wait until it finishes before clicking again.
 - **Feedback and protection:** The villager glows while guided and stops when you put the doll away. Writ Exemption blocks both binding and following.
@@ -216,7 +216,7 @@ Craft a Resonance Focus at a crafting table. Picking up an emerald unlocks the r
 
 The first use binds the focus to you. Once bound, use it on a creature to apply **Writ Exemption**. Armor stands keep their normal interaction. Exempt villagers refuse new writs and keep their existing trades, and exempt creatures are protected against [tool lightning](#lightning-tools).
 
-Sneak-use the focus to remove an exemption you applied. If you lose the focus, bind a replacement and sneak-use it to remove your exemption. Server operators can clear any exemption with `/writ exemption clear <target>`.
+Sneak-use the focus to remove an exemption you applied. Exemptions are tied to your player identity, not the item. If you lose the focus, bind a replacement and sneak-use it to remove your exemption. Server operators can clear an exemption with `/writ exemption clear <target>`, where the target must resolve to one living entity (for example, `/writ exemption clear @e[type=minecraft:villager,sort=nearest,limit=1]`).
 
 The focus shows its cooldown with an item overlay (5 seconds by default; see [Per-world cooldowns](#per-world-cooldowns) to change it). It is excluded from chaos trades by default. Modpack authors can [configure custom effects](datapacks.md#resonance-focus-effects) or edit the [chaos rules](datapacks.md#chaos-configuration).
 
@@ -235,9 +235,9 @@ The two cooldowns are tracked separately for each player, and both indicators ca
 
 ### Lightning tools
 
-Right-click a creature to strike it with lightning. The strike targets that creature and can trigger vanilla transformations, such as turning a villager into a witch. Writ Exemption blocks a tool strike on a protected creature, while natural lightning follows vanilla rules.
+Right-click a creature within normal interaction reach to strike it with lightning. Armor stands retain their normal interaction. The strike targets that creature and can trigger vanilla transformations, such as turning a villager into a witch. Writ Exemption blocks a tool strike on a protected creature, while natural lightning follows vanilla rules.
 
-The **Lightning Crystal** deals backlash to the user; the **Lightning Staff** avoids backlash. Both share a 5-second cooldown per player, shown by an overlay on both items.
+The **Lightning Crystal** deals 2 points (one heart) of base direct backlash damage to the user; the **Lightning Staff** avoids this direct backlash. Both share a fixed 100-tick cooldown (5 seconds at normal tick rate) per player, shown by an overlay on both items. This cooldown is not configurable.
 
 | Result | Ingredients in any arrangement |
 | --- | --- |
@@ -263,23 +263,23 @@ If you pay for a kit with a shulker box (or any container) that still holds item
 
 ### Professions
 
-Built-in trade writs cover all 13 vanilla professions. **Chaos Writ Unlock**, **Log Supply**, **Sapling Supply** and **Saplings for Logs** have no profession restriction, so any employed villager can sign them.
+Built-in trade writs cover all 13 trading professions in vanilla Minecraft. **Chaos Writ Unlock**, **Log Supply**, **Sapling Supply** and **Saplings for Logs** have no profession restriction, but the usual signing conditions still apply.
 
 | Profession | Example trades |
 |---|---|
-| Armorer | Armor Trims, Elytra Reinforcement, Bulwark |
+| Armorer | Armor Trims (Overworld / Nether / Hidden Places), Elytra Reinforcement, Bulwark (chestplate) |
 | Butcher | Meat Smoking, Froglights, Sniffer Eggs |
 | Cartographer | Empty Maps, Eye of Ender Resupply, Heart of the Sea Resupply |
 | Cleric | Long potions, Blaze Rod Supply, Echo Shard Resupply, Nether Star |
 | Farmer | Composting, Golden Carrot Supply, Enchanted Golden Apple Resupply |
 | Fisherman | Cooked Fish Supply, Axolotl Buckets, Sea's Favor Fishing Rod |
-| Fletcher | Log Stripping, Expedition Kit, Skyfall |
+| Fletcher | Log Stripping, Expedition Kit, Skyfall (bow) |
 | Leatherworker | Bookbinding, Leather Tanning, Frost Walker Boots |
 | Librarian | Bookshelf Supply, Enchantment books, Mending |
 | Mason | Terracotta Supply, Concrete Curing, 16-Color Concrete Palette Kit |
 | Shepherd | 16-Color Wool Supply, Banner Patterns, Wither Roses |
-| Toolsmith | Ore Smelting, Engineer's Kit, Motherlode |
-| Weaponsmith | Anvil Supply, Netherite Upgrade Resupply, Executioner |
+| Toolsmith | Ore Smelting, Engineer's Kit, Motherlode (pickaxe) |
+| Weaponsmith | Anvil Supply, Netherite Upgrade Resupply, Executioner (sword) |
 
 ### Structure sources
 
@@ -310,10 +310,10 @@ Each kill has a 30% chance to award a writ.
 
 | Boss | Tiers | Example exclusive trades |
 |---|---|---|
-| Elder Guardian | SR, SSR, UR | Sponge Resupply, Deep Diver, Tidecaller Trident |
-| Warden | SR, SSR, UR | Sculk Catalysts, Echo Shard Resupply, Shadow |
-| Ender Dragon | SR, SSR, UR | Dragon's Breath Supply, End Crystal Resupply, Skyfall |
-| Wither | SSR, UR | Wither Roses, Nether Star, Bulwark, Executioner |
+| Elder Guardian | SR, SSR, UR | Sponge Resupply, Deep Diver (helmet), Tidecaller Trident |
+| Warden | SR, SSR, UR | Sculk Catalysts, Echo Shard Resupply, Shadow (leggings) |
+| Ender Dragon | SR, SSR, UR | Dragon's Breath Supply, End Crystal Resupply, Skyfall (bow) |
+| Wither | SSR, UR | Wither Roses, Nether Star, Bulwark (chestplate), Executioner (sword) |
 
 ## Server settings
 
@@ -363,17 +363,17 @@ Edits that only change comments are never overwritten.
 
 ### Backups and recovery
 
-If Writ cannot read `writ-common.toml` or recover it from a valid backup, it refuses to start rather than silently discarding your settings:
+Writ preserves existing settings instead of silently creating defaults when the main config or its recovery files cannot be used. The following cases describe startup behavior:
 
 | Situation | What Writ does | What to do |
 |---|---|---|
 | The file cannot be read (for example, broken TOML), but `.bak` or `.bak.tmp` is usable | Starts with the backup's settings in memory, leaves the broken file as it is, and logs a warning | Fix or replace `writ-common.toml`, then restart |
 | The file is missing, but a usable `.bak` or `.bak.tmp` exists | Starts with the backup's settings in memory and logs a warning | Copy the backup to `writ-common.toml`, or delete the backups to get a fresh default file |
-| The file cannot be read, or a recovery file exists but cannot be used | Refuses to start | Restore a working `.bak`, or delete the broken config and unusable recovery files so Writ can create defaults |
+| The main file is unreadable and no recovery file is usable, or the main file is missing and all existing recovery files are unusable | Refuses to start | Keep copies first. Restore a working recovery file, or move aside the broken config and unusable recovery files to create defaults |
 | The file is missing and no `.bak` or `.bak.tmp` exists | Creates a new file with defaults | Nothing; adjust the settings as needed |
 | The file, or a recovery file used when it is missing, has a `schema_version` newer than this Writ version | Refuses to start, and never falls back to an older backup | Use a matching Writ version, or restore an older backup yourself |
 
-`writ-common.toml.bak.tmp` is a backup that was being written when the game stopped. On the next start Writ finishes the job: it becomes the `.bak` if none exists, and is deleted if it matches the existing `.bak`. If it differs from a valid `.bak`, Writ keeps it aside as `writ-common.toml.bak.tmp.orphan` (or `.orphan.1`, `.orphan.2`, …) and never lets it replace the valid backup. Check an orphan file and delete it once you no longer need it.
+`writ-common.toml.bak.tmp` is an interrupted backup. If the main config is usable, Writ can promote a usable staged backup when `.bak` is absent, discard an identical duplicate, or preserve a different staged backup as `.bak.tmp.orphan` (with a numeric suffix if needed). It never overwrites an existing valid backup with a different staged file; if the existing backup is unusable or recovery cannot be resolved, check the log before moving any files.
 
 Every one of these cases is reported in the game or server log.
 
@@ -439,16 +439,16 @@ Chaos trades can include unobtainable items. The server owner can exclude them i
 See [Backups and recovery](#backups-and-recovery).
 
 **My Stitched Doll won't bind or guide its villager.**
-Make sure you sneak-right-click an adult villager and keep an empty inventory slot for the bound doll (baby villagers take an unbound doll without binding). If the villager has Writ Exemption, or is outside `max_follow_distance` or in another dimension, it will not bind or follow.
+For binding, sneak-right-click an adult villager with an unbound doll; a stack of multiple dolls needs an empty inventory slot. Baby villagers take a doll only in Survival. Writ Exemption prevents binding and guiding. For guiding, the bound villager must also be loaded, in the same dimension and within `max_follow_distance`.
 
 **I can't remove Writ Exemption with a Resonance Focus.**
 Sneak-use only removes exemptions applied by you. If another player applied it, ask them to remove it or have an operator run `/writ exemption clear <target>`.
 
 **The Enlightenment Crystal does nothing or shows two cooldown icons.**
-It works only on nitwits (60-second overlay cooldown) and employed villagers below master level (5-second grayscale icon cooldown). Babies, unemployed villagers and master-level villagers are ineligible.
+The two actions have independent cooldowns, so both indicators may appear at once. By default, converting an adult nitwit uses a 60-second overlay cooldown and adding XP to an employed villager below master uses a 5-second grayscale icon cooldown. Both are configurable. Babies, unemployed villagers and masters are ineligible.
 
 **Lightning tools hurt me or fail to strike a villager.**
-The Lightning Crystal deals backlash to the user; craft a Lightning Staff to avoid backlash. If the strike is blocked on a villager or creature, check whether it has Writ Exemption.
+The Lightning Crystal deals direct backlash; craft a Lightning Staff to avoid it. If no strike occurs, check Writ Exemption, the shared cooldown and whether the target is within normal interaction reach. Armor stands do not trigger a strike.
 
 ## Compatibility and limitations
 
