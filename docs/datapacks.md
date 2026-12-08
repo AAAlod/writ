@@ -87,13 +87,15 @@ Writ follows the normal Minecraft datapack rules:
 - Writ's built-in data lives in the `writ` namespace, for example `data/writ/writs/presets/glass.json`. To change a built-in file, copy it to the same path in your pack and edit the copy. A pack in the world's `datapacks` folder normally has priority over mod data. You can check and change the order with `/datapack list` and `/datapack enable`.
 - To add new content, use your own namespace.
 
-You cannot delete a built-in file, but you can neutralize it:
+You cannot delete a built-in file through a datapack, but you can disable its natural distribution:
 
 | Goal | Override |
 |---|---|
 | Stop a built-in preset from dropping | Set its `weight` to `0`. |
 | Turn off a built-in chest or boss source | Set its `contract_drop_chance` to `0`. |
-| Turn off a whole tier | Add `"disabled": true` to the pool file. |
+| Remove a whole tier from natural and random selection | Add `"disabled": true` to the pool file. |
+
+These overrides do not invalidate existing writs with valid presets and choices, or remove signed trades. A zero source chance affects that source only; a zero preset weight or disabled pool also excludes its presets from random writ draws.
 
 ### Reload behavior
 
@@ -101,8 +103,8 @@ Writ rebuilds all of its data at world load and on every `/reload`. A reload has
 
 - Pools, presets, sources and the chaos configuration are replaced together.
 - **Existing trade writs immediately use the new definitions.** The trade a villager receives is always resolved from the current preset.
-- The tooltip of an existing writ does **not** change. It shows the trade as it was when the writ was generated.
-- Trades already added to villagers are never changed.
+- Reloading does **not** refresh existing writ previews. They show the stored snapshot, which can be updated when a choice is confirmed.
+- Reloading does not rewrite trades already added to villagers.
 - Chests whose loot has already been generated are not affected.
 - The obtain mode is **not** re-read on `/reload` or when switching worlds. Restart the game or dedicated server process to change it.
 
@@ -119,7 +121,7 @@ A pool groups presets for natural drops. Writ defines the five tiers and one pur
 | `writ:ur` | 1 | `rarity` | Tier UR |
 | `writ:unlock` | 0 | `purpose` | Holds the Chaos Writ Unlock preset |
 
-Every built-in source sets its own pool weights and does not inherit these global weights (see [Pool weights at a source](#pool-weights-at-a-source)). Random writs also use the global weights, independently of source-specific weights.
+Every built-in chest and boss source sets its own pool weights and does not inherit these global weights (see [Pool weights at a source](#pool-weights-at-a-source)). General Overworld loot and random writs use global weights, independently of source-specific weights.
 
 ### Random writ candidates
 
@@ -132,7 +134,7 @@ Random writs need no extra fields; they draw from existing presets. A preset is 
 - it has enabled general loot with a positive general chance, omits `sources`, or at least one listed **chest** source can reach it (positive `contract_drop_chance` and a positive effective weight for its pool). Boss sources alone do not qualify;
 - a dynamic preset has at least one valid choice.
 
-The draw picks a pool by global pool weight (built-in N 45 / R 35 / SR 14 / SSR 5 / UR 1), counting only pools that have candidates, then a preset by `weight` within that pool. Source chances and `pool_weights` only decide reachability; they do not change the odds. A single valid choice signs immediately. With multiple choices, the draw produces a trade writ and opens the selector. Confirming attempts to sign with the original villager. Choices do not make a preset more likely to be drawn.
+The draw picks a pool by global pool weight (built-in N 45 / R 35 / SR 14 / SSR 5 / UR 1), counting only pools that have candidates, then a preset by `weight` within that pool. Source chances and `pool_weights` only decide reachability; they do not change the odds. Omitting `sources` satisfies the source condition even when no chest source is reachable, so disabling every chest source does not necessarily disable random writs. A single valid choice signs immediately. With multiple choices, the draw consumes the random writ in Survival and produces a trade writ before opening the selector. Confirming attempts to sign with the original villager; cancellation or a failed signing attempt keeps the generated trade writ. Choices do not make a preset more likely to be drawn.
 
 ### Pool fields
 
@@ -176,7 +178,7 @@ File: `data/<namespace>/writs/presets/<path>.json`, with ID `<namespace>:<path>`
 | `weight` | integer ≥ 0 | yes | — | Weight within the pool. `0` means the preset never drops naturally. |
 | `trade` | object | yes | — | The trade. See [Trade object](#trade-object). |
 | `allowed_professions` | array of profession IDs | no | any profession | Professions that can sign the writ. Every ID must be a registered villager profession. An empty array also means any profession. |
-| `sources` | array of source keys | no | any source | Sources at which the preset can drop. See [Source restrictions](#source-restrictions). If present, the array must be non-empty, contain only strings and contain no duplicates. |
+| `sources` | array of source keys | no | any source | Permitted specific chest and boss sources; general Overworld loot is controlled independently by `general_loot`. See [Source restrictions](#source-restrictions). If present, the array must be non-empty, contain only strings and contain no duplicates. |
 | `loot_modes` | array of `"TRADE"` / `"CRAFT_9"` | no | both | Obtain modes in which the preset drops naturally. An empty array means it never drops naturally, and a warning is logged. |
 | `display_name` | non-empty string | no | none | Plain-text name of the trade. |
 | `display_translation_key` | string | no | none | Language key for the name of the trade. |
@@ -184,7 +186,7 @@ File: `data/<namespace>/writs/presets/<path>.json`, with ID `<namespace>:<path>`
 | `default_variant_translation_key` | non-empty string | no | none | Language key for the default choice. |
 | `variants` | array | no | none | Ordered alternative trades. See [Variants](#variants). |
 | `dynamic_result` | object | no | none | Generate result choices from an item tag; see [Dynamic result choices](#dynamic-result-choices). Cannot be combined with enabled `variants`. |
-| `general_loot` | boolean | no | `false` | Include this preset in the general overworld container pool. |
+| `general_loot` | boolean | no | `false` | Opt this preset into the general Overworld container pool independently of `sources`, subject to natural eligibility and a positive global rarity-pool weight. |
 
 ### Dynamic result choices
 
@@ -203,7 +205,7 @@ For example, to draw logs while honoring the log-specific exclusion tag, add thi
 
 Choices are deduplicated and sorted by item ID, with the first item becoming the default. Each choice inherits the template result's count and NBT, costs and `max_uses`. Items whose maximum stack size is smaller than the template result's `count` are filtered out; authors should ensure any inherited NBT makes sense for all matching items. Dynamic choices cannot be combined with enabled explicit `variants`.
 
-The built-in exclusion tags (`#writ:contract_exclusions`, `#writ:log_contract_exclusions` and `#writ:sapling_contract_exclusions`) are ordinary item tags that are empty by default. Datapacks can merge, nest or `replace` them—for example, to exclude valuable logs from `writ:log_supply` and offer them in a separate preset. If a saved choice on an unsigned writ is later removed or excluded, use the writ in the air to confirm a remaining choice (or restore an eligible item in data if none remain). Existing signed trades on villagers never change.
+The built-in exclusion tags (`#writ:contract_exclusions`, `#writ:log_contract_exclusions` and `#writ:sapling_contract_exclusions`) are ordinary item tags that are empty by default. Datapacks can merge, nest or `replace` them—for example, to exclude valuable logs from `writ:log_supply` and offer them in a separate preset. If a saved choice on an unsigned writ is later removed or excluded, use the writ in the air to confirm a remaining choice (or restore an eligible item in data if none remain). Reloading these tags does not rewrite existing signed trades.
 
 By contrast, `writ:sapling_for_logs` uses explicit `variants` for sapling-to-log pairs rather than `dynamic_result`; datapacks can override or extend its `variants` directly, and it does not use dynamic exclusion tags.
 
@@ -249,7 +251,7 @@ When any item in the trade has NBT, the writ stores the full item for its toolti
 
 ### Container payments
 
-To sell a filled container, use an empty shulker box as `cost_b` and a filled one as `result`, as the built-in kits do. Vanilla trade matching ignores NBT on payments, so a player could pay with a box that still holds items. Writ returns the contents of such a consumed payment to the player. This happens for any villager trade, except one whose cost itself specifies container contents (`BlockEntityTag.Items`).
+To sell a filled container, use an empty shulker box as `cost_b` and a filled one as `result`, as the built-in kits do. Vanilla trade matching can accept a payment with additional NBT, so a player could pay with a box that still holds items. For normal merchant-menu trades, Writ refunds contents stored in `BlockEntityTag.Items` when a payment stack is fully consumed. If either cost explicitly specifies that contents list, no refund is attempted for the offer. Other storage formats and partially consumed stacks are not covered.
 
 ### Display names
 
@@ -259,7 +261,7 @@ The writ's name is *Trade Writ: …* followed by the name of the trade. The trad
 2. `display_name`.
 3. The language key `<namespace>.preset.<path>`. If the client has no such key, the raw preset ID is used.
 
-A datapack cannot ship language files. Always provide `display_name` as a readable fallback, and ship a resource pack if you need translations. The name and tooltip are stored on each writ when it is generated, so later changes only affect new writs.
+A datapack cannot ship language files. Always provide `display_name` as a readable fallback, and ship a resource pack if you need translations. The preview stores naming metadata and trade details when the writ is generated or a choice is confirmed. Reloading alone does not update the snapshot; translated text still depends on the client's language resources.
 
 ### Natural eligibility
 
@@ -269,8 +271,9 @@ A preset can drop naturally only if all of these hold:
 - its `weight` is greater than 0;
 - its `loot_modes` contains the server's current obtain mode;
 - In `CRAFT_9` mode, neither the base trade nor any enabled choice may give `writ:chaos_writ` if the preset is to drop naturally.
+- A dynamic preset has at least one valid choice, and the selector data fits its synchronization limits.
 
-A preset that fails these checks is *manual-only*. It still loads, and any trade writ that carries its ID still works (see [Testing a preset](#testing-a-preset)).
+A preset that fails these checks is *manual-only*. A valid preset still loads. A writ carrying its ID can be signed if the selected choice remains valid and the usual signing conditions are met (see [Testing a preset](#testing-a-preset)).
 
 ### Invalid presets
 
@@ -359,11 +362,11 @@ A writ remembers its choice by the variant `id`:
 
 Every chest attempt and every boss attempt works the same way:
 
-1. **Chance.** The attempt succeeds with probability `contract_drop_chance`. If it fails, nothing drops.
+1. **Chance.** The attempt succeeds with probability `contract_drop_chance`. If it fails, no extra trade writ is generated by that attempt.
 2. **Candidates.** Writ collects the presets that are [naturally eligible](#natural-eligibility) and allowed at this source (see [Source restrictions](#source-restrictions)).
 3. **Pool.** A pool is drawn by its [effective weight at this source](#pool-weights-at-a-source). Only pools with a positive effective weight **and** at least one candidate take part. Pools without candidates therefore do not dilute the roll.
 4. **Preset.** A preset is drawn from that pool's candidates by preset `weight`.
-5. The writ is created with the default choice selected. If no pool qualifies in step 3, nothing drops.
+5. The writ is created with the default choice selected. If no pool qualifies in step 3, the attempt adds no writ. The original loot is unaffected.
 
 ### Pool weights at a source
 
@@ -377,7 +380,7 @@ Set `inherit_global_weights` to `false` when you want a source to roll only the 
 
 ### Source restrictions
 
-A preset's `sources` lists the source keys at which it may drop. A source key is the source file's ID without the `loot/sources/` or `loot/bosses/` folder:
+A preset's `sources` restricts specific chest and boss sources; it does not restrict general Overworld loot enabled by `general_loot`. A source key is the source file's ID without the `loot/sources/` or `loot/bosses/` folder:
 
 | Source file | Key |
 |---|---|
@@ -385,7 +388,7 @@ A preset's `sources` lists the source keys at which it may drop. A source key is
 | `data/writ/writs/loot/bosses/warden.json` | `writ:warden` |
 | `data/example/writs/loot/sources/plains_houses.json` | `example:plains_houses` |
 
-- If `sources` is omitted, the preset can drop from **every** source that gives its pool a positive weight, including the built-in sources. Use `sources` to keep custom presets out of built-in structures.
+- If `sources` is omitted, the preset can drop from **every** source that gives its pool a positive weight, including the built-in sources. Use `sources` to keep custom presets out of built-in specific sources, and leave `general_loot` disabled if they should also stay out of general loot.
 - A key that matches no enabled source only causes a warning. The preset just never drops there.
 - Chest sources and boss sources share one key space. Do not give a chest source file and a boss source file the same name in the same namespace.
 
@@ -419,7 +422,7 @@ Exactly one of `loot_table` and `loot_tables` must be present.
 
 #### The two attempts
 
-Whenever a listed loot table generates loot, Writ makes **two independent attempts**. Each attempt has its own chance roll, pool roll and preset roll. One generation can therefore yield 0, 1 or 2 writs, and the two writs may be identical. If eligible candidates exist and both attempts can generate a writ, with a chance `p`:
+Whenever a listed loot table generates loot, Writ makes **two independent attempts**. Each attempt has its own chance roll, pool roll and preset roll. This specific source can therefore add 0, 1 or 2 writs per generation, and the two writs may be identical. General Overworld loot is rolled separately, so eligible containers may receive up to four extra trade writs. If eligible candidates exist and both attempts can generate a writ, with a chance `p`:
 
 - the chance of at least one writ is `1 − (1 − p)²`, for example 0.39 → about 63%;
 - the expected number of writs is `2p`.
@@ -468,9 +471,9 @@ Behavior:
 
 ### General Overworld loot
 
-Set `"general_loot": true` on a preset to opt it into general Overworld container loot (defaults to `false` for compatibility). Any `sources` and structure-specific attempts remain in effect; to make a preset drop *only* from general Overworld loot, set `"sources": ["writ:general"]` (a virtual source key used in preset `sources` filters, not a source file).
+Set `"general_loot": true` on a preset to opt it into general Overworld container loot (defaults to `false` for compatibility). The general pool ignores `sources`; for example, a preset with `sources: ["writ:end_city"]` and `general_loot: true` can appear both in End City loot and general Overworld loot. To restrict natural acquisition to general Overworld loot, set `"sources": ["writ:general"]` (a virtual source key used in preset `sources` filters, not a source file).
 
-Each recognized Overworld chest, barrel or chest minecart makes two general attempts at `general_loot_chance` in `config/writ-common.toml` (default `0.25`). Setting it to `0` disables general attempts and removes general-only presets from the random writ candidate pool. General loot rolls only `rarity` pools, using global pool weights and preset weights.
+Each recognized Overworld chest, barrel or chest minecart makes two general attempts at `general_loot_chance` in `config/writ-common.toml` (default `0.25`). Setting it to `0` disables general attempts. Presets restricted to `writ:general` also leave the random writ candidate pool, assuming no other qualifying source. General loot rolls only `rarity` pools, using global pool weights and preset weights.
 
 General loot approximates chest, barrel and chest-minecart detection from the dimension and loot context: modded containers may be missed, and non-container loot generated at a container's position can occasionally be matched.
 
@@ -549,7 +552,7 @@ Set `effects` on the item stack's NBT. For example, this command gives a focus t
 | `duration_ticks` | Optional positive NBT integer. Omitting it gives a lasting effect with no expiration. Instant effects use one tick. |
 | `amplifier` | Optional NBT integer from 0 to 127. The default is 0 (level I). |
 
-An absent or empty `effects` list uses Writ Exemption. A nonempty list applies its effects in order on use and removes those effects on sneak-use. The focus validates the whole list before applying any effect. Duplicate IDs, unknown keys inside an entry, unregistered effects and invalid field types or values cause the whole list to be rejected with a configuration message.
+An absent or empty `effects` list uses Writ Exemption. A nonempty list replaces the default exemption behavior. It applies effects in order on use and removes them on sneak-use, regardless of who originally applied those ordinary status effects. The focus validates the whole list before applying any effect. Execution is not transactional: a target rejecting one effect does not roll back the other effects that succeeded. A successful change starts the shared per-player cooldown. Duplicate IDs, unknown keys inside an entry, unregistered effects and invalid field types or values cause the whole list to be rejected with a configuration message.
 
 ### Tool loot modifiers
 
@@ -719,21 +722,21 @@ Problems are logged under these headings:
 
 ### Testing a preset
 
-Any trade writ whose `preset_id` tag names a preset will work, so you can test without finding loot:
+To test a valid static preset without finding loot, give yourself a trade writ with its `preset_id`:
 
 ```mcfunction
 /give @s writ:trade_writ{preset_id:"example:honey_supply"}
 ```
 
-A writ created this way has no stored preview. Its tooltip says "No preview available for this trade", and the name falls back as described in [Display names](#display-names). Confirming a choice in the selector stores or refreshes the preview. Loot functions that set the same tag work the same way.
+A writ created this way has no stored preview. Its tooltip says "No preview available for this trade", and the name falls back as described in [Display names](#display-names). Confirming a choice in the selector stores or refreshes the preview. For a dynamic preset, also supply a valid `selected_variant` item ID (for example, `selected_variant:"minecraft:oak_log"` for `writ:log_supply` if oak logs are still eligible), or confirm a valid choice in the selector before signing. Loot functions can set these tags in the same way.
 
 ### Troubleshooting
 
 | Symptom | Check |
 |---|---|
 | A new preset never drops | Is it listed in the log as discarded or unreachable? Is its pool weighted by a source that it is allowed at? Is `weight` > 0? Does `loot_modes` include the current mode? |
-| A custom preset appears in vanilla structures | It omits `sources`, so every source weighting its pool can drop it. Add `sources`. |
-| A built-in structure stopped dropping writs | Another source file lists the same loot table, which disables it for both. Override the built-in file instead of adding a second one. |
+| A custom preset appears in vanilla structures | Check both fields: omitting `sources` allows every specific source weighting its pool, while `general_loot: true` independently allows general drops. Restrict the appropriate field. |
+| A built-in structure stopped dropping writs | Check the source diagnostics, chance and candidate weights. If another source file lists the same loot table, both declarations are disabled; override the built-in file instead of adding a duplicate. |
 | A source is "unknown loot table" | Check the spelling and namespace. The table must exist as a data file. |
 | Writs are refused as "misconfigured" | The preset failed validation. See `Discarded contract presets`. |
 | Writs are refused as "doesn't know the trade" | No preset with that ID is loaded. Check the path and namespace, and that the pack is enabled. |

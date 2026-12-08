@@ -59,7 +59,7 @@ Killing the Elder Guardian, Ender Dragon, Warden or Wither has a 30% chance (wit
 - Only a real, online player can receive it. Kills credited to "fake players" from automation mods award nothing.
 - Nothing is awarded when the `doMobLoot` game rule is `false`.
 
-Each boss has exclusive trades that never appear in chests. See [Boss sources](#boss-sources).
+The built-in boss-exclusive writs carry trades that do not appear in chest loot. This describes the writ presets, not other ways to obtain their goods. See [Boss sources](#boss-sources).
 
 ### Crafting random writs
 
@@ -67,21 +67,21 @@ Four trade writs in any arrangement, in a 2×2 or 3×3 grid, craft one random wr
 
 ### Hero of the Village gifts
 
-When a villager with a profession throws a gift to a player with Hero of the Village, the gift can be replaced by a writ. By default: 90% the normal gift, 8% a random writ, 2% a chaos writ. If the server currently has no usable random or chaos trades, that share keeps the normal gift. The server can change or disable this (see [Server settings](#server-settings)), and it works the same in both obtain modes.
+When a villager of one of the 13 vanilla trading professions throws a gift to a player with Hero of the Village, the gift can be replaced by a writ. By default: 90% the normal gift, 8% a random writ, 2% a chaos writ. If the server currently has no usable random or chaos trades, that share keeps the normal gift. The server can change or disable this (see [Server settings](#server-settings)), and it works the same in both obtain modes.
 
 ### Chaos writs and obtain modes
 
-Besides hero gifts, chaos writs come from one of two sources, chosen by the server's obtain mode:
+The server's obtain mode selects the main route to new chaos writs. Hero gifts work in either mode:
 
 | | `TRADE` (default) | `CRAFT_9` |
 |---|---|---|
 | **Chaos Writ Unlock** trade writs in dungeon chests | Yes | No |
 | Crafting recipe: 9 trade writs → 1 chaos writ (full 3×3 grid, any trade writs) | Not available | Available, and added to every player's recipe book |
-| Other trade writs | Unchanged | Unchanged |
+| Other built-in trade writs | Unchanged | Unchanged |
 
 **Chaos Writ Unlock** is a trade writ with no profession restriction, but the usual signing conditions still apply. That villager then sells chaos writs for emeralds. A newly signed unlock trade has a base price of 32 emeralds; demand, reputation and Hero of the Village still change the actual price as with any trade.
 
-Unlock writs that players already own still work after a switch to `CRAFT_9`. They just stop appearing in new loot.
+After a switch to `CRAFT_9`, existing unlock writs still work and villagers that already learned the chaos writ trade keep it. Unlock writs simply stop appearing in new natural loot. Custom presets can also depend on the mode through `loot_modes`.
 
 ## Using a writ on a villager
 
@@ -91,7 +91,7 @@ Hold the writ and use it on a villager (right-click by default). If the villager
 - One writ is used up (not in Creative mode).
 - The villager makes an agreeing sound and shows green particles, and a message above the hotbar names the added trade.
 
-Added trades are permanent. They are saved with the villager, run out after their maximum uses and restock like any other trade. Writ has no way to remove an added trade.
+Added trades are saved with the villager and restock under the usual vanilla rules. Writ does not remove them or rewrite them when datapacks reload. See [Compatibility and limitations](#compatibility-and-limitations) for interactions with other mods and villager conversion.
 
 ### Which villagers can sign
 
@@ -101,9 +101,9 @@ Added trades are permanent. They are saved with the villager, run out after thei
 | Has a profession | "This villager needs a profession first" |
 | Not a nitwit | "Nitwits don't trade" |
 | Villager has at least 1 point of trading XP | "This villager hasn't learned the ropes yet" |
-| Not trading with another player at the moment | "This villager is busy with another customer" |
+| Not currently in a trade session | "This villager is busy with another customer" |
 
-To meet the trading XP requirement, complete one ordinary trade with the villager or use an Enlightenment Crystal on it. Trading XP locks the villager's profession and preserves the trades added by writs.
+To meet the trading XP requirement, complete one ordinary trade with an employed villager or use an Enlightenment Crystal to give it trading XP. Trading XP locks the villager's profession.
 
 Only regular villagers can sign. Using a writ on a wandering trader or a merchant from another mod shows "Only villagers can sign writs", and the normal interaction continues: a wandering trader still opens its trade screen.
 
@@ -123,7 +123,7 @@ All three limits apply simultaneously. For example, 8 trade/random writs plus 2 
 
 ### When a villager refuses
 
-A refused writ is **never** consumed. For eligibility, profession and limit problems the villager shakes its head and the reason appears above your hotbar. Other problems, such as a trade the server no longer knows, are reported with a message only. See [Common problems](#common-problems).
+If signing is refused, the writ offered for signing is kept. A random writ that has already turned into a trade writ stays in that form even if signing later fails (see [Random writs](#random-writs)). For eligibility, profession and limit problems the villager shakes its head and the reason appears above your hotbar. Other problems, such as a trade the server no longer knows, are reported with a message only. See [Common problems](#common-problems).
 
 ## Reading a trade writ
 
@@ -136,7 +136,7 @@ A trade writ is named after its trade, for example *Trade Writ: Ore Smelting*, a
 
 By default only this core information is shown, with one hint line when there is more. Hold **Shift** to also see enchantments, potion effects or container contents of the result, a usage line, the choice controls, and a line of flavor text. Blank and error lines are always visible. Random and chaos writs show a one-line summary, and Shift adds how to use them.
 
-The tooltip shows the trade as it was when the writ was created. The villager always receives the trade **as the server currently defines it**, so if the server's data has changed since, the result can differ from the tooltip.
+The tooltip shows the stored trade preview, which can be refreshed by confirming a choice. Signing uses the server's current definition, so data changes can make the preview out of date. The displayed quantities are base trade values: actual prices follow vanilla demand and reputation rules.
 
 ## Tiers
 
@@ -150,7 +150,7 @@ Trade writs come in five tiers, each with its own name color.
 | SSR | Precious | Light purple | Rare materials and high-end enchanted gear: Mending, Heart of the Sea, netherite templates. |
 | UR | Legendary | Gold | End-game items: Nether Star, Totem of Undying, Enchanted Golden Apple, top-tier named gear. |
 
-Higher tiers are **rarer** and come mostly from dangerous structures and bosses. They also allow **fewer uses** before restocking (many SSR and UR trades allow only one or two), and give the **villager more experience** per trade.
+Higher tiers are generally rarer and come mostly from dangerous structures and bosses. In the built-in trades, higher tiers tend to allow fewer uses before restocking (many SSR and UR trades allow only one or two) and grant more villager trading XP per trade. These values are defined per trade, not automatically by tier.
 
 Writ tiers are separate from vanilla item rarity. Chaos Writ Unlock has no tier; its tooltip shows **Purpose: Unlock**.
 
@@ -171,7 +171,7 @@ When a random writ is used on an eligible villager, the server draws one preset 
 - Only trades the villager's profession can sign are considered.
 - Lower tiers are generally more likely. The draw uses global tier weights (defaults: N 45, R 35, SR 14, SSR 5, UR 1), not structure drop chances. Tiers without eligible candidates are skipped, so these weights are not fixed percentages.
 - Boss-exclusive trades and trades that sell writs (such as Chaos Writ Unlock) are never drawn.
-- If the preset has one valid choice, the villager signs it immediately. For multiple choices, the draw creates a trade writ and opens the selector. Confirming saves the selection and attempts to sign with the original villager. If you close the screen or signing fails, you can use the resulting writ with any eligible villager later. If the selector cannot open, for example because a full inventory has no slot for the result, pick up or find the resulting writ and use it manually. The number of choices does not affect the preset's chance.
+- If the preset has one valid choice, the villager signs it immediately. For multiple choices, the draw immediately turns the random writ into a trade writ in Survival and opens the selector. Confirming saves the selection and attempts to sign with the original villager. Closing the screen or a failed signing attempt leaves you with the generated trade writ, not the original random writ. You can use it with any eligible villager later. If the selector cannot open, for example because a full inventory has no slot for the result, pick up or find the resulting writ and use it manually. The number of choices does not affect the preset's chance.
 
 If nothing fits the villager, it refuses with "No random trades are available; please tell an administrator", and the writ is kept. Random writs count toward the same limit as trade writs. The exact rules are in the [Datapack Reference](datapacks.md#random-writ-candidates).
 
@@ -182,7 +182,7 @@ When a villager signs a chaos writ, the server rolls a trade:
 - **Payment:** one random item, quantity 1.
 - **Result:** one random item, quantity 1.
 - Both are drawn independently from eligible item pools, which by default cover most registered items, **including items from other installed mods**.
-- By default the trade can be used 12 times before restocking and gives the villager no experience. Both are server settings.
+- By default the trade can be used 12 times before restocking and each completed trade grants the villager 0 trading XP. Both are server settings.
 
 Air, certain technical items such as command blocks, and the three writ items can never be drawn. See the [full exclusion rules](datapacks.md#chaos-configuration). Other technical items, such as barriers, light blocks and debug sticks, can be drawn unless the server excludes them.
 
@@ -201,7 +201,7 @@ A witch has a 1% chance to drop an unbound Stitched Doll (Looting does not chang
 
 - **Binding:** Sneak-right-click an adult villager with an unbound doll. If the held stack contains more than one doll, an empty inventory slot is needed for the bound doll; a single doll binds in place. Bound dolls do not stack. Trying to bind a baby villager consumes one unbound doll in Survival and plays a happy sound, while Creative mode plays only the feedback.
 - **Following:** Hold a bound doll to guide its villager back within three blocks.
-- **Move order:** Right-click once to send the villager to the block you stood on when you clicked, then step aside if needed to make room. Normal interactions such as opening doors and trading take priority. Once the villager arrives, it resumes following if you are still holding the doll. If another player already issued an active move order for that villager, wait until it finishes before clicking again.
+- **Move order:** Right-click once while holding the bound doll and looking into empty space to send the villager to your current foot position, not the block under your crosshair. Holding the button does not keep updating the destination. Step aside if needed to make room. Normal interactions such as opening doors and trading take priority. Once the villager arrives, it resumes following if you are still holding the doll. If another player already issued an active move order for that villager, wait until it finishes before clicking again.
 - **Feedback and protection:** The villager glows while guided and stops when you put the doll away. Writ Exemption blocks both binding and following.
 
 ### Resonance Focus
@@ -214,11 +214,11 @@ Craft a Resonance Focus at a crafting table. Picking up an emerald unlocks the r
 | Empty | Stick | Copper Ingot |
 | Leather | Empty | Empty |
 
-The first use binds the focus to you. Once bound, use it on a creature to apply **Writ Exemption**. Armor stands keep their normal interaction. Exempt villagers refuse new writs and keep their existing trades, and exempt creatures are protected against [tool lightning](#lightning-tools).
+Use an unbound focus in the air or on a creature to bind it to yourself. This first use only binds it; after that, only you can use it to apply **Writ Exemption** to a creature. Armor stands keep their normal interaction. Exempt villagers refuse new writs and doll binding or guidance while keeping their existing trades. Exempt creatures are protected against [tool lightning](#lightning-tools); ordinary damage and natural lightning follow their usual rules.
 
 Sneak-use the focus to remove an exemption you applied. Exemptions are tied to your player identity, not the item. If you lose the focus, bind a replacement and sneak-use it to remove your exemption. Server operators can clear an exemption with `/writ exemption clear <target>`, where the target must resolve to one living entity (for example, `/writ exemption clear @e[type=minecraft:villager,sort=nearest,limit=1]`).
 
-The focus shows its cooldown with an item overlay (5 seconds by default; see [Per-world cooldowns](#per-world-cooldowns) to change it). It is excluded from chaos trades by default. Modpack authors can [configure custom effects](datapacks.md#resonance-focus-effects) or edit the [chaos rules](datapacks.md#chaos-configuration).
+Successfully applying or removing an effect starts a cooldown shared by all of that player's focuses. The item overlay shows the remaining time (5 seconds by default; see [Per-world cooldowns](#per-world-cooldowns)). It is excluded from chaos trades by default. Modpack authors can [configure custom effects](datapacks.md#resonance-focus-effects) or edit the [chaos rules](datapacks.md#chaos-configuration).
 
 *Also available in [French](resonance.fr-FR.md).*
 
@@ -231,7 +231,7 @@ Each chest using the End City loot table has a 20% chance to contain an Enlighte
 | Nitwit | Becomes an unemployed adult who can take a profession at a job site. | 60 seconds, shown by a cooldown overlay. |
 | Employed villager below master level | Gains 1 point of trading XP. This locks in its profession if it had no XP yet and can advance its level at the usual thresholds. | 5 seconds, shown by a grayscale item icon. |
 
-The two cooldowns are tracked separately for each player, and both indicators can appear on the crystal at once. Babies, unemployed villagers and masters are ineligible. An exempt villager can still be enlightened. See [Per-world cooldowns](#per-world-cooldowns) to tune either action, or [Tool loot modifiers](datapacks.md#tool-loot-modifiers) to change the chest drop.
+A converted nitwit must still take a profession and gain trading XP before it can sign a writ. The two cooldowns are tracked separately for each player, and both indicators can appear on the crystal at once. Babies, unemployed villagers and masters are ineligible. An exempt villager can still be enlightened. See [Per-world cooldowns](#per-world-cooldowns) to tune either action, or [Tool loot modifiers](datapacks.md#tool-loot-modifiers) to change the chest drop.
 
 ### Lightning tools
 
@@ -259,7 +259,7 @@ The built-in content changes between versions, so this section gives examples ra
 - **Enchanted gear and books:** tools, weapons and armor with fixed enchantments, plus enchanted books.
 - **Rare materials:** items that are normally hard to farm, such as Echo Shards, Nether Stars, Totems of Undying, Sniffer Eggs and Hearts of the Sea.
 
-If you pay for a kit with a shulker box (or any container) that still holds items, the trade goes through and Writ returns the contents to your inventory; anything that does not fit drops near you. This applies to every villager trade paid with a container.
+If you pay for a kit with a filled shulker box, Writ returns its contents to your inventory; anything that does not fit drops near you. The same protection applies to fully consumed payment stacks that store contents in `BlockEntityTag.Items`, including ordinary villager trades, unless the offer explicitly requires container contents. For containers from other mods, empty them first if their storage format is different or unknown.
 
 ### Professions
 
@@ -283,7 +283,7 @@ Built-in trade writs cover all 13 trading professions in vanilla Minecraft. **Ch
 
 ### Structure sources
 
-The chance applies to each of the two attempts per chest.
+The table shows the chance of each of the two structure-specific attempts, not the chance per chest. Supported Overworld chests can also receive two separate general loot attempts. For example, a dungeon chest with a 60% chance per structure attempt has an 84% chance of at least one structure writ if eligible candidates are available.
 
 | Structure | Chests | Tiers | Chance per attempt |
 |---|---|---|---|
@@ -302,11 +302,11 @@ The chance applies to each of the two attempts per chest.
 | Ancient City | Ancient City chests | SR, SSR | 5% |
 | End City | End City treasure chests | R, SR, SSR, UR | 12% |
 
-Each structure only offers trades that fit it: a mineshaft gives toolsmith and mining trades, an ocean ruin ocean-themed ones, and so on.
+Structure-specific loot follows a theme: mineshafts favor toolsmith and mining trades, ocean ruins favor ocean-themed trades, and so on. General loot is separate.
 
 ### Boss sources
 
-Each kill has a 30% chance to award a writ.
+With the built-in data, an eligible player kill has a 30% chance to award a writ (see [Bosses](#bosses) for the conditions).
 
 | Boss | Tiers | Example exclusive trades |
 |---|---|---|
@@ -345,7 +345,7 @@ Writ reads `writ-common.toml` only when the game or dedicated server process sta
 - If `random_percent` and `chaos_percent` add up to more than 100, gift replacement is disabled and an error is logged.
 - Leave `schema_version` alone. Writ uses it to recognize the file format.
 
-Which trades exist, where they drop and how often are set by datapacks, not by this file. See the [Datapack Reference](datapacks.md).
+Datapacks define trades, specific loot sources and their chances; the general Overworld drop chance is set in this file. See the [Datapack Reference](datapacks.md).
 
 ### Upgrading from 1.0.0
 
@@ -368,10 +368,10 @@ Writ preserves existing settings instead of silently creating defaults when the 
 | Situation | What Writ does | What to do |
 |---|---|---|
 | The file cannot be read (for example, broken TOML), but `.bak` or `.bak.tmp` is usable | Starts with the backup's settings in memory, leaves the broken file as it is, and logs a warning | Fix or replace `writ-common.toml`, then restart |
-| The file is missing, but a usable `.bak` or `.bak.tmp` exists | Starts with the backup's settings in memory and logs a warning | Copy the backup to `writ-common.toml`, or delete the backups to get a fresh default file |
+| The file is missing, but a usable `.bak` or `.bak.tmp` exists | Starts with the backup's settings in memory without creating the missing main file, and logs a warning | Copy the backup to `writ-common.toml`, or move the backups aside to get a fresh default file |
 | The main file is unreadable and no recovery file is usable, or the main file is missing and all existing recovery files are unusable | Refuses to start | Keep copies first. Restore a working recovery file, or move aside the broken config and unusable recovery files to create defaults |
 | The file is missing and no `.bak` or `.bak.tmp` exists | Creates a new file with defaults | Nothing; adjust the settings as needed |
-| The file, or a recovery file used when it is missing, has a `schema_version` newer than this Writ version | Refuses to start, and never falls back to an older backup | Use a matching Writ version, or restore an older backup yourself |
+| The main file has a newer `schema_version`, or the main file is missing and no usable backup exists but a recovery file has a newer schema | Refuses to start rather than creating defaults (a newer main file never falls back to an older backup) | Use a matching Writ version, or restore an older backup yourself |
 
 `writ-common.toml.bak.tmp` is an interrupted backup. If the main config is usable, Writ can promote a usable staged backup when `.bak` is absent, discard an identical duplicate, or preserve a different staged backup as `.bak.tmp.orphan` (with a numeric suffix if needed). It never overwrites an existing valid backup with a different staged file; if the existing backup is unusable or recovery cannot be resolved, check the log before moving any files.
 
@@ -394,19 +394,19 @@ If Forge reports that it cannot load one of these files, correct the TOML syntax
 ## Common problems
 
 **Why does the game say the villager hasn't learned the ropes yet?**
-Complete one ordinary trade with the villager, or use an Enlightenment Crystal on it. Then offer the writ again.
+Complete one ordinary trade with the employed villager, or give it trading XP using an Enlightenment Crystal. Then offer the writ again.
 
 **"Wrong profession; this writ is for: …"**
 Find a villager with one of the listed professions. A villager with no trading XP can still claim a job site block for the matching profession.
 
 **"This villager can't take on any more … writs."**
-The villager has reached a limit. Use another villager.
+The villager has reached either the relevant category limit or the total limit. If only a category is full, it may still accept the other category; otherwise use another villager.
 
 **"This writ is blank; it carries no trade."**
-Blank trade writs come from the creative tab and cannot be used. Writs found as loot always carry a trade.
+Blank trade writs from the creative tab have no trade to sign, but can be used as crafting ingredients. Naturally generated trade writs carry a preset.
 
 **"This server doesn't know the trade on this writ."**
-The trade was removed from the server, or the writ came from a world with different data. Keep the writ: it works again if the trade comes back.
+The trade was removed from the server, or the writ came from a world with different data. Keep the writ: it can be used again if the preset and its selected choice are restored.
 
 **"The trade on this writ is misconfigured on this server."**
 The server has a broken definition for this trade. Report it to the server owner.
@@ -421,10 +421,10 @@ The data Writ stores on this villager is corrupted. Writ will not change this vi
 The server's data leaves nothing to draw from. Tell the server owner; the writ is kept.
 
 **The trade I received differs from the tooltip.**
-The server's data changed after the writ was created. The villager always receives the current definition.
+The server's data may have changed since the preview was stored. Signing uses the current definition, and the actual price also follows vanilla trading price adjustments.
 
 **The tooltip says "No preview available for this trade".**
-The writ was probably created with a command and has no stored preview. It still works, and the villager receives the server's trade.
+The writ was probably created with a command and has no stored preview. A valid static preset can still be signed; a dynamic preset needs a valid selected item. Confirm a choice in the selector if necessary.
 
 **Using the writ in the air does nothing.**
 Look at empty space beyond reach and check that the writ offers another choice or has an outdated choice to recover. The tooltip may reflect older data after a reload. Spectator mode cannot open the selector.
@@ -453,7 +453,7 @@ The Lightning Crystal deals direct backlash; craft a Lightning Staff to avoid it
 ## Compatibility and limitations
 
 - Install the same Writ version on **both the server and every client**.
-- Only the vanilla villager accepts writs. Wandering traders and villager-like entities from other mods are not supported. Professions added by other mods are recognized, but the built-in trade writs only target vanilla professions.
+- Only the vanilla villager accepts writs. Wandering traders and villager-like entities from other mods are not supported. Professions added by other mods are recognized. Profession-restricted built-in writs target vanilla professions; unrestricted writs can also be signed by eligible villagers with modded professions.
 - Chaos trades can draw eligible items from any installed mod, including creative-only and technical items.
 - Behavior with mods that reroll, reset or replace villager trades, or that change how structure chests generate loot (for example per-player loot mods), has not been verified.
 - What happens to added trades and writ counts when a villager is turned into a zombie villager and cured has not been verified.

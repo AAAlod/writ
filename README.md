@@ -10,7 +10,7 @@
   <strong>Find trade writs, then have villagers sign them to learn new trades.</strong>
 </p>
 
-Writ is a Minecraft Forge mod that turns villager trading into something you discover. Trade writs appear in loot containers and as boss drops. Each one carries a trade, such as smelting your ore, selling enchanted gear or restocking rare materials. Hand a writ to a villager and that trade joins its list for good. For the adventurous, the chaos writ teaches a villager a completely random trade.
+Writ is a Minecraft Forge mod that turns villager trading into something you discover. Trade writs appear in loot containers and as boss drops. Each one carries a trade, such as smelting your ore, selling enchanted gear or restocking rare materials. Hand a writ to a villager and the new trade is saved with the villager and restocks like its other trades. For the adventurous, the chaos writ teaches a villager a completely random trade.
 
 ## Features
 
@@ -18,12 +18,12 @@ Writ is a Minecraft Forge mod that turns villager trading into something you dis
 - **Five tiers.** From Common bulk supplies to Legendary end-game trades, each tier has its own name color, so you can judge a find at a glance.
 - **Every profession covered.** All 13 trading professions in vanilla Minecraft get writ trades: processing services, filled supply kits, enchanted books and gear, rare materials.
 - **Choices on one writ.** Search and preview the choices on a writ before you sign it. Try different terracotta colors or choose logs and saplings from item tags.
-- **Random writs.** Craft four trade writs into one random writ. Use it on a villager to draw a fitting trade. A draw with multiple choices opens the selector before signing.
+- **Random writs.** Craft four trade writs into one random writ. Use it on a villager to draw from the trades available to its profession. A draw with multiple choices turns the random writ into a trade writ and opens the selector.
 - **Chaos writs.** These teach a villager a random trade drawn from a broad pool of items, including items from other mods.
 - **Hero of the Village gifts** can occasionally be a random or chaos writ.
 - **Per-villager limits** keep any one villager from collecting endless trades. Server owners can adjust them.
 - **Data-driven.** Trades, tiers, drop sources and chaos rules are defined by datapacks, so modpacks and servers can reshape the content.
-- **Guide and protect villagers.** Use a Stitched Doll to guide a villager, or a Resonance Focus to grant Writ Exemption.
+- **Guide and protect villagers.** Use a Stitched Doll to guide a villager, or grant Writ Exemption with a Resonance Focus to protect a creature from Writ signing, doll guidance and tool-generated lightning where applicable.
 - **Enlightenment and lightning.** Cultivate villagers with an Enlightenment Crystal and craft lightning tools that can strike and transform creatures.
 - **Languages.** In-game text for all integrated features is available in English, Simplified Chinese and French. Core translations are also available in Traditional Chinese, German, Italian, Japanese, Korean, Polish, Brazilian Portuguese, Russian and Spanish (Spain and Latin America). Missing strings appear in English.
 
@@ -34,7 +34,7 @@ Writ is a Minecraft Forge mod that turns villager trading into something you dis
 | Minecraft | 1.20.1 |
 | Forge | 47.4.10 or newer (below 48) |
 | Java | 17 |
-| Sides | **Required on both server and client.** Players without the mod cannot join a server that runs it. |
+| Sides | **Required on both server and client, with matching Writ versions.** Players without the mod cannot join a server that runs it. |
 
 ## Installation
 
@@ -47,12 +47,12 @@ Writ has process-wide settings and per-world cooldown settings. See [Server sett
 ## Quick start
 
 1. **Find a trade writ.** Check supported Overworld loot chests, barrels and chest minecarts for general writs, or explore structures and defeat bosses for themed writs.
-2. **Read it.** The tooltip shows the tier, the professions that can sign it and the exact trade.
+2. **Read it.** The tooltip shows the tier, the professions that can sign it and the trade details.
 3. **Pick a choice (optional).** If the writ offers choices, use it while looking at empty space. Pick a trade in the selector and confirm.
 4. **Find a villager.** Use the writ on an adult villager with the right profession and at least 1 point of trading XP.
 5. **Check the trade list.** The new trade appears at the end of the list, and one writ is used up.
 
-Chaos writs come either from a Chaos Writ Unlock writ found in dungeons or from crafting nine trade writs, depending on the server's setting.
+The server selects the main acquisition route for chaos writs: unlock a villager trade through dungeon loot, or craft one from nine trade writs. Hero of the Village gifts are available in either mode.
 
 ## Documentation
 
