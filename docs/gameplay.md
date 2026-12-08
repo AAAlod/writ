@@ -14,10 +14,11 @@ This guide covers finding and using writs and tools in survival, plus the server
 - [Choices](#choices)
 - [Random writs](#random-writs)
 - [Chaos writs](#chaos-writs)
-- [Stitched Doll](#stitched-doll)
-- [Resonance Focus](#resonance-focus)
-- [Enlightenment Crystal](#enlightenment-crystal)
-- [Lightning tools](#lightning-tools)
+- [Tools](#tools)
+  - [Stitched Doll](#stitched-doll)
+  - [Resonance Focus](#resonance-focus)
+  - [Enlightenment Crystal](#enlightenment-crystal)
+  - [Lightning tools](#lightning-tools)
 - [Content overview](#content-overview)
 - [Server settings](#server-settings)
 - [Common problems](#common-problems)
@@ -102,7 +103,7 @@ Added trades are permanent. They are saved with the villager, run out after thei
 | Villager has at least 1 point of trading XP | "This villager hasn't learned the ropes yet" |
 | Not trading with another player at the moment | "This villager is busy with another customer" |
 
-Complete one trade with the villager to meet this requirement. Starting in 1.3.0, you can also use an Enlightenment Crystal to give the villager 1 point of trading XP. Trading XP locks the villager’s profession and preserves the trades added by writs.
+To meet the trading XP requirement, complete one ordinary trade with the villager or use an Enlightenment Crystal on it. Trading XP locks the villager's profession and preserves the trades added by writs.
 
 Only regular villagers can sign. Using a writ on a wandering trader or a merchant from another mod shows "Only villagers can sign writs", and the normal interaction continues: a wandering trader still opens its trade screen.
 
@@ -192,21 +193,20 @@ Keep in mind:
 - Chaos writs count toward the villager's chaos limit and total limit.
 - If the server's chaos item lists are empty or misconfigured, villagers refuse with "No chaos trades are available; please tell an administrator", and the writ is kept.
 
-## Stitched Doll
+## Tools
 
-A witch has a 1% chance to drop an unbound Stitched Doll. Looting does not change this chance. Each chest that uses the Woodland Mansion loot table has a 50% chance when its contents first generate.
+### Stitched Doll
 
-Sneak-right-click an adult villager with an unbound doll to bind one doll. A baby villager takes one unbound doll in Survival and plays a happy sound. Creative mode plays the feedback without taking the item. Bound dolls occupy one slot each.
+A witch has a 1% chance to drop an unbound Stitched Doll (Looting does not change this chance). Each chest using the Woodland Mansion loot table also has a 50% chance to contain one when its contents first generate.
 
-Hold a bound doll to guide its villager back within three blocks. Right-click once to send the villager to the block you stood in when you clicked. Normal interactions such as opening doors and trading take priority. Move aside to make room. Once the villager arrives, it resumes following if you are still holding the doll. If another player already issued an active destination order for that villager, wait until it ends and right-click again. The villager glows while the doll guides it, and stops being guided when you put the doll away. Contract exemption blocks binding and following.
+- **Binding:** Sneak-right-click an adult villager with an unbound doll to bind one doll (requires an empty inventory slot; bound dolls do not stack). Trying to bind a baby villager consumes one unbound doll in Survival and plays a happy sound, while Creative mode plays only the feedback.
+- **Following:** Hold a bound doll to guide its villager back within three blocks.
+- **Move order:** Right-click once to send the villager to the block you stood on when you clicked, then step aside if needed to make room. Normal interactions such as opening doors and trading take priority. Once the villager arrives, it resumes following if you are still holding the doll. If another player already issued an active move order for that villager, wait until it finishes before clicking again.
+- **Feedback and protection:** The villager glows while guided and stops when you put the doll away. Writ Exemption blocks both binding and following.
 
-<a name="resonance-device"></a>
+### Resonance Focus
 
-## Resonance Focus
-
-[French guide](resonance.fr-FR.md)
-
-Craft one Resonance Focus at a crafting table. Picking up an emerald unlocks the recipe in both acquisition modes. You can also find the focus in the Writ Creative tab.
+Craft a Resonance Focus at a crafting table. Picking up an emerald unlocks the recipe in both acquisition modes. You can also find the focus in the **Writ** creative tab.
 
 | Left | Center | Right |
 | --- | --- | --- |
@@ -214,32 +214,30 @@ Craft one Resonance Focus at a crafting table. Picking up an emerald unlocks the
 | Empty | Stick | Copper Ingot |
 | Leather | Empty | Empty |
 
-The first use binds the focus to you. Once bound, use it on a creature to apply Writ Exemption. Armor stands keep their normal interaction. Exempt villagers refuse new writs and keep their existing trades. Sneak-use to remove an exemption you applied. If you lose the focus, bind a replacement and use it to remove your exemption. Server operators can clear any exemption with `/writ exemption clear <target>`.
+The first use binds the focus to you. Once bound, use it on a creature to apply **Writ Exemption**. Armor stands keep their normal interaction. Exempt villagers refuse new writs and keep their existing trades, and exempt creatures are protected against [tool lightning](#lightning-tools).
 
-The focus shows its cooldown with an item overlay. The default is 5 seconds. See [per-world cooldowns](#per-world-cooldowns) to change it.
+Sneak-use the focus to remove an exemption you applied. If you lose the focus, bind a replacement and sneak-use it to remove your exemption. Server operators can clear any exemption with `/writ exemption clear <target>`.
 
-In 1.3.0, Writ Exemption also protects against [tool lightning](#lightning-tools). The focus is excluded from chaos trades by default. Modpack authors can [configure custom effects](datapacks.md#resonance-focus-effects) or edit the [chaos rules](datapacks.md#chaos-configuration).
+The focus shows its cooldown with an item overlay (5 seconds by default; see [Per-world cooldowns](#per-world-cooldowns) to change it). It is excluded from chaos trades by default. Modpack authors can [configure custom effects](datapacks.md#resonance-focus-effects) or edit the [chaos rules](datapacks.md#chaos-configuration).
 
-## Enlightenment Crystal
+*Also available in [French](resonance.fr-FR.md).*
 
-*Available since 1.3.0.*
+### Enlightenment Crystal
 
-Each chest that uses the End City loot table has a 20% chance to contain an Enlightenment Crystal when its contents first generate.
+Each chest using the End City loot table has a 20% chance to contain an Enlightenment Crystal when its contents first generate.
 
 | Right-click target | Effect | Default cooldown |
 | --- | --- | --- |
 | Nitwit | Becomes an unemployed adult who can take a profession at a job site. | 60 seconds, shown by a cooldown overlay. |
 | Employed villager below master level | Gains 1 point of trading XP. This locks in its profession if it had no XP yet and can advance its level at the usual thresholds. | 5 seconds, shown by a grayscale item icon. |
 
-The two cooldowns are tracked separately for each player. Both indicators can appear on the crystal at once. Babies, unemployed villagers and masters are ineligible. An exempt villager can still be enlightened. See [per-world cooldowns](#per-world-cooldowns) to tune either action or the [loot modifier reference](datapacks.md#tool-loot-modifiers) to change the chest drop.
+The two cooldowns are tracked separately for each player, and both indicators can appear on the crystal at once. Babies, unemployed villagers and masters are ineligible. An exempt villager can still be enlightened. See [Per-world cooldowns](#per-world-cooldowns) to tune either action, or [Tool loot modifiers](datapacks.md#tool-loot-modifiers) to change the chest drop.
 
-## Lightning tools
+### Lightning tools
 
-*Available since 1.3.0.*
+Right-click a creature to strike it with lightning. The strike targets that creature and can trigger vanilla transformations, such as turning a villager into a witch. Writ Exemption blocks a tool strike on a protected creature, while natural lightning follows vanilla rules.
 
-Right-click a creature to strike it with lightning. The strike targets that creature and can trigger vanilla transformations, such as turning a villager into a witch. Writ Exemption blocks a tool strike on a protected creature. Natural lightning follows vanilla rules.
-
-The Lightning Crystal deals backlash to the user. The Lightning Staff avoids backlash. Both share a five-second cooldown per player, shown by an overlay on both items.
+The **Lightning Crystal** deals backlash to the user; the **Lightning Staff** avoids backlash. Both share a 5-second cooldown per player, shown by an overlay on both items.
 
 | Result | Ingredients in any arrangement |
 | --- | --- |
@@ -265,7 +263,7 @@ If you pay for a kit with a shulker box (or any container) that still holds item
 
 ### Professions
 
-Built-in trade writs cover all 13 vanilla professions. Chaos Writ Unlock is the only built-in trade writ every profession can sign.
+Built-in trade writs cover all 13 vanilla professions. **Chaos Writ Unlock**, **Log Supply**, **Sapling Supply** and **Saplings for Logs** have no profession restriction, so any employed villager can sign them.
 
 | Profession | Example trades |
 |---|---|
@@ -365,7 +363,7 @@ Edits that only change comments are never overwritten.
 
 ### Backups and recovery
 
-Writ refuses to start when a config file or recovery file exists but cannot be used, rather than silently discarding your settings. The cases, and what to do:
+If Writ cannot read `writ-common.toml` or recover it from a valid backup, it refuses to start rather than silently discarding your settings:
 
 | Situation | What Writ does | What to do |
 |---|---|---|
@@ -386,8 +384,8 @@ Forge stores these files in the world's `serverconfig/` folder, for example `sav
 | File in `serverconfig/` | Section | Option | Default | Range |
 | --- | --- | --- | --- | --- |
 | `writ-resonance-server.toml` | Top level | `cooldown_ticks` | 100 ticks (5 seconds) | 0–6000 |
-| `writ-crystal-tools-server.toml` (1.3.0) | `[enlightenment_crystal]` | `conversion_cooldown_ticks` | 1200 ticks (60 seconds) | 0–2147483647 |
-| `writ-crystal-tools-server.toml` (1.3.0) | `[enlightenment_crystal]` | `experience_cooldown_ticks` | 100 ticks (5 seconds) | 0–2147483647 |
+| `writ-crystal-tools-server.toml` | `[enlightenment_crystal]` | `conversion_cooldown_ticks` | 1200 ticks (60 seconds) | 0–2147483647 |
+| `writ-crystal-tools-server.toml` | `[enlightenment_crystal]` | `experience_cooldown_ticks` | 100 ticks (5 seconds) | 0–2147483647 |
 
 Set an option to `0` to disable its cooldown. Edit with the world closed or the server stopped, then reopen it to apply. For new worlds, put a copy of the desired file in `defaultconfigs/`.
 
@@ -396,7 +394,7 @@ If Forge reports that it cannot load one of these files, correct the TOML syntax
 ## Common problems
 
 **Why does the game say the villager hasn't learned the ropes yet?**
-Complete one ordinary trade with the villager, or use an Enlightenment Crystal on it in 1.3.0 or later. Then offer the writ again.
+Complete one ordinary trade with the villager, or use an Enlightenment Crystal on it. Then offer the writ again.
 
 **"Wrong profession; this writ is for: …"**
 Find a villager with one of the listed professions. A villager with no trading XP can still claim a job site block for the matching profession.
@@ -439,6 +437,18 @@ Chaos trades can include unobtainable items. The server owner can exclude them i
 
 **The game or server refuses to start with a Writ config error.**
 See [Backups and recovery](#backups-and-recovery).
+
+**My Stitched Doll won't bind or guide its villager.**
+Make sure you sneak-right-click an adult villager and keep an empty inventory slot for the bound doll (baby villagers take an unbound doll without binding). If the villager has Writ Exemption, or is outside `max_follow_distance` or in another dimension, it will not bind or follow.
+
+**I can't remove Writ Exemption with a Resonance Focus.**
+Sneak-use only removes exemptions applied by you. If another player applied it, ask them to remove it or have an operator run `/writ exemption clear <target>`.
+
+**The Enlightenment Crystal does nothing or shows two cooldown icons.**
+It works only on nitwits (60-second overlay cooldown) and employed villagers below master level (5-second grayscale icon cooldown). Babies, unemployed villagers and master-level villagers are ineligible.
+
+**Lightning tools hurt me or fail to strike a villager.**
+The Lightning Crystal deals backlash to the user; craft a Lightning Staff to avoid backlash. If the strike is blocked on a villager or creature, check whether it has Writ Exemption.
 
 ## Compatibility and limitations
 

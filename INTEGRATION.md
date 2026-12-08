@@ -14,9 +14,12 @@
 
 ## 更新模块
 
-`modules/` 下是锁定的源码与资源快照。先在对应来源库修改并提交，再用同步脚本更新快照和锁文件。正式入口、宿主接线与跨模块测试在 `integration/src/` 维护。
+`modules/` 下是各子库锁定的源码与资源快照。**模块行为的修改必须在对应来源库完成并提交**，再通过同步脚本更新总库快照与锁文件；正式入口、宿主接线与跨模块测试在 `integration/src/` 维护。
 
-在子库提交并通过独立构建与测试后，把完整提交 ID 和结果交给集成人。集成人确认总库工作区干净，从正式分支 `integration-forge-1.20.1` 建立 `sync/*` 候选分支，再执行同步。以下为 PowerShell 示例，子库位置可用绝对路径。
+### 日常同步流程
+
+1. 子库完成修改、通过独立构建与测试后，由子库提交完整 commit SHA 与验收结果给集成人。
+2. 集成人确认总库工作区干净，且候选分支包含当前本地正式分支 `integration-forge-1.20.1` 的最新提交，从正式分支建立 `sync/*` 候选分支并执行同步（以下为 PowerShell 示例，子库路径可用绝对路径）：
 
 ```powershell
 git status --short
@@ -24,23 +27,35 @@ git switch -c sync/resonance-device-<SHORT_SHA> integration-forge-1.20.1
 python scripts/sync-modules.py --module resonance-device '<DEVICE_REPO>' <FULL_SHA>
 ```
 
-从空快照导入时，为 `writ-core`、`resonance-device` 和 `crystal-tools` 各指定一个 `--module` 参数。更新时只提供待同步的模块。晶石可以用 `python scripts/sync-modules.py --module crystal-tools '<CRYSTAL_REPO>' <FULL_SHA>` 同步已验收的独立提交。脚本读 Git 提交中的文件，校验现有快照、检查冲突并生成一个本地同步提交。重复同步同一提交时不产生额外提交。模块行为的修改回子库处理。
+3. 同步脚本会读取指定 Git 提交中的文件、校验现有快照、检查冲突并生成一条本地同步提交；重复同步同一提交不会产生多余提交。
+   - **首次从空快照导入**：同时为 `writ-core`、`resonance-device` 和 `crystal-tools` 各传一个 `--module` 参数。
+   - **日常增量更新**：只传本次待同步的模块，例如更新晶石工具库时运行 `python scripts/sync-modules.py --module crystal-tools '<CRYSTAL_REPO>' <FULL_SHA>`。
+   - **未分类文件处理**：若遇到未分类的 `src/main/` 文件，同步会列出路径并停止。请先确认文件属于发行资源、独立开发入口还是测试素材，再更新同步规则（法器的独立入口、开发夹具和独立构建元数据均有明确排除规则）。
+4. 已获集成授权时，也可在子库根目录直接触发同步（总库仍需先切好本次的 `sync/*` 分支），例如在核心库根目录执行：
 
-候选分支必须包含当前本地正式分支的最新提交。遇到未分类的 `src/main/` 文件，同步会列出路径并停止。确认文件是发行资源、独立开发入口还是测试素材后，再更新同步规则。法器的独立入口、开发夹具以及独立构建的元数据有明确的排除规则。
+```powershell
+python ../writ-integration/scripts/sync-modules.py --module writ-core . (git rev-parse HEAD)
+```
 
-若快照已安装但 Git 提交失败，用 `git status --short`、`git diff` 和 `git diff --cached` 核对新快照与锁文件。修复 Git 身份或钩子问题后，可对本次涉及的模块和锁文件重新暂存，运行 `git diff --cached --check`，再按同步提交格式完成提交。要重新导入时，先确认候选分支只包含本次失败留下的改动，再按 `HEAD` 恢复本次涉及的模块目录与锁文件，检查工作区干净后重跑同步。
+总库的正式分支合入、远端推送、标签与发行按各自审核流程执行。
 
-已获集成授权时也可以在子库发起同步。例如在核心库根目录执行 `python ../writ-integration/scripts/sync-modules.py --module writ-core . (git rev-parse HEAD)`。总库先建好本次的 `sync/*` 分支。总库的正式分支提交、远端推送、标签和发布都按各自的审核流程执行。
+### 同步提交失败或重导处理
 
-从总库运行 `./scripts/verify-release.ps1` 执行完整发布校验，默认最低要求为 124 项 GameTest。验证两种获取模式时，分别在 `run-gametest/config/writ-common.toml` 设置 `TRADE` 和 `CRAFT_9`。第二次可用 `-SkipBuild` 复用同一份已核实的 JAR。跳过构建或 GameTest 的运行只适用于局部复核，完整校验应从当前源码清理并重新构建。
+- **仅 Git 提交失败（快照已写入）**：用 `git status --short`、`git diff` 和 `git diff --cached` 核对新快照与锁文件。修复 Git 身份或钩子问题后，重新暂存本次涉及的模块目录和 `modules.lock.json`，运行 `git diff --cached --check`，再按同步提交格式完成提交。
+- **需要放弃并重跑同步**：确认候选分支仅包含本次失败留下的改动，将本次涉及的模块目录与 `modules.lock.json` 恢复至 `HEAD`，确认工作区干净后重跑同步。
+
+### 发布校验
+
+在总库根目录运行 `./scripts/verify-release.ps1` 执行完整发布校验，默认要求至少通过 124 项 GameTest。
+
+- 验证两种混沌契约获取模式时，可分别在 `run-gametest/config/writ-common.toml` 设置 `TRADE` 和 `CRAFT_9`；第二次复核同一份已构建产物时可追加 `-SkipBuild`。
+- 跳过构建或 GameTest 的运行仅用于局部复核；正式发布前的完整校验必须从当前源码清理并重新构建。
 
 ## 宿主接线与联调
 
-- 子库负责行为、独立默认值和最小接入接口。总库负责面向玩家的入口。法器由总库读取服务端配置并调用 `ResonanceModule.setDefaultCooldownTicks`，通过 Forge 的 `BuildCreativeModeTabContentsEvent` 把已注册物品加入 `writ:writs`。核心库和法器库都可以单独构建。
-- 总库在同一个 Mod 入口初始化晶石模块，并通过其创造栏接口加入 `writ:writs`。构建合并三语片段和 Forge 全局战利品修改器列表，保留核心已有条目。使用晶石快照里的 Access Transformer 编译并打包，独立外壳及测试素材留在来源库。
-- 雷击工具为自己生成的闪电标记来源。总库在工具交互前检查目标的契约豁免，并在 Forge 逐实体雷击事件中跳过受保护的波及目标。点化晶石和自然闪电沿用原有规则。
-- 新增游戏文本时，在所属模块同步维护 `en_us`、`zh_cn`、`fr_fr` 的键和参数。总库合并这三种语言的片段，并通过发布校验检查覆盖范围。核心的其他现有翻译随 JAR 保留，缺失的键使用英文回退。
-- 总库的数据包资源维护组合后的默认策略。当前总库提供的混沌配置排除共鸣法器，使用整合包数据包覆盖同一路径即可放行。核心独立构建继续使用自己的配置。共鸣法器的配方与配方书进度由总库维护，放在 `integration/src/main/resources/data/writ/`。宿主配方、进度与模块资源发生路径冲突时，构建会失败。
-- 冷却由服务器执行，客户端提示使用 Forge 登录时同步的服务端配置。接入影响玩家提示的设置时，同时检查服务端实际行为和客户端所见。修改配置后重启存档或服务器。使用世界时间记录的交互和冷却状态由法器模块在服务器停止时清理，以免影响同一客户端接着打开的其他存档。
-- 交付新增生产资源时，同时列出快照导入路径与发布 JAR 预期条目。本轮法器纹理同时进入同步白名单与 JAR 校验。更新默认行为时检查总库原有的测试前置条件。本轮冷却测试从实际配置取值，检查到期前拦截和到期时放行。
-- 发布校验脚本可在 Windows PowerShell 5.1 或 PowerShell 7 运行。两个 Gradle 调用都先在 `cmd.exe` 中合并输出，避免 5.1 把 JVM 的启动提示当作终止错误。遇到环境差异时记录外壳版本、复现命令、临时处理和仓库内修复，方便下一位接手人复跑。
+- **模组入口与创造栏**：子库负责行为逻辑、独立默认值和最小接入接口；总库负责统一模组入口与玩家可见接线。总库在同一个 `@Mod` 入口初始化核心、法器与晶石模块，读取服务端配置并调用 `ResonanceModule.setDefaultCooldownTicks`，通过 Forge 的 `BuildCreativeModeTabContentsEvent` 将法器及晶石工具加入 `writ:writs`。各子库仍保留各自的独立构建能力。
+- **晶石、雷击与契约豁免联动**：总库使用晶石快照中的 Access Transformer 编译并打包，独立开发外壳及测试素材留在来源库。雷击工具会为自己生成的闪电标记来源；总库在工具交互前检查目标的契约豁免，并在 Forge 逐实体雷击事件中跳过受保护的波及目标（点化晶石与自然闪电沿用原有规则）。
+- **多语言合并与校验**：新增玩家可见文本时，须在所属模块同步维护 `en_us`、`zh_cn`、`fr_fr` 的键与占位参数。总库构建会合并三语片段，并通过发布校验检查覆盖范围；核心其余语种翻译随 JAR 保留，缺失键回退至英文。
+- **数据包与全局战利品列表**：总库的数据包资源维护集成后的默认策略。当前总库在 `integration/src/main/resources/data/writ/writs/chaos/config.json` 中默认将共鸣法器排除出混沌池（整合包可通过数据包覆盖同一路径放行），核心独立构建仍使用其自身配置。共鸣法器的配方与配方书进度由总库维护于 `integration/src/main/resources/data/writ/`；宿主资源与模块资源发生路径冲突时构建会失败。全局战利品修改器列表在保留核心已有条目的前提下合并各模块条目。
+- **配置与冷却状态**：冷却由服务端执行，客户端提示读取 Forge 登录时同步的服务端配置；调整影响提示的设置后需同时验证服务端实际拦截与客户端显示，并在修改配置后重启存档或服务器。以世界时间记录的交互与冷却状态在服务器停止时由法器模块清理，避免串档影响后续打开的其他存档。
+- **资源清单、测试前置与跨壳兼容性**：新增生产纹理或模型时，需同步纳入模块同步白名单与 `verify-release.ps1` 的 JAR 预期条目；冷却相关 GameTest 应从实际配置读取冷却值，分别覆盖到期前拦截与到期时放行；调整默认行为时同步复核总库既有的测试前置条件。`verify-release.ps1` 支持 Windows PowerShell 5.1 与 PowerShell 7（Gradle 调用先经 `cmd.exe` 合并输出，避免 5.1 将 JVM 启动提示误判为终止错误）；若遇环境差异，记录 Shell 版本、复现命令、临时规避与仓库内修复以便后续复现。

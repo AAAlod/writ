@@ -1,3 +1,5 @@
+[English](gameplay.md#resonance-focus) | [简体中文](gameplay.zh-CN.md#共鸣法器) | Français
+
 # Focaliseur de résonance
 
 Fabriquez un focaliseur sur un établi. Obtenir une émeraude débloque la recette dans les deux modes d’obtention des contrats. Le focaliseur figure également dans l’onglet créatif de Writ.

@@ -188,9 +188,15 @@ File: `data/<namespace>/writs/presets/<path>.json`, with ID `<namespace>:<path>`
 
 ### Dynamic result choices
 
-`dynamic_result.tag` is the required item tag ID, without `#`. The optional `exclude_tag` names an additional item tag to exclude. `writ:contract_exclusions` always applies; an explicitly named tag must exist. A missing source tag invalidates the preset; empty candidates prevent natural selection. Choices are deduplicated and sorted by item ID; the first is the default. They inherit the template result's count and NBT, costs, and uses. Items whose maximum stack size is too small are filtered; authors must ensure inherited NBT makes sense for their items. Enabled explicit `variants` cannot be combined with dynamic choices.
+`dynamic_result.tag` is the required item tag ID (without `#`), and `exclude_tag` is an optional item tag ID to exclude in addition to `#writ:contract_exclusions`. Every explicitly named tag must exist: a missing `tag` or `exclude_tag` invalidates the preset, while an empty candidate list prevents natural and random selection.
 
-In `CRAFT_9`, a preset whose default or any enabled choice yields `writ:chaos_writ` is excluded from natural drops as a whole and logged. It remains loaded for manual or existing writs; signed trades remain unchanged.
+Choices are deduplicated and sorted by item ID, with the first item becoming the default. Each choice inherits the template result's count and NBT, costs and `max_uses`. Items whose maximum stack size is smaller than the template result's `count` are filtered out; authors should ensure any inherited NBT makes sense for all matching items. Dynamic choices cannot be combined with enabled explicit `variants`.
+
+The built-in exclusion tags (`#writ:contract_exclusions`, `#writ:log_contract_exclusions` and `#writ:sapling_contract_exclusions`) are ordinary item tags that are empty by default. Datapacks can merge, nest or `replace` them—for example, to exclude valuable logs from `writ:log_supply` and offer them in a separate preset. If a saved choice on an unsigned writ is later removed or excluded, use the writ in the air to confirm a remaining choice (or restore an eligible item in data if none remain). Existing signed trades on villagers never change.
+
+By contrast, `writ:sapling_for_logs` uses explicit `variants` for sapling-to-log pairs rather than `dynamic_result`; datapacks can override or extend its `variants` directly, and it does not use dynamic exclusion tags.
+
+In `CRAFT_9` mode, any preset whose default trade or any enabled choice yields `writ:chaos_writ` is excluded from natural drops as a whole and logged. It remains loaded for manual or existing writs, and already signed trades remain unchanged.
 
 A complete non-wood example is in [`examples/ingot-writ`](../examples/ingot-writ/). Copy that directory to a world's `datapacks` folder and reload. Its price is illustrative, not balanced. It combines vanilla items with the optional Forge ingots tag; individual mods must register their items in that tag. To add a dedicated exclusion list, create an item tag and set `exclude_tag` to its ID.
 
@@ -258,6 +264,8 @@ A preset that fails these checks is *manual-only*. It still loads, and any trade
 ### Invalid presets
 
 If any field of a preset is invalid, including any field inside one of its variants, the whole preset is discarded and the error is logged. Writs that carry the ID of a discarded preset are refused with "The trade on this writ is misconfigured on this server". Writs for IDs that do not exist at all are refused with "This server doesn't know the trade on this writ".
+
+Unrecognized fields at the preset top level, inside `trade` or inside `dynamic_result` are logged with their location and ignored rather than discarded, preserving compatibility with extension metadata. Check the reload log for typos. Inside `variants` and variant `trade` objects, unrecognized fields are still errors.
 
 ## Variants
 
@@ -447,6 +455,14 @@ Behavior:
 - The writ goes to the player who gets credit for the kill: into their inventory, or dropped at their feet if the inventory is full. No writ is given if the credited killer is not a real online player (for example, a mod's fake player), or if the `doMobLoot` game rule is `false`.
 - Validation matches chest sources. An unregistered entity is disabled, and an entity named by more than one boss file is disabled for all of them.
 
+### General Overworld loot
+
+Set `"general_loot": true` on a preset to opt it into general Overworld container loot (defaults to `false` for compatibility). Any `sources` and structure-specific attempts remain in effect; to make a preset drop *only* from general Overworld loot, set `"sources": ["writ:general"]` (a virtual key for limiting special sources, not a source file).
+
+Each recognized Overworld chest, barrel or chest minecart makes two general attempts at `general_loot_chance` in `config/writ-common.toml` (default `0.25`). Setting it to `0` disables general attempts and removes general-only presets from the random writ candidate pool. General loot rolls only `rarity` pools, using global pool weights and preset weights.
+
+General loot approximates chest, barrel and chest-minecart detection from the dimension and loot context: modded containers may be missed, and non-container loot generated at a container's position can occasionally be matched.
+
 ## Chaos configuration
 
 File: `data/writ/writs/chaos/config.json`
@@ -564,7 +580,7 @@ The crystal and direct staff recipes use this ingredient entry for an enchanted 
 { "type": "writ:channeling_book" }
 ```
 
-The [Gameplay Guide](gameplay.md#lightning-tools) lists the default ingredients. See the [Integration Guide](../INTEGRATION.md#宿主接线与联调) for how the module resources are assembled into the JAR.
+The [Gameplay Guide](gameplay.md#lightning-tools) lists the default ingredients.
 
 ## Server configuration
 
@@ -713,15 +729,3 @@ A writ created this way has no stored preview. Its tooltip says "No preview avai
 | The tooltip shows old values | Tooltips are stored when a writ is generated. The villager still receives the current definition. |
 | Chaos writs are refused | Check `Chaos config diagnostics`. Malformed config or an empty allow list empties the lists. |
 | A change to the obtain mode does nothing | Restart the game or dedicated server process; switching worlds does not reread it. |
-
-## General loot and dynamic results
-
-See the [ingot supply example](../examples/ingot-writ/) for a complete pack that offers several ingots through a single item tag.
-
-Set `"general_loot": true` on a preset to opt it into general Overworld container loot. It defaults to `false` for compatibility. Existing `sources` and their special attempts remain in effect; use `"sources": ["writ:general"]` for a general-only preset. Each recognized container makes two general attempts at `general_loot_chance` in `config/writ-common.toml` (default 0.25). Set it to zero to disable general attempts; general-only presets then also leave the random writ candidate pool. Only `rarity` pools participate, using the existing pool and preset weights.
-
-For a dynamic result, for example use `"dynamic_result": {"tag": "minecraft:logs", "exclude_tag": "writ:log_contract_exclusions"}`. The result choices are the item tag's members, excluding `#writ:contract_exclusions` and the optional designated exclusion tag. The built-in sapling-specific exclusion is `#writ:sapling_contract_exclusions`. These are ordinary item tags: datapacks can merge them, nest tags, or use `replace`. They are empty by default; pack authors can exclude valuable logs here and create a separately priced explicit preset. Empty or invalid choices do not enter natural or random draws. If an unsigned writ's item is removed from the tag or excluded, confirm one of the remaining choices before signing. If no choices remain, restore a valid item in the datapack first. Existing signed trades are not rewritten.
-
-`writ:sapling_for_logs` uses the existing explicit `variants` format for sapling-to-log pairs. Datapacks can override or extend those pairs; they are not inferred from tags and do not automatically use dynamic exclusions.
-
-General loot uses the dimension and loot context to approximate chest, barrel and chest-minecart identification. Mod containers can be missed, and other loot generated at a container's position can be misidentified. Unknown preset, `trade`, and `dynamic_result` fields are logged with their locations and ignored, preserving compatibility with extension metadata; correct any misspellings in the log.
