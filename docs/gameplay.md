@@ -119,7 +119,7 @@ Most trade writs list the professions that can sign them on the tooltip's **For:
 | Chaos writs | 3 |
 | All writs combined | 10 |
 
-A villager at a limit refuses with a message naming that limit. The server can change these numbers (see [Server settings](#server-settings)).
+All three limits apply simultaneously. For example, 8 trade/random writs plus 2 chaos writs or 7 trade/random writs plus 3 chaos writs both reach the default total limit of 10. A villager at an applicable limit refuses with a message naming that limit. The server can change these numbers (see [Server settings](#server-settings)).
 
 ### When a villager refuses
 

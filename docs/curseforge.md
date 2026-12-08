@@ -22,7 +22,7 @@ Instead of breaking and replacing job site blocks until the right book shows up,
 4. Use the writ on an adult villager with the right profession and at least 1 point of trading XP.
 5. The trade is added to the end of the villager's list. A refused writ is never consumed, and the message tells you why.
 
-By default each villager accepts up to 8 trade and random writs, 3 chaos writs and 10 writs in total.
+By default, each villager can accept at most 10 writs in total. Within that total, trade and random writs share a limit of 8, and chaos writs have a limit of 3.
 
 ## Other ways to get writs
 
@@ -81,7 +81,7 @@ Writ is an AI-assisted project. AI coding assistants, including Claude Code, Ope
 4. 找一位职业符合要求、至少有 1 点交易经验的成年村民，对它使用契约。
 5. 新交易加在交易列表最后。被拒绝时契约不会消耗，提示会说明原因。
 
-默认每位村民最多签 8 张交易契约和随机契约、3 张混沌契约，总共 10 张。
+默认每位村民最多签订 10 张契约。在此总上限内，交易契约与随机契约合计不得超过 8 张，混沌契约不得超过 3 张。
 
 ## 其他获取途径
 
