@@ -18,7 +18,7 @@
     "result": {
       "item": "minecraft:shulker_box",
       "count": 1,
-      "nbt": "{BlockEntityTag:{Items:[{Slot:0b,id:\"minecraft:redstone\",Count:64b},{Slot:1b,id:\"minecraft:repeater\",Count:16b},{Slot:2b,id:\"minecraft:comparator\",Count:8b},{Slot:3b,id:\"minecraft:piston\",Count:8b},{Slot:4b,id:\"minecraft:sticky_piston\",Count:8b},{Slot:5b,id:\"minecraft:observer\",Count:8b},{Slot:6b,id:\"minecraft:hopper\",Count:4b},{Slot:7b,id:\"minecraft:redstone_lamp\",Count:16b}]}}"
+      "nbt": "{display:{Name:'{\"translate\":\"writ.preset.engineer_kit\"}'},BlockEntityTag:{Items:[{Slot:0b,id:\"minecraft:redstone\",Count:64b},{Slot:1b,id:\"minecraft:repeater\",Count:16b},{Slot:2b,id:\"minecraft:comparator\",Count:8b},{Slot:3b,id:\"minecraft:piston\",Count:8b},{Slot:4b,id:\"minecraft:sticky_piston\",Count:8b},{Slot:5b,id:\"minecraft:observer\",Count:8b},{Slot:6b,id:\"minecraft:hopper\",Count:4b},{Slot:7b,id:\"minecraft:redstone_lamp\",Count:16b}]}}"
     },
     "max_uses": 1,
     "villager_xp": 5,

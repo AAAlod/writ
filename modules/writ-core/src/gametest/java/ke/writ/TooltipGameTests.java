@@ -62,8 +62,14 @@ public final class TooltipGameTests {
         has(h, shifted, "writ.tooltip.expand_hint", 0); has(h, shifted, "writ.tooltip.details_hint", 0);
         System.out.println("Tooltip lines normal: default=" + base.size() + ", shift=" + shifted.size());
 
+        has(h, base, "writ.tooltip.choice_short", 0);
+        has(h, base, "writ.tooltip.elytra_warning", 0);
+        ItemStack upgrade = Presets.INSTANCE.contractFor(snapshot, "writ:elytra_upgrade_service");
+        for (boolean shift : List.of(false, true)) has(h, tooltip(upgrade, player, shift), "writ.tooltip.elytra_warning", 1);
+
         ItemStack variant = Presets.INSTANCE.contractFor(snapshot, "writ:terracotta");
         base = tooltip(variant, player, false); shifted = tooltip(variant, player, true);
+        has(h, base, "writ.tooltip.choice_short", 1); has(h, shifted, "writ.tooltip.choice_short", 0);
         has(h, base, "writ.tooltip.choice", 1); has(h, base, "writ.tooltip.choice_hint", 0);
         has(h, base, "writ.tooltip.expand_hint", 1); has(h, shifted, "writ.tooltip.choice_hint", 1);
         has(h, shifted, "writ.tooltip.expand_hint", 0);

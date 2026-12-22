@@ -1,4 +1,7 @@
 {
+  "writ.tooltip.elytra_warning": "交易将消耗原有鞘翅，其附魔与自定义属性不会保留。",
+  "writ.tooltip.choice_short": "对空按%1$s选择交易",
+  "writ.kit.glazed": "16色带釉陶瓦建筑套装",
   "writ.effect.contract_exemption.applied": "已施加契约豁免。",
   "writ.effect.contract_exemption.removed": "已解除契约豁免。",
   "writ.effect.contract_exemption.already_protected": "该实体已有契约豁免。",
@@ -49,7 +52,7 @@
   "writ.message.villager.baby": "这位村民年纪太小，还不能签约",
   "writ.message.villager.unemployed": "这位村民还没有职业",
   "writ.message.villager.nitwit": "傻子不做交易",
-  "writ.message.villager.novice": "这位村民连门都没入",
+  "writ.message.villager.novice": "这位村民连门都没入，先让他做笔生意吧",
   "writ.message.busy": "这位村民正在接待其他顾客",
   "writ.message.limit.total": "这位村民无法再签订更多契约",
   "writ.message.limit.trade": "这位村民无法再签订更多交易契约或随机契约",

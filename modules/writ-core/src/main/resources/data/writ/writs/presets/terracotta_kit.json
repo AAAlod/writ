@@ -108,7 +108,7 @@
           ]
         },
         "display": {
-          "Name": "{\"text\":\"16 色陶瓦建筑套装\"}"
+          "Name": "{\"translate\":\"writ.preset.terracotta_kit\"}"
         }
       }
     },
@@ -133,7 +133,7 @@
         "result": {
           "item": "minecraft:shulker_box",
           "count": 1,
-          "nbt": "{BlockEntityTag:{Items:[{Slot:0b,id:\"minecraft:white_glazed_terracotta\",Count:32b},{Slot:1b,id:\"minecraft:orange_glazed_terracotta\",Count:32b},{Slot:2b,id:\"minecraft:magenta_glazed_terracotta\",Count:32b},{Slot:3b,id:\"minecraft:light_blue_glazed_terracotta\",Count:32b},{Slot:4b,id:\"minecraft:yellow_glazed_terracotta\",Count:32b},{Slot:5b,id:\"minecraft:lime_glazed_terracotta\",Count:32b},{Slot:6b,id:\"minecraft:pink_glazed_terracotta\",Count:32b},{Slot:7b,id:\"minecraft:gray_glazed_terracotta\",Count:32b},{Slot:8b,id:\"minecraft:light_gray_glazed_terracotta\",Count:32b},{Slot:9b,id:\"minecraft:cyan_glazed_terracotta\",Count:32b},{Slot:10b,id:\"minecraft:purple_glazed_terracotta\",Count:32b},{Slot:11b,id:\"minecraft:blue_glazed_terracotta\",Count:32b},{Slot:12b,id:\"minecraft:brown_glazed_terracotta\",Count:32b},{Slot:13b,id:\"minecraft:green_glazed_terracotta\",Count:32b},{Slot:14b,id:\"minecraft:red_glazed_terracotta\",Count:32b},{Slot:15b,id:\"minecraft:black_glazed_terracotta\",Count:32b}]}}"
+          "nbt": "{display:{Name:'{\"translate\":\"writ.kit.glazed\"}'},BlockEntityTag:{Items:[{Slot:0b,id:\"minecraft:white_glazed_terracotta\",Count:32b},{Slot:1b,id:\"minecraft:orange_glazed_terracotta\",Count:32b},{Slot:2b,id:\"minecraft:magenta_glazed_terracotta\",Count:32b},{Slot:3b,id:\"minecraft:light_blue_glazed_terracotta\",Count:32b},{Slot:4b,id:\"minecraft:yellow_glazed_terracotta\",Count:32b},{Slot:5b,id:\"minecraft:lime_glazed_terracotta\",Count:32b},{Slot:6b,id:\"minecraft:pink_glazed_terracotta\",Count:32b},{Slot:7b,id:\"minecraft:gray_glazed_terracotta\",Count:32b},{Slot:8b,id:\"minecraft:light_gray_glazed_terracotta\",Count:32b},{Slot:9b,id:\"minecraft:cyan_glazed_terracotta\",Count:32b},{Slot:10b,id:\"minecraft:purple_glazed_terracotta\",Count:32b},{Slot:11b,id:\"minecraft:blue_glazed_terracotta\",Count:32b},{Slot:12b,id:\"minecraft:brown_glazed_terracotta\",Count:32b},{Slot:13b,id:\"minecraft:green_glazed_terracotta\",Count:32b},{Slot:14b,id:\"minecraft:red_glazed_terracotta\",Count:32b},{Slot:15b,id:\"minecraft:black_glazed_terracotta\",Count:32b}]}}"
         }
       }
     }

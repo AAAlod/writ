@@ -21,6 +21,14 @@ class SourceMigrationPreservationTest {
             "processing_sea_pickle_lime_dye", new String[]{"dye_smelting", "sea_pickle"}, "processing_sand_glass", new String[]{"glass", "smelt_sand"}, "processing_wet_sponge_dry", new String[]{"sponge_supply", "dry_wet"});
     /** Presets whose price was deliberately changed by the trade-system rebalance (see docs/content-catalog.md). */
     static final Set<String> REPRICED = Set.of("golden_apple_supply", "heart_of_the_sea_supply", "potion_turtle_master", "glass");
+    private static void expectKitName(JsonObject preset, String key) {
+        var result = preset.getAsJsonObject("trade").getAsJsonObject("result");
+        var nbt = result.get("nbt");
+        String name = "{\"translate\":\"" + key + "\"}";
+        if (nbt.isJsonObject()) nbt.getAsJsonObject().getAsJsonObject("display").addProperty("Name", name);
+        else result.addProperty("nbt", "{display:{Name:'" + name + "'}," + nbt.getAsString().substring(1));
+    }
+
     @Test void tradeSystemRedesignKeepsEveryPreviousTrade() throws Exception {
         try (var stream=getClass().getResourceAsStream("/migration/trade-system-before.json")) {
             assertNotNull(stream);
@@ -36,6 +44,12 @@ class SourceMigrationPreservationTest {
                 }
                 assertTrue(Files.exists(PRESETS.resolve(id+".json")),"preset silently removed "+id);
                 var now=readPreset(id);
+                if (id.endsWith("_kit")) {
+                    expectKitName(old, id.equals("expedition_kit") ? "writ.variant.expedition_kit.overworld" : "writ.preset." + id);
+                    if (old.has("variants")) for (var raw : old.getAsJsonArray("variants")) {
+                        if (raw.getAsJsonObject().has("trade")) expectKitName(raw.getAsJsonObject(), id.equals("expedition_kit") ? "writ.variant.expedition_kit.end" : "writ.kit.glazed");
+                    }
+                }
                 if (id.equals("a_unlock")) {
                     var expectedTrade = old.getAsJsonObject("trade").deepCopy();
                     assertEquals(8, expectedTrade.getAsJsonObject("cost_a").get("count").getAsInt(), "a_unlock original price changed");

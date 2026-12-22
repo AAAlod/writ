@@ -1,4 +1,7 @@
 {
+  "writ.tooltip.elytra_warning": "This trade consumes your elytra. Its enchantments and custom attributes will be lost.",
+  "writ.tooltip.choice_short": "Aim at the air and press %1$s to choose a trade",
+  "writ.kit.glazed": "16-Color Glazed Terracotta Building Set",
   "writ.effect.contract_exemption.applied": "Writ exemption applied.",
   "writ.effect.contract_exemption.removed": "Writ exemption removed.",
   "writ.effect.contract_exemption.already_protected": "This entity is already exempt from writs.",
@@ -49,7 +52,7 @@
   "writ.message.villager.baby": "This villager is too young to sign a writ",
   "writ.message.villager.unemployed": "This villager needs a profession first",
   "writ.message.villager.nitwit": "Nitwits don't trade",
-  "writ.message.villager.novice": "This villager hasn't learned the ropes yet",
+  "writ.message.villager.novice": "This villager is still learning the ropes. Trade with them first.",
   "writ.message.busy": "This villager is busy with another customer",
   "writ.message.limit.total": "This villager can't take on any more writs",
   "writ.message.limit.trade": "This villager can't take on any more trade or random writs",

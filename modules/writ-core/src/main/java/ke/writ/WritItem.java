@@ -60,6 +60,10 @@ final class WritItem extends Item {
         if (previewable(view)) hasDetails = preview(view, lines, shift);
         else if (view.kind() == SnapshotView.Kind.LEGACY) for (String value : view.legacy()) lines.add(Component.literal(value).withStyle(ChatFormatting.GRAY));
         else lines.add(Component.translatable(view.kind() == SnapshotView.Kind.UNSUPPORTED ? "writ.tooltip.unsupported" : "writ.tooltip.no_preview").withStyle(ChatFormatting.GRAY));
+        if ("writ:elytra_upgrade_service".equals(presetId(root)) && previewable(view)
+                && view.costB() != null && "minecraft:elytra".equals(view.costB().id()) && "minecraft:elytra".equals(view.result().id())) {
+            lines.add(Component.translatable("writ.tooltip.elytra_warning").withStyle(ChatFormatting.GOLD));
+        }
         if (shift) {
             lines.add(Component.translatable("writ.tooltip.use").withStyle(ChatFormatting.DARK_GRAY));
             lines.add(Component.translatable("writ.tooltip.notice").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
@@ -84,7 +88,7 @@ final class WritItem extends Item {
                     : !view.variantLabel().isEmpty() ? Component.literal(view.variantLabel())
                     : name(view.result());
             lines.add(Component.translatable("writ.tooltip.choice", choice.copy().withStyle(ChatFormatting.WHITE), view.variantIndex(), view.variantTotal()).withStyle(ChatFormatting.GRAY));
-            if (shift) lines.add(Component.translatable("writ.tooltip.choice_hint", Component.keybind("key.use")).withStyle(ChatFormatting.DARK_GRAY));
+            lines.add(Component.translatable(shift ? "writ.tooltip.choice_hint" : "writ.tooltip.choice_short", Component.keybind("key.use")).withStyle(ChatFormatting.DARK_GRAY));
         }
         return hasDetails;
     }

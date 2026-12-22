@@ -14,11 +14,21 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class PaymentProbabilityGameTests {
     private static Presets.Preset preset(String name) { return Presets.INSTANCE.currentSnapshot().presets().get(new ResourceLocation("writ",name)); }
+    private static void checkKitName(GameTestHelper h, ItemStack box) {
+        h.assertTrue(box.getHoverName().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents name
+                && net.minecraft.locale.Language.getInstance().has(name.getKey()), "missing translated kit name: " + box.getTag());
+    }
+
     private static void checkBox(GameTestHelper h, ItemStack cost) { h.assertTrue(cost.is(Items.SHULKER_BOX) && cost.getCount()==1 && !cost.hasTag(),"kit cost must be one untagged shulker box"); }
     @GameTest(template="empty")
     public static void kitPaymentsAndVanillaMatching(GameTestHelper h) throws Exception {
         for(String name:List.of("concrete_palette_kit","engineer_kit","expedition_kit","potion_kit","special_materials_kit","terracotta_kit")) checkBox(h,preset(name).costB());
         for(String name:List.of("concrete_palette_kit","engineer_kit","expedition_kit","potion_kit","special_materials_kit","terracotta_kit")) h.assertTrue(preset(name).result().is(Items.SHULKER_BOX),"kit result must be plain shulker box: "+name);
+        for (String name : List.of("concrete_palette_kit", "engineer_kit", "expedition_kit", "potion_kit", "special_materials_kit", "terracotta_kit")) {
+            var kit = preset(name);
+            checkKitName(h, kit.result());
+            for (var variant : kit.variants()) checkKitName(h, variant.result());
+        }
         var expedition=preset("expedition_kit"); var end=expedition.variants().stream().filter(v->v.id().equals("end")).findFirst().orElseThrow(); checkBox(h,end.costB()); h.assertTrue(end.result().is(Items.SHULKER_BOX),"end kit result must be plain shulker box");
         checkBox(h,preset("terracotta_kit").variants().stream().filter(v->v.id().equals("glazed")).findFirst().orElseThrow().costB());
         h.assertTrue(preset("terracotta_kit").variants().stream().filter(v->v.id().equals("glazed")).findFirst().orElseThrow().result().is(Items.SHULKER_BOX),"glazed kit result must be plain shulker box");

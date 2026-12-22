@@ -1,4 +1,7 @@
 {
+  "writ.tooltip.elytra_warning": "Cet échange consomme vos élytres. Leurs enchantements et attributs personnalisés seront perdus.",
+  "writ.tooltip.choice_short": "Visez dans le vide et appuyez sur %1$s pour choisir un échange",
+  "writ.kit.glazed": "Lot de construction en terre cuite émaillée, 16 couleurs",
   "writ.effect.contract_exemption.applied": "Exemption de contrat appliquée.",
   "writ.effect.contract_exemption.removed": "Exemption de contrat retirée.",
   "writ.effect.contract_exemption.already_protected": "Cette entité bénéficie déjà d’une exemption.",
@@ -49,7 +52,7 @@
   "writ.message.villager.baby": "Ce villageois est trop jeune pour signer un contrat",
   "writ.message.villager.unemployed": "Ce villageois doit d'abord avoir un métier",
   "writ.message.villager.nitwit": "Les idiots ne font pas de commerce",
-  "writ.message.villager.novice": "Ce villageois ne connaît même pas les bases",
+  "writ.message.villager.novice": "Ce villageois débute encore. Faites d’abord un échange avec lui.",
   "writ.message.busy": "Ce villageois est occupé avec un autre client",
   "writ.message.limit.total": "Ce villageois ne peut plus accepter de contrat",
   "writ.message.limit.trade": "Ce villageois ne peut plus accepter de contrats d'échange ou aléatoires",
