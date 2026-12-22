@@ -144,6 +144,19 @@
           "count": 32
         }
       }
+    },
+    {
+      "id": "bamboo",
+      "trade": {
+        "cost_b": {
+          "item": "minecraft:bamboo_block",
+          "count": 32
+        },
+        "result": {
+          "item": "minecraft:stripped_bamboo_block",
+          "count": 32
+        }
+      }
     }
   ]
 }

@@ -37,7 +37,7 @@
       "trade": {
         "cost_b": {
           "item": "minecraft:rabbit_hide",
-          "count": 32
+          "count": 16
         },
         "result": {
           "item": "minecraft:leather",

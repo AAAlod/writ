@@ -50,6 +50,11 @@ class SourceMigrationPreservationTest {
                         if (raw.getAsJsonObject().has("trade")) expectKitName(raw.getAsJsonObject(), id.equals("expedition_kit") ? "writ.variant.expedition_kit.end" : "writ.kit.glazed");
                     }
                 }
+                if (id.equals("special_materials_kit")) old.getAsJsonObject("trade").getAsJsonObject("cost_a").addProperty("count", 64);
+                if (id.equals("explosive_supply")) for (var raw : old.getAsJsonArray("variants")) {
+                    if (raw.getAsJsonObject().get("id").getAsString().equals("bulk"))
+                        raw.getAsJsonObject().getAsJsonObject("trade").getAsJsonObject("cost_a").addProperty("count", 8);
+                }
                 if (id.equals("a_unlock")) {
                     var expectedTrade = old.getAsJsonObject("trade").deepCopy();
                     assertEquals(8, expectedTrade.getAsJsonObject("cost_a").get("count").getAsInt(), "a_unlock original price changed");

@@ -71,8 +71,8 @@
       "translation_key": "writ.variant.axolotl_supply.blue",
       "trade": {
         "cost_a": {
-          "item": "minecraft:emerald",
-          "count": 24
+          "item": "minecraft:diamond",
+          "count": 8
         },
         "result": {
           "item": "minecraft:axolotl_bucket",

@@ -12,7 +12,7 @@
   "trade": {
     "cost_a": {
       "item": "minecraft:emerald",
-      "count": 48
+      "count": 64
     },
     "result": {
       "item": "minecraft:shulker_box",

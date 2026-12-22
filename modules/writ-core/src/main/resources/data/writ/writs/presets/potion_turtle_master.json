@@ -13,7 +13,7 @@
   "trade": {
     "cost_a": {
       "item": "minecraft:emerald",
-      "count": 16
+      "count": 8
     },
     "result": {
       "item": "minecraft:potion",

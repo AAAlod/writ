@@ -16,6 +16,28 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 public final class ContentBatch3GameTests {
     private static Presets.Preset preset(String id) { return Presets.INSTANCE.currentSnapshot().presets().get(new ResourceLocation("writ",id)); }
     private static net.minecraft.nbt.ListTag items(net.minecraft.world.item.ItemStack stack) { return stack.getTag().getCompound("BlockEntityTag").getList("Items",10); }
+    @GameTest(template = "empty")
+    public static void revisedOffers(GameTestHelper h) {
+        var bulk = preset("explosive_supply").variants().get(0);
+        h.assertTrue(bulk.id().equals("bulk") && bulk.costA().getCount() == 8 && bulk.costB().getCount() == 64
+                && bulk.result().is(Items.TNT) && bulk.result().getCount() == 32 && bulk.maxUses() == 1, "bulk TNT");
+        var hide = preset("exchange_rotten_flesh_leather").variants().get(0);
+        h.assertTrue(hide.costA().getCount() == 1 && hide.costB().is(Items.RABBIT_HIDE) && hide.costB().getCount() == 16
+                && hide.result().getCount() == 8, "rabbit hides");
+        var bamboo = preset("log_stripping").variants().stream().filter(v -> v.id().equals("bamboo")).findFirst().orElseThrow();
+        h.assertTrue(bamboo.costA().getCount() == 1 && bamboo.costB().is(Items.BAMBOO_BLOCK) && bamboo.costB().getCount() == 32
+                && bamboo.result().is(Items.STRIPPED_BAMBOO_BLOCK) && bamboo.result().getCount() == 32, "bamboo");
+        for (var v : preset("axolotl_supply").variants()) {
+            boolean blue = v.id().equals("blue");
+            h.assertTrue(v.costA().is(blue ? Items.DIAMOND : Items.EMERALD) && v.costA().getCount() == (blue ? 8 : 6)
+                    && v.costB().is(Items.WATER_BUCKET), "axolotl " + v.id());
+        }
+        var potion = preset("potion_turtle_master");
+        h.assertTrue(potion.costA().getCount() == 8 && potion.maxUses() == 2, "turtle master");
+        h.assertTrue(preset("special_materials_kit").costA().getCount() == 64, "special materials");
+        h.succeed();
+    }
+
     @GameTest(template="empty")
     public static void fireworksAndVariants(GameTestHelper h) {
         var p=preset("flight_fireworks_supply"); h.assertTrue(p!=null && p.maxUses()==8 && p.result().getTag().getCompound("Fireworks").getByte("Flight")==1 && p.variants().size()==2,"fireworks default invalid");

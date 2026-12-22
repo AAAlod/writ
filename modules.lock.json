@@ -76,7 +76,7 @@
       "tree": "33689663d91f07a9405240b8ca1cb4bf58c3f4a3"
     },
     "writ-core": {
-      "commit": "7fe9e9d9f385316f0e9df68a03074c2b08dff8d4",
+      "commit": "d591bd54d2972ef3ec31666010be15cca99ad83c",
       "files": {
         "src/gametest/datapack/data/probe/loot_tables/chests/isolated.json": "fab62d482f0f009c21599a01f03ed2fe600495a112759cbbba4783b8f75a0218",
         "src/gametest/datapack/data/probe/tags/items/chaos_items.json": "227c128f55bac2c3c2fb8ce420fee3805ea2ba5a1f1953f5568394515efdc927",
@@ -108,7 +108,7 @@
         "src/gametest/java/ke/writ/BossGameTests.java": "f30f8d971f5c4b050918003d918d70912aa735e554f7f4eda98ec01d79d6e6f1",
         "src/gametest/java/ke/writ/ContentBatch1GameTests.java": "1903afeb336bfdd5113dd442b99ee0386d6531dae30eeda5a3430063ec8707bb",
         "src/gametest/java/ke/writ/ContentBatch2GameTests.java": "899e9e4904128933dd87d6b92bac2939e77e4f4b0d38037e8ae7e5f420132ad7",
-        "src/gametest/java/ke/writ/ContentBatch3GameTests.java": "8e0211984b1288b525f3c907aa857ba998f5b78681637ec4b423295e7e4639d4",
+        "src/gametest/java/ke/writ/ContentBatch3GameTests.java": "96e0fa64e79b863b8d084ba0531c658b51c1a7afc605d07d3120ec199d3064cd",
         "src/gametest/java/ke/writ/ContentBatch4GameTests.java": "6af2471ea42d687eb264a9538ec4be47a0e4b419583d06abb525e846f1a66479",
         "src/gametest/java/ke/writ/ContractExemptionGameTests.java": "f44f47a1f861c2c5b39d731b9aecbcf159a17e6c128bf879041f35407f9061a4",
         "src/gametest/java/ke/writ/DatapackCapabilityGameTests.java": "49ac0d61b5ca13933d6d9e0fd063ac13daa60a7ebdef99b9bf115be7ef36d6c8",
@@ -354,7 +354,7 @@
         "src/main/resources/data/writ/writs/presets/a_unlock.json": "9430c53d47e80189243aeea00a524ba92556b8b13a465af26b5b6ce1e3530b72",
         "src/main/resources/data/writ/writs/presets/ancient_seeds.json": "cc113cf223ec79cc43338d85f2800635a9e1770035d1baaf92295d65f139b06c",
         "src/main/resources/data/writ/writs/presets/anvil_supply.json": "3e8253362b6e98fc00570adafc6a411634ab6eed279a4644c188df546178763f",
-        "src/main/resources/data/writ/writs/presets/axolotl_supply.json": "4e4c5b72820e32ecee30e556eb039c377b5926250e23751ffee58b9d191ed86d",
+        "src/main/resources/data/writ/writs/presets/axolotl_supply.json": "306fb1de3e3fbbcaa247429794e7b6fc1e0970e588b9e9e8ff57c5d49cd356c4",
         "src/main/resources/data/writ/writs/presets/banner_patterns.json": "296f1d60b6bfb2c34cdaecfe94ca770994c5d80b7fc97b0e2730b9994933eab5",
         "src/main/resources/data/writ/writs/presets/bed_supply.json": "0d741f8576260855beaa39b25218be69ef87c6babb86933db93a81fd0b54e69d",
         "src/main/resources/data/writ/writs/presets/bee_products.json": "fb34a11781d7850ec352442d40e5cc424134d6effcaa12ca3bd14ee3c027c174",
@@ -384,14 +384,14 @@
         "src/main/resources/data/writ/writs/presets/engineer_kit.json": "c517e3345e50120f530d2aba7f3e0f2c7cb7c9b4138fe570a0959ac0ec63c573",
         "src/main/resources/data/writ/writs/presets/exchange_blaze_rod_magma_cream.json": "8adba71178132955f6beb08a74feb8ea4e55182a989b0964625d647b025b8724",
         "src/main/resources/data/writ/writs/presets/exchange_ink_sac_glow_ink_sac.json": "1808b64015093d4fff0581a81450865f46251b631aa01fa6d785ae90150ee8f6",
-        "src/main/resources/data/writ/writs/presets/exchange_rotten_flesh_leather.json": "97f2f1c5e6979a801cc06c6bb049569bea1886361e327440430e41c7e451e152",
+        "src/main/resources/data/writ/writs/presets/exchange_rotten_flesh_leather.json": "635a24efe41116b308ca309c0f276a03787820f78d8ad4f5b09013d15dbfbc46",
         "src/main/resources/data/writ/writs/presets/exchange_spider_eye_emerald.json": "59387b684be38309f363065f9d45569f4124f92875768254d43ba274832f3689",
         "src/main/resources/data/writ/writs/presets/exchange_string_name_tag.json": "88d2f41d083aa877d0de128c7ba4d6afa0f454f10d188d82ac6c2c4ca3004216",
         "src/main/resources/data/writ/writs/presets/exchange_string_phantom_membrane.json": "fb222a95801c00fe01377790e9595f728fb37609d3bcc4bd1eb100c518c7874b",
         "src/main/resources/data/writ/writs/presets/expedition_kit.json": "e0a347f375a18b4220c444907109437737f027b5cc3d7a792196fc67fee78355",
         "src/main/resources/data/writ/writs/presets/experience_bottle_supply.json": "05dc70c07295fc8f9dd86b09b4ed4fcebe58e09b8ccd77c4583c14052ce20a06",
         "src/main/resources/data/writ/writs/presets/exploration_tools.json": "8006cf4dbdcda466fd5ad04df748d0750b681b0d6c960dfc2c8a4b3a7d5704b9",
-        "src/main/resources/data/writ/writs/presets/explosive_supply.json": "95d7134cfdb1e8ee62482edfb1857c7baac01687ab6265dd0d8911cf7ee12197",
+        "src/main/resources/data/writ/writs/presets/explosive_supply.json": "e0d00e88c2da9cfdc3bd326e0c5698dc8ba4ee3eaec7c15386a733e22cf49748",
         "src/main/resources/data/writ/writs/presets/eye_of_ender_supply.json": "98225b5b79432e49268befbf48c8add433f8f8484da41602428378e83db9e9ff",
         "src/main/resources/data/writ/writs/presets/feather_supply.json": "74277fbfb21509663bf85e52a4e0ac160e4bbed1399825f5a51c155468b0878f",
         "src/main/resources/data/writ/writs/presets/fire_charge_supply.json": "127441befe73f3a196e8e971c341456768e09c195c0ca2bd1d93befa3a8da561",
@@ -425,7 +425,7 @@
         "src/main/resources/data/writ/writs/presets/lapis_supply.json": "bbc1166fd4620514299033f7ed9adb7e6fbd1eefbf330b68a129516f2e876d7a",
         "src/main/resources/data/writ/writs/presets/lead_supply.json": "1b80fac14b24a24cab1c80e129a64d9a49c8e311e7d3f065e8b01df8f7ad6944",
         "src/main/resources/data/writ/writs/presets/lodestone_supply.json": "6f31cdddb61d63c2bb9a0286d04f4821f45c8ab5dde3b3ed33e19246c4dcfd2d",
-        "src/main/resources/data/writ/writs/presets/log_stripping.json": "fc84acd7ea2c9e19f24466d994640d92d4f45be051190bbfdd1c7a305e8b0711",
+        "src/main/resources/data/writ/writs/presets/log_stripping.json": "41287bb75152a3cc8488fbe94d6c1e14debdf82c23d13e9d0e098ec494d32c9d",
         "src/main/resources/data/writ/writs/presets/log_supply.json": "f869927346fe288b4dadeaf084b8c74de40c00743b221f08bf7b00f86b60b3da",
         "src/main/resources/data/writ/writs/presets/masonry_blocks.json": "7a9409f9f047b27fe74b8706b86106db5b8c0e8f07fca19b643617ca24eb8018",
         "src/main/resources/data/writ/writs/presets/meat_smoking.json": "15088a334087f5cb676083aa6f6b3176e9ecdf48cac9ab1c1745c89901d8af54",
@@ -445,7 +445,7 @@
         "src/main/resources/data/writ/writs/presets/potion_kit.json": "05d38f36833f021807a43d76d4e78b91f7e218eade74a47f49f57ca6446ad7d4",
         "src/main/resources/data/writ/writs/presets/potion_regeneration_long.json": "49191f60ff15104fbe1a60fe0ef515e880cc18c723bf3d013fa8e12ac6e66a77",
         "src/main/resources/data/writ/writs/presets/potion_slow_falling.json": "7deed2c7ae56ec92b6caed38c8007a08bd1fd2fc8f395b9c384698e775166c6a",
-        "src/main/resources/data/writ/writs/presets/potion_turtle_master.json": "875afaa16c8b644d72c5ffea353945faa77432f10e4c733439d449c237e9cb9e",
+        "src/main/resources/data/writ/writs/presets/potion_turtle_master.json": "8659448967feb5c7de30fec6ea6dbc91464eef1a414b4ec3819d4f59569a3920",
         "src/main/resources/data/writ/writs/presets/processing_chorus_fruit_popped.json": "32875d07dc10027f09a4356f3cec8772e8b38fe8c14dda8fde6f5a7428578cd3",
         "src/main/resources/data/writ/writs/presets/processing_copper_oxidized.json": "384b7f843e0bcc87dedc379454660bab8c54c2130b00f8f896947bde35f2414b",
         "src/main/resources/data/writ/writs/presets/processing_quartz_smooth_quartz.json": "d9cc290f6a316cf255decea8ea4f8dae481e31819969aa3f10426527288f6d66",
@@ -461,7 +461,7 @@
         "src/main/resources/data/writ/writs/presets/shulker_shell_supply.json": "48f29048c407a59e82c050ba1e85bb64df72ef98af9906ec792173e4954518f3",
         "src/main/resources/data/writ/writs/presets/slime_ball_supply.json": "fc42f1094cc4a4d7e8ed52c2194b21a966fae14f40704351c62587530804421e",
         "src/main/resources/data/writ/writs/presets/sniffer_egg_supply.json": "1090735c899afa3dcf49b42a2c3c68260ed5d290a0c2637fce13fe954f97f841",
-        "src/main/resources/data/writ/writs/presets/special_materials_kit.json": "49618efb3c3cad38c9cf34f1f9db047eb097f991bb6ac66a5d4b276e898fac2d",
+        "src/main/resources/data/writ/writs/presets/special_materials_kit.json": "b6eca30b19572c106dd6970e6bd7efd5c5ae6ed62ca17074acfd4ce956573d6b",
         "src/main/resources/data/writ/writs/presets/special_soils.json": "61dec193f48b20cff3f15c2ae3c8f69dde3e0c6b2c263db61318cd18df45c85b",
         "src/main/resources/data/writ/writs/presets/spectral_arrow_supply.json": "2eaf7ab6198c338b0c9ca8c4a2b0cbb96cdc46fc72430366242fdc751c2f9853",
         "src/main/resources/data/writ/writs/presets/sponge_supply.json": "24bcf4f2cc0f7cea8b5e7c24dedf7ceb2ffe4d017cc8f1948d61375f3b93efa6",
@@ -493,7 +493,7 @@
         "src/test/java/ke/writ/ReloadStatsTest.java": "12f7ee54de974308df1178dd01bf71dcc09fbd3f4b65f0f48174419b2277416a",
         "src/test/java/ke/writ/SnapshotViewTest.java": "4a3acee1e6dcda80127c023c161306524411de7a30a321e9f53f377c304c4f5a",
         "src/test/java/ke/writ/SourceDataTest.java": "1560e46140886920a0d79c7f92cadf045912b8bb7dd66603c7dfcb9193fc598d",
-        "src/test/java/ke/writ/SourceMigrationPreservationTest.java": "01c53201446cac4c9433d52d093552ba7fc1c1c29ac447cd0b8be68a7a92ae37",
+        "src/test/java/ke/writ/SourceMigrationPreservationTest.java": "8bac54143d35ade6880c482082b5d82f0a2c2133a8b45f7b658d3b7520693afe",
         "src/test/java/ke/writ/StitchedDollLootTest.java": "fee79d4121aad602ed88e26ee6bb6a1d57de2047f59dcbbe3c4c7ad13c662a4d",
         "src/test/java/ke/writ/TestSourcePaths.java": "88ef16b1c55cbed2912054debad462c84205646adda1fa82c37fd9e2199b03fb",
         "src/test/java/ke/writ/TradeSystemContentTest.java": "851565e52d2606b210c7e2d7fa3e46fdce3ff6a576936fcede9c0b69be2a3c0e",
@@ -501,7 +501,7 @@
         "src/test/resources/migration/mason-premerge.json": "0ebe61c223fe41f70d96a702f7013332b9c8e47a6f06b7ab8212f4e12f4045f4",
         "src/test/resources/migration/trade-system-before.json": "05511aa397798891c71e8d78b9051fffa1247a502913490740bfcc0cd9894690"
       },
-      "tree": "1db464e9fccbc104783bd17219c69f3b1b8609a3"
+      "tree": "a90abd75cd1b1e6069ffa4cff336dfcbdfd6df72"
     }
   },
   "schema": 1

@@ -31,7 +31,7 @@
       "trade": {
         "cost_a": {
           "item": "minecraft:emerald",
-          "count": 24
+          "count": 8
         },
         "cost_b": {
           "item": "minecraft:gunpowder",
