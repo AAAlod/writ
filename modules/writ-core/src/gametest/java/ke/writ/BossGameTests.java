@@ -116,6 +116,12 @@ public final class BossGameTests {
             hurtFavorable(boss, () -> boss.hurt(h.getLevel().damageSources().playerAttack(p), 100));
             var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(3)).stream().filter(e -> !existing.contains(e.getUUID()) && e.getItem().is(Writ.NORMAL.get())).toList();
             h.assertTrue(contracts(p) == 0 && drops.size() == 1 && drops.get(0).getItem().getCount() == 1, "full inventory must drop exactly one contract");
+            var reward = drops.get(0);
+            long now = h.getLevel().getGameTime();
+            BossDrops.expireGlow(reward, now + 199);
+            h.assertTrue(reward.hasGlowingTag(), "reward stopped glowing before 10 seconds");
+            BossDrops.expireGlow(reward, now + 200);
+            h.assertFalse(reward.hasGlowingTag(), "reward glow outlasted 10 seconds");
             h.assertTrue(Math.abs(drops.get(0).getX() - p.getX()) < 0.01 && Math.abs(drops.get(0).getZ() - p.getZ()) < 0.01, "contract must drop at player, not boss");
         } finally { online.remove(p.getUUID()); }
         h.succeed();

@@ -1,4 +1,6 @@
 {
+  "writ.message.boss_dropped": "Inventory full. %s dropped at your feet.",
+  "writ.message.boss_reward": "Boss reward: %s",
   "writ.message.doll_bound": "Doll bound to %1$s",
   "writ.tooltip.doll_legacy": "Older binding · Range set by the server",
   "writ.tooltip.doll_range": "Range at binding: %s blocks",

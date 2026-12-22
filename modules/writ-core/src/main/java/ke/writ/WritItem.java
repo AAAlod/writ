@@ -113,6 +113,11 @@ final class WritItem extends Item {
         return false;
     }
 
+    @Override public boolean onEntityItemUpdate(ItemStack stack, net.minecraft.world.entity.item.ItemEntity entity) {
+        if (!entity.level().isClientSide) BossDrops.expireGlow(entity, entity.level().getGameTime());
+        return false;
+    }
+
     @Override public net.minecraft.world.InteractionResultHolder<ItemStack> use(Level level, net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (level.isClientSide && !player.isSpectator()

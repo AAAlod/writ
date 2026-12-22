@@ -1,4 +1,6 @@
 {
+  "writ.message.boss_dropped": "背包已满，%s已掉在脚下",
+  "writ.message.boss_reward": "获得首领奖励：%s",
   "writ.message.doll_bound": "布偶已绑定至%1$s",
   "writ.tooltip.doll_legacy": "旧绑定 · 牵引距离由服务器设置",
   "writ.tooltip.doll_range": "绑定时牵引距离上限：%s 格",

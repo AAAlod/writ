@@ -76,7 +76,7 @@
       "tree": "33689663d91f07a9405240b8ca1cb4bf58c3f4a3"
     },
     "writ-core": {
-      "commit": "d52edc73acc83ec1e0134d4feeccb0a625d33a66",
+      "commit": "c36dc3b82d25c90b3f63b1887864b4bc545f9208",
       "files": {
         "src/gametest/datapack/data/probe/loot_tables/chests/isolated.json": "fab62d482f0f009c21599a01f03ed2fe600495a112759cbbba4783b8f75a0218",
         "src/gametest/datapack/data/probe/tags/items/chaos_items.json": "227c128f55bac2c3c2fb8ce420fee3805ea2ba5a1f1953f5568394515efdc927",
@@ -105,7 +105,7 @@
         "src/gametest/datapack/data/writ/writs/presets/test_single_mode.json": "48acf5436587c1dd0647d19217334bf9590c671b473514eefeeb8593bc7757e6",
         "src/gametest/datapack/data/writ/writs/presets/test_unknown_rarity.json": "728437b65a8c4a080479b10e0f171a413c992ae40fda876d633c15fe49102ae7",
         "src/gametest/datapack/pack.mcmeta": "34984d8cc1bb115cf40d74f9b17c6d4f6bb67fa1252ec96832080f52d3886f7e",
-        "src/gametest/java/ke/writ/BossGameTests.java": "f30f8d971f5c4b050918003d918d70912aa735e554f7f4eda98ec01d79d6e6f1",
+        "src/gametest/java/ke/writ/BossGameTests.java": "07b47c07690f9143de88f6cc3b7bc1df799c2064517c2ca73377bf4b00f2380e",
         "src/gametest/java/ke/writ/ContentBatch1GameTests.java": "1903afeb336bfdd5113dd442b99ee0386d6531dae30eeda5a3430063ec8707bb",
         "src/gametest/java/ke/writ/ContentBatch2GameTests.java": "899e9e4904128933dd87d6b92bac2939e77e4f4b0d38037e8ae7e5f420132ad7",
         "src/gametest/java/ke/writ/ContentBatch3GameTests.java": "96e0fa64e79b863b8d084ba0531c658b51c1a7afc605d07d3120ec199d3064cd",
@@ -129,7 +129,7 @@
         "src/gametest/resources/data/writ/structures/doll_walk_path.nbt": "acb09d27d227f77089a83133db0c4a2b73b00f8f4a20e1fab44702561a73cfd5",
         "src/gametest/resources/data/writ/structures/empty.nbt": "5eee1329a64c0f05fa1b02fd2f014881b124810d37b5a371d585573b657e3a09",
         "src/gametest/resources/data/writ/writs/presets/example.json": "c120a327391c7e6873474b91285faa31cc6930bbfbd73e231332094328f95e70",
-        "src/main/java/ke/writ/BossDrops.java": "6cc20992d25865329272a4e6769703b7701285883ecb5a6944f941671d6b42ba",
+        "src/main/java/ke/writ/BossDrops.java": "6bc2630aa2ca3511f184e938536fefc8061df31d290f85bbc3e79c884d2c7646",
         "src/main/java/ke/writ/Chaos.java": "75c0b3702e80ef2ec0aff88f7af0c89290a674d9a5c2d433558574e511895c93",
         "src/main/java/ke/writ/ChaosPools.java": "029e001634820d82204e90743ca37c53d3c474291e0b5f6a67223821e9b4bc34",
         "src/main/java/ke/writ/ChaosSampler.java": "dc95634711f64ffb39a2c2284b3288752346e8e5fdefa6cfae6621cb4fbaf8b0",
@@ -162,21 +162,21 @@
         "src/main/java/ke/writ/VariantPacket.java": "dcf049a74b2e6d43a284476e3cb2a8467c8cd06a6c62a3a3d548014979cd0d9e",
         "src/main/java/ke/writ/VariantRules.java": "ee6e1f931bcf5670e3e0cd2532333d5e04c879f84d07dda6c535ffd77c8b3a18",
         "src/main/java/ke/writ/Writ.java": "f093ac7d81b055856cc85f1a1268cef9e7084acaa502cc7871bcdb1344369a41",
-        "src/main/java/ke/writ/WritItem.java": "2b346cf423621f8ad18f23fa9d33c611486e7edbdce1fc18fd82029173364caf",
+        "src/main/java/ke/writ/WritItem.java": "3aea1c5ed32ccfbd6780b98db5a69e6f2e7863e254ccfa2b483bf5afaf031b72",
         "src/main/java/ke/writ/WritSelectionScreen.java": "fbbd9d49d5db0e8a96442dea75cf541a0ded3405d2a3884402d56d2543c0852b",
         "src/main/resources/META-INF/mods.toml": "420bdc02675295a19b5f531d05fa624f494c303eb59326fd870536d8421de0d5",
         "src/main/resources/assets/writ/lang/de_de.json": "9fd758de7b8cec48212a870dba4896ccdf4d7d26acccb58fa2e014c76ef24bb0",
-        "src/main/resources/assets/writ/lang/en_us.json": "4e80e25784dd10e15d5a0af3ed44a56978705cfb39d8feea9e6d5b3476748c97",
+        "src/main/resources/assets/writ/lang/en_us.json": "71fbed937ef2da193095e4af9aa15e70a05f9314e99120cf742842502a64b636",
         "src/main/resources/assets/writ/lang/es_es.json": "092aa2a14a42c99df74d5d5bf90f98c8995b00ed92ec51478f6bc14f0ec0b19e",
         "src/main/resources/assets/writ/lang/es_mx.json": "312dd6f44ef9f2149faf971aad8f7ab039f158de247ee050cf867b8975511dcf",
-        "src/main/resources/assets/writ/lang/fr_fr.json": "d0e8f707393e5a04b854143ba63bd152a2e073136f8c5085faa6edde4e84d3be",
+        "src/main/resources/assets/writ/lang/fr_fr.json": "d361a74036a32a178bda39bd4c212d870cc16639424222d9834b62a9b2f2d584",
         "src/main/resources/assets/writ/lang/it_it.json": "d124e683feffb2fddd24bd9cb20e76a76abed74944df6badce3849159d3b894a",
         "src/main/resources/assets/writ/lang/ja_jp.json": "d33005427c9bcaa5469e639a3c64e85480328bd25beca7fb62f06a3e05c952ac",
         "src/main/resources/assets/writ/lang/ko_kr.json": "581ddc5728f68e2da7f155c2ed3179d5d30bced43e259e68391432c92da60427",
         "src/main/resources/assets/writ/lang/pl_pl.json": "cadd44a4fe90c36081839ab383daf8220a2c5e7a189c8ed0580fde92582f5015",
         "src/main/resources/assets/writ/lang/pt_br.json": "a678cbf3f3dbbda8ad37d4bd7507ae0782ce4cd8a96d69a4a761d241dbce152f",
         "src/main/resources/assets/writ/lang/ru_ru.json": "835f979966e615a3e200a8b2112efb36a0f3e0e6278b0766ac0f5c3f9e5efdf0",
-        "src/main/resources/assets/writ/lang/zh_cn.json": "56d023f399b21fb41146dceff7e49efcca165a703de2a7510ee73a60c20cfc7d",
+        "src/main/resources/assets/writ/lang/zh_cn.json": "52d075618f5f8a8fa4f5acb6be1c487ff741e3f012d6a16331ed088855b54133",
         "src/main/resources/assets/writ/lang/zh_tw.json": "c284161e3d605c493518285bb17a7feeee707805d9c2e79388c29ec564511bd7",
         "src/main/resources/assets/writ/models/item/chaos_writ.json": "2e89373283862bd4cdeb1de7225d40e35b138e3c945f337f7a46c3dd1fbb9cb9",
         "src/main/resources/assets/writ/models/item/random_writ.json": "6031014389edd4662d5bbb50f74283bb172a99da4d9491394ad8a91cc7d37b02",
@@ -501,7 +501,7 @@
         "src/test/resources/migration/mason-premerge.json": "0ebe61c223fe41f70d96a702f7013332b9c8e47a6f06b7ab8212f4e12f4045f4",
         "src/test/resources/migration/trade-system-before.json": "05511aa397798891c71e8d78b9051fffa1247a502913490740bfcc0cd9894690"
       },
-      "tree": "7605c3fdcb0f3db67fd40d84643c9b93660e186c"
+      "tree": "9a7ce38d5fa7916887fa61f6df944c1838f9893e"
     }
   },
   "schema": 1

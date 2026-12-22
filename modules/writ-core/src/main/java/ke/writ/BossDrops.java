@@ -1,6 +1,10 @@
 package ke.writ;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
@@ -30,6 +34,30 @@ final class BossDrops {
                 || player.getServer().getPlayerList().getPlayer(player.getUUID()) != player) return;
         ItemStack stack = Presets.INSTANCE.samplePreset(snapshot, boss, random)
                 .map(preset -> Presets.INSTANCE.contractFor(snapshot, preset)).orElse(ItemStack.EMPTY);
-        if (!stack.isEmpty() && !player.getInventory().add(stack) && !stack.isEmpty()) player.drop(stack, false);
+        if (stack.isEmpty()) return;
+        Component name = stack.getHoverName();
+        if (player.getInventory().add(stack)) {
+            if (player.connection != null) {
+                player.displayClientMessage(Component.translatable("writ.message.boss_reward", name), true);
+                player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.35F, 1.5F);
+            }
+        } else if (!stack.isEmpty()) {
+            ItemEntity drop = player.drop(stack, false);
+            if (drop == null) return;
+            drop.getPersistentData().putLong(GLOW_UNTIL, drop.level().getGameTime() + 200);
+            drop.setGlowingTag(true);
+            if (player.connection != null) player.displayClientMessage(Component.translatable("writ.message.boss_dropped", name), true);
+        }
+    }
+
+    private static final String GLOW_UNTIL = "writ:boss_reward_glow_until";
+
+    static void expireGlow(ItemEntity drop, long now) {
+        if (!drop.hasGlowingTag()) return;
+        var data = drop.getPersistentData();
+        if (data.contains(GLOW_UNTIL) && now >= data.getLong(GLOW_UNTIL)) {
+            data.remove(GLOW_UNTIL);
+            drop.setGlowingTag(false);
+        }
     }
 }
