@@ -54,7 +54,7 @@ This pool includes **Log Supply**, **Sapling Supply** and **Saplings for Logs**.
 
 Killing the Elder Guardian, Ender Dragon, Warden or Wither has a 30% chance (with the built-in data) to award a trade writ to the player credited with the kill:
 
-- The writ goes straight into that player's inventory, or drops at their feet if it is full.
+- The player sees the writ’s name and hears a sound when it enters their inventory. If the inventory is full, the writ drops at their feet and glows for 10 seconds.
 - Each boss awards at most one writ.
 - Only a real, online player can receive it. Kills credited to "fake players" from automation mods award nothing.
 - Nothing is awarded when the `doMobLoot` game rule is `false`.
@@ -100,7 +100,7 @@ Added trades are saved with the villager and restock under the usual vanilla rul
 | Adult | "This villager is too young to sign a writ" |
 | Has a profession | "This villager needs a profession first" |
 | Not a nitwit | "Nitwits don't trade" |
-| Villager has at least 1 point of trading XP | "This villager hasn't learned the ropes yet" |
+| Villager has at least 1 point of trading XP | "This villager is still learning the ropes. Trade with them first." |
 | Not currently in a trade session | "This villager is busy with another customer" |
 
 To meet the trading XP requirement, complete one ordinary trade with an employed villager or use an Enlightenment Crystal to give it trading XP. Trading XP locks the villager's profession.
@@ -158,7 +158,7 @@ Writ tiers are separate from vanilla item rarity. Chaos Writ Unlock has no tier;
 
 Some trade writs offer several versions of one trade. *Terracotta Supply* offers plain terracotta or any of the 16 dyed colors; *Glass Supply* lets you buy glass outright or bring your own sand to have it smelted. Such a writ shows a line like **Choice: Blue Terracotta (13/17)**.
 
-Hold the writ and use it while looking at **empty space** to open the trade selector. Scroll the list or search by option name, choice ID, or the name or ID of an item in the trade. Click an option to preview its payments and result on the parchment, then click the green check mark to save it. Press Esc to close without saving. The inventory key (E by default) also closes the screen while the search field is unfocused.
+Hold the writ and use it while looking at **empty space** to open the trade selector. Scroll the list or search by option name, choice ID, or the name or ID of an item in the trade. Click an option to preview its payments and result on the parchment. Searching keeps your selection. You cannot save while the results are empty. Click the wax seal to save, or press Enter when the search field is unfocused. Press Esc to close without saving. The inventory key (E by default) also closes the screen while the search field is unfocused.
 
 A choice applies to the **whole stack** in your hand. To set different choices, split the stack first. Writs with different choices do not stack.
 
@@ -199,7 +199,7 @@ Keep in mind:
 
 A witch has a 1% chance to drop an unbound Stitched Doll (Looting does not change this chance). Each chest using the Woodland Mansion loot table also has a 50% chance to contain one when its contents first generate.
 
-- **Binding:** Sneak-right-click an adult villager with an unbound doll. If the held stack contains more than one doll, an empty inventory slot is needed for the bound doll; a single doll binds in place. Bound dolls do not stack. Trying to bind a baby villager consumes one unbound doll in Survival and plays a happy sound, while Creative mode plays only the feedback.
+- **Binding:** Sneak-right-click an adult villager with an unbound doll. If the held stack contains more than one doll, an empty inventory slot is needed for the bound doll; a single doll binds in place. Bound dolls do not stack. Hold Shift to see the target ID. Newly bound dolls also show the name, profession and maximum range recorded at binding. Trying to bind a baby villager consumes one unbound doll in Survival and plays a happy sound, while Creative mode plays only the feedback.
 - **Following:** Hold a bound doll to guide its villager back within three blocks.
 - **Move order:** Right-click once while holding the bound doll and looking into empty space to send the villager to your current foot position, not the block under your crosshair. Holding the button does not keep updating the destination. Step aside if needed to make room. Normal interactions such as opening doors and trading take priority. Once the villager arrives, it resumes following if you are still holding the doll. If another player already issued an active move order for that villager, wait until it finishes before clicking again.
 - **Feedback and protection:** The villager glows while guided and stops when you put the doll away. Writ Exemption blocks both binding and following.
@@ -393,7 +393,7 @@ If Forge reports that it cannot load one of these files, correct the TOML syntax
 
 ## Common problems
 
-**Why does the game say the villager hasn't learned the ropes yet?**
+**Why does the game say the villager is still learning the ropes?**
 Complete one ordinary trade with the employed villager, or give it trading XP using an Enlightenment Crystal. Then offer the writ again.
 
 **"Wrong profession; this writ is for: …"**

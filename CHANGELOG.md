@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.1
+
+- The trade selector keeps your selection while you search. An empty result list now blocks confirmation. Click the wax seal or press Enter outside the search field to save.
+- Kit names follow the client language. Writ tooltips show the use key for trade selection and warn that upgrading elytra consumes the original item and its enchantments. Villagers with no trading XP now suggest trading first.
+- Added bamboo block stripping. Adjusted the prices for bulk TNT, rabbit hide processing, blue axolotls, extended Turtle Master potions and the Special Materials Kit.
+- Bound Stitched Dolls show details recorded at binding. A sound confirms binding and particles mark move orders.
+- Boss rewards now announce the writ. If your inventory is full, the dropped writ glows for 10 seconds.
+
 ## 1.3.0
 
 ### Gameplay
