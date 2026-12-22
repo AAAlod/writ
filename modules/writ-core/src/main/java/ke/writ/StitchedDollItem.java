@@ -1,6 +1,12 @@
 package ke.writ;
 
+import java.util.List;
 import java.util.UUID;
+import net.minecraft.ChatFormatting;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
@@ -34,6 +40,30 @@ final class StitchedDollItem extends Item {
 
     private static boolean hasBinding(ItemStack stack) {
         return stack.getTag() != null && stack.getTag().contains(BINDING_TAG);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+        UUID id = target(stack);
+        if (id == null) {
+            if (!hasBinding(stack)) lines.add(Component.translatable("writ.tooltip.doll_blank", Component.keybind("key.use")).withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        lines.add(Component.translatable("writ.tooltip.doll_bound").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("writ.tooltip.doll_direct", Component.keybind("key.use")).withStyle(ChatFormatting.GRAY));
+        if (!Texts.detailsHeld.getAsBoolean()) {
+            lines.add(Component.translatable("writ.tooltip.expand_hint").withStyle(ChatFormatting.DARK_GRAY));
+            return;
+        }
+        CompoundTag tag = stack.getTagElement(BINDING_TAG);
+        ResourceLocation profession = ResourceLocation.tryParse(tag.getString("profession"));
+        if (profession != null && tag.getInt("range") > 0) {
+            Component name = tag.contains("name", Tag.TAG_STRING) ? Component.literal(tag.getString("name"))
+                    : Component.translatable("entity.minecraft.villager");
+            lines.add(Component.translatable("writ.tooltip.doll_snapshot", name, Texts.profession(profession)).withStyle(ChatFormatting.GRAY));
+            lines.add(Component.translatable("writ.tooltip.doll_range", tag.getInt("range")).withStyle(ChatFormatting.GRAY));
+        } else lines.add(Component.translatable("writ.tooltip.doll_legacy").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("writ.tooltip.doll_target", id.toString().substring(0, 8)).withStyle(ChatFormatting.DARK_GRAY));
     }
 
     static UUID target(ItemStack stack) {
@@ -106,10 +136,16 @@ final class StitchedDollItem extends Item {
         CompoundTag tag = bound.getOrCreateTagElement(BINDING_TAG);
         tag.putUUID(TARGET, villager.getUUID());
         tag.putInt(APPEARANCE, player.getRandom().nextInt(APPEARANCES) + 1);
+        var profession = ForgeRegistries.VILLAGER_PROFESSIONS.getKey(villager.getVillagerData().getProfession());
+        if (profession != null) tag.putString("profession", profession.toString());
+        if (villager.hasCustomName()) tag.putString("name", villager.getCustomName().getString(128));
+        tag.putInt("range", Writ.dollMaxFollowDistance());
         if (slot >= 0) {
             stack.shrink(1);
             player.getInventory().setItem(slot, bound);
         }
         player.getInventory().setChanged();
+        player.displayClientMessage(Component.translatable("writ.message.doll_bound", villager.getName()), true);
+        player.playNotifySound(SoundEvents.WOOL_PLACE, SoundSource.PLAYERS, 0.45F, 1.2F);
     }
 }

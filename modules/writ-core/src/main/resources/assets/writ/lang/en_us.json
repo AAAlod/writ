@@ -1,4 +1,12 @@
 {
+  "writ.message.doll_bound": "Doll bound to %1$s",
+  "writ.tooltip.doll_legacy": "Older binding · Range set by the server",
+  "writ.tooltip.doll_range": "Range at binding: %s blocks",
+  "writ.tooltip.doll_target": "Target ID: %s",
+  "writ.tooltip.doll_snapshot": "At binding: %1$s (%2$s)",
+  "writ.tooltip.doll_direct": "Press %1$s to send them to where you are standing now",
+  "writ.tooltip.doll_bound": "Villager bound · Hold the doll to have them follow",
+  "writ.tooltip.doll_blank": "Sneak and press %1$s on an adult villager to bind",
   "writ.gui.placeholder": "Search…",
   "writ.gui.no_matches": "No matches",
   "writ.tooltip.elytra_warning": "This trade consumes your elytra. Its enchantments and custom attributes will be lost.",

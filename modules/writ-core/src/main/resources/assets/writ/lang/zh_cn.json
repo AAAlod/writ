@@ -1,4 +1,12 @@
 {
+  "writ.message.doll_bound": "布偶已绑定至%1$s",
+  "writ.tooltip.doll_legacy": "旧绑定 · 牵引距离由服务器设置",
+  "writ.tooltip.doll_range": "绑定时牵引距离上限：%s 格",
+  "writ.tooltip.doll_target": "目标编号：%s",
+  "writ.tooltip.doll_snapshot": "绑定时的目标：%1$s（%2$s）",
+  "writ.tooltip.doll_direct": "按%1$s让村民走到你此刻脚下的位置",
+  "writ.tooltip.doll_bound": "已绑定村民 · 手持布偶让其跟随",
+  "writ.tooltip.doll_blank": "潜行时对成年村民按%1$s绑定",
   "writ.gui.placeholder": "搜索…",
   "writ.gui.no_matches": "无匹配结果",
   "writ.tooltip.elytra_warning": "交易将消耗原有鞘翅，其附魔与自定义属性不会保留。",

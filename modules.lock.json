@@ -76,7 +76,7 @@
       "tree": "33689663d91f07a9405240b8ca1cb4bf58c3f4a3"
     },
     "writ-core": {
-      "commit": "f1870a564ce49ee02c1b17b04c5749f2e49fcd1c",
+      "commit": "d52edc73acc83ec1e0134d4feeccb0a625d33a66",
       "files": {
         "src/gametest/datapack/data/probe/loot_tables/chests/isolated.json": "fab62d482f0f009c21599a01f03ed2fe600495a112759cbbba4783b8f75a0218",
         "src/gametest/datapack/data/probe/tags/items/chaos_items.json": "227c128f55bac2c3c2fb8ce420fee3805ea2ba5a1f1953f5568394515efdc927",
@@ -119,7 +119,7 @@
         "src/gametest/java/ke/writ/ProfessionExpansionGameTests.java": "63b618cdcfd7ca92583ddd84318bc670abc56de8cd74113cf32be135bec06516",
         "src/gametest/java/ke/writ/RandomWritGameTests.java": "621479df885c986d688bb99c6853b878d1f3b67d0c8a3103351f4ae1b9dfe8bf",
         "src/gametest/java/ke/writ/RecipeGameTests.java": "cbc403430872951e385dee342ccedb4d04fed15acd2f186451aeff7966b081e8",
-        "src/gametest/java/ke/writ/StitchedDollGameTests.java": "4ae4663efed4fa3a74133d55c45c017d96a9f01997046e703d50749b4eae49b4",
+        "src/gametest/java/ke/writ/StitchedDollGameTests.java": "bae73f4c8bc3adfce66c4a7d042f3282144441c276edcb914a4dab3d23404f17",
         "src/gametest/java/ke/writ/TestRestore.java": "198f76c6f45b3c2fec45e77201c4857b7644834c3f91501fe3f90b035c9ed307",
         "src/gametest/java/ke/writ/TooltipGameTests.java": "267e9aa5ba0fb3889266cb1c93ab9eeea9a2527f6cdfc095f9838a370d73f814",
         "src/gametest/java/ke/writ/TradeGameTests.java": "e9511008d4432b293f4eccb450b070cb33516df29981b0d3d0f2458b7f3da833",
@@ -138,7 +138,7 @@
         "src/main/java/ke/writ/ContainerPayments.java": "c2f89489f7a225d28d26d3a8a5708391e3606bfbfdb501f51926145dd8af9cdd",
         "src/main/java/ke/writ/ContractExemption.java": "1444b7ecd0660143c60aa07730bf5bfe0dd2f891804e97ecbb2945c6dead9d3d",
         "src/main/java/ke/writ/DollClient.java": "b099d4ed8288119e0cefa49fe0244d5d80802cfd9eba7f0ffc0066b53bda9855",
-        "src/main/java/ke/writ/DollFollowing.java": "41c42fbef1dcc3190c0b76a667e34dd7553158fd923a89f0e5d09557a753883e",
+        "src/main/java/ke/writ/DollFollowing.java": "707ed695e79e1d48e0d0194ca7174dfc473097de30b68a49ba43c5d00c6321c2",
         "src/main/java/ke/writ/DollInput.java": "3e8ea312ef079cf0d3b28f05e82e6da8cdc02fae3e304444f5f5f1882a11b3bb",
         "src/main/java/ke/writ/HeroGifts.java": "6d88e2149dd5d6dd8a1fffd2488874b7f6a42d9b5382b350da7b0fc5bd71dfb5",
         "src/main/java/ke/writ/ItemNbt.java": "54656e8155181b26a3db04f7fd16b8cd003e6bba57c3635ff07149d337af13d6",
@@ -153,7 +153,7 @@
         "src/main/java/ke/writ/ReloadStats.java": "3dde056f4ed3148cfb1148850578a1a09bbc8e8b753fb6cc4ae24370fbfbcbcd",
         "src/main/java/ke/writ/SnapshotView.java": "1fca160230d2d81d42694cae4813fcc4eef64f56a1e768242f63fb95d35ff5f1",
         "src/main/java/ke/writ/SourceData.java": "a5242eb87c261b786838fc90d1d1ef3d972b4239f7c89ce10a223e629759ff02",
-        "src/main/java/ke/writ/StitchedDollItem.java": "379570d9107d50f3f279b3ece67e9d795d761219c9169292f07a8f5b65ca66b2",
+        "src/main/java/ke/writ/StitchedDollItem.java": "12f24fc9d1b88e6fd225f55d879ce225be587173a4cad60b8cc7f4a0f6bf4bdc",
         "src/main/java/ke/writ/StitchedDollLoot.java": "3059339d0c996d87b2b0467d700f710487fd76810a70286beda4949167e59b16",
         "src/main/java/ke/writ/Texts.java": "ddb6f3a8db8a995c78e4438cfe05232dab70c3df3e5e04c2b68725230559cc7c",
         "src/main/java/ke/writ/VariantBridge.java": "3dd1e7983c9ae034887e5e0b0cf43e7adb6c96be91468cdfba33ac86f0944afd",
@@ -166,17 +166,17 @@
         "src/main/java/ke/writ/WritSelectionScreen.java": "fbbd9d49d5db0e8a96442dea75cf541a0ded3405d2a3884402d56d2543c0852b",
         "src/main/resources/META-INF/mods.toml": "420bdc02675295a19b5f531d05fa624f494c303eb59326fd870536d8421de0d5",
         "src/main/resources/assets/writ/lang/de_de.json": "9fd758de7b8cec48212a870dba4896ccdf4d7d26acccb58fa2e014c76ef24bb0",
-        "src/main/resources/assets/writ/lang/en_us.json": "39d9c6a093e964d1f64e390dcc428e6bcc342c7acd8c0aa31a19a36a77c14317",
+        "src/main/resources/assets/writ/lang/en_us.json": "4e80e25784dd10e15d5a0af3ed44a56978705cfb39d8feea9e6d5b3476748c97",
         "src/main/resources/assets/writ/lang/es_es.json": "092aa2a14a42c99df74d5d5bf90f98c8995b00ed92ec51478f6bc14f0ec0b19e",
         "src/main/resources/assets/writ/lang/es_mx.json": "312dd6f44ef9f2149faf971aad8f7ab039f158de247ee050cf867b8975511dcf",
-        "src/main/resources/assets/writ/lang/fr_fr.json": "36aa73d2695fe514c5461442ef2498811615d35fe7c883d52ab1895b5c2194cd",
+        "src/main/resources/assets/writ/lang/fr_fr.json": "d0e8f707393e5a04b854143ba63bd152a2e073136f8c5085faa6edde4e84d3be",
         "src/main/resources/assets/writ/lang/it_it.json": "d124e683feffb2fddd24bd9cb20e76a76abed74944df6badce3849159d3b894a",
         "src/main/resources/assets/writ/lang/ja_jp.json": "d33005427c9bcaa5469e639a3c64e85480328bd25beca7fb62f06a3e05c952ac",
         "src/main/resources/assets/writ/lang/ko_kr.json": "581ddc5728f68e2da7f155c2ed3179d5d30bced43e259e68391432c92da60427",
         "src/main/resources/assets/writ/lang/pl_pl.json": "cadd44a4fe90c36081839ab383daf8220a2c5e7a189c8ed0580fde92582f5015",
         "src/main/resources/assets/writ/lang/pt_br.json": "a678cbf3f3dbbda8ad37d4bd7507ae0782ce4cd8a96d69a4a761d241dbce152f",
         "src/main/resources/assets/writ/lang/ru_ru.json": "835f979966e615a3e200a8b2112efb36a0f3e0e6278b0766ac0f5c3f9e5efdf0",
-        "src/main/resources/assets/writ/lang/zh_cn.json": "eba5aa4ba79fe4284543524894271c04f019b4a9a768f840e4995a95f9a6eca4",
+        "src/main/resources/assets/writ/lang/zh_cn.json": "56d023f399b21fb41146dceff7e49efcca165a703de2a7510ee73a60c20cfc7d",
         "src/main/resources/assets/writ/lang/zh_tw.json": "c284161e3d605c493518285bb17a7feeee707805d9c2e79388c29ec564511bd7",
         "src/main/resources/assets/writ/models/item/chaos_writ.json": "2e89373283862bd4cdeb1de7225d40e35b138e3c945f337f7a46c3dd1fbb9cb9",
         "src/main/resources/assets/writ/models/item/random_writ.json": "6031014389edd4662d5bbb50f74283bb172a99da4d9491394ad8a91cc7d37b02",
@@ -501,7 +501,7 @@
         "src/test/resources/migration/mason-premerge.json": "0ebe61c223fe41f70d96a702f7013332b9c8e47a6f06b7ab8212f4e12f4045f4",
         "src/test/resources/migration/trade-system-before.json": "05511aa397798891c71e8d78b9051fffa1247a502913490740bfcc0cd9894690"
       },
-      "tree": "366681ea6cc9b7daa0e5f9a2dd151a9246fab561"
+      "tree": "7605c3fdcb0f3db67fd40d84643c9b93660e186c"
     }
   },
   "schema": 1

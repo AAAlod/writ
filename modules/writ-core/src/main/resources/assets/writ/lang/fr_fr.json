@@ -1,4 +1,12 @@
 {
+  "writ.message.doll_bound": "Poupée liée à %1$s",
+  "writ.tooltip.doll_legacy": "Ancienne liaison · Portée définie par le serveur",
+  "writ.tooltip.doll_range": "Portée lors de la liaison : %s blocs",
+  "writ.tooltip.doll_target": "Identifiant : %s",
+  "writ.tooltip.doll_snapshot": "Lors de la liaison : %1$s (%2$s)",
+  "writ.tooltip.doll_direct": "Appuyez sur %1$s pour l’envoyer à votre position actuelle",
+  "writ.tooltip.doll_bound": "Villageois lié · Tenez la poupée pour qu’il vous suive",
+  "writ.tooltip.doll_blank": "Accroupissez-vous et appuyez sur %1$s en visant un villageois adulte pour le lier",
   "writ.gui.placeholder": "Chercher…",
   "writ.gui.no_matches": "Aucun résultat",
   "writ.tooltip.elytra_warning": "Cet échange consomme vos élytres. Leurs enchantements et attributs personnalisés seront perdus.",

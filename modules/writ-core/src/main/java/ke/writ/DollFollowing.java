@@ -50,6 +50,8 @@ final class DollFollowing {
                 && now < previous.expires()) return true;
 
         state.destinations.put(player.getUUID(), new Destination(player, hand, stack, id, pos, now + DESTINATION_TIMEOUT));
+        level.sendParticles(player, net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, false,
+                pos.getX() + 0.5, pos.getY() + 0.15, pos.getZ() + 0.5, 6, 0.25, 0.05, 0.25, 0.0);
         return true;
     }
 

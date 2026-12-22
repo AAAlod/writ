@@ -68,6 +68,7 @@ public final class StitchedDollGameTests {
     public static void dollBindingIsSingleItemAndPersists(GameTestHelper h) {
         var player = player(h, "doll-binding");
         var target = villager(h, 1, 1);
+        target.setCustomName(net.minecraft.network.chat.Component.literal("Milo"));
         var other = villager(h, 2, 1);
         var empty = new ItemStack(Writ.STITCHED_DOLL.get(), 6);
         player.setItemInHand(InteractionHand.OFF_HAND, empty);
@@ -89,6 +90,15 @@ public final class StitchedDollGameTests {
         int appearance = StitchedDollItem.appearance(bound);
         h.assertTrue(appearance >= 1 && appearance <= 63, "invalid bound appearance");
         ItemStack restored = ItemStack.of(bound.save(new CompoundTag()));
+        target.setCustomName(null);
+        var snapshot = restored.getTagElement(StitchedDollItem.BINDING_TAG);
+        h.assertTrue(snapshot.getString("name").equals("Milo") && snapshot.contains("profession")
+                && snapshot.getInt("range") == Writ.dollMaxFollowDistance(), "binding snapshot lost");
+        var legacy = restored.copy();
+        var old = legacy.getTagElement(StitchedDollItem.BINDING_TAG);
+        old.remove("name"); old.remove("profession"); old.remove("range");
+        h.assertTrue(target.getUUID().equals(StitchedDollItem.target(legacy))
+                && StitchedDollItem.appearance(legacy) == appearance, "legacy binding lost");
         h.assertTrue(target.getUUID().equals(StitchedDollItem.target(restored))
                 && StitchedDollItem.appearance(restored) == appearance, "binding changed on reload");
         h.assertTrue(player.getInventory().add(restored) && bound.getCount() == 1
