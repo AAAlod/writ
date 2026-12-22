@@ -21,6 +21,8 @@
   "writ.tooltip.details_hint": "Tieni premuto Maiusc per i dettagli dell'oggetto",
   "writ.tooltip.choice": "Scelta: %s (%s/%s)",
   "writ.gui.selection": "Scegli uno scambio",
+  "writ.gui.placeholder": "Cerca…",
+  "writ.gui.no_matches": "Nessun risultato",
   "writ.gui.search": "Cerca scambi",
   "writ.message.variant.saved": "Scelta salvata",
   "writ.message.variant.stale": "Il contratto o le sue opzioni sono cambiati. Riaprilo.",

@@ -21,6 +21,8 @@
   "writ.tooltip.details_hint": "Segure Shift para ver detalhes do item",
   "writ.tooltip.choice": "Opção: %s (%s/%s)",
   "writ.gui.selection": "Escolher troca",
+  "writ.gui.placeholder": "Buscar…",
+  "writ.gui.no_matches": "Sem resultados",
   "writ.gui.search": "Buscar trocas",
   "writ.message.variant.saved": "Escolha salva",
   "writ.message.variant.stale": "O contrato ou suas opções mudaram. Abra-o novamente.",

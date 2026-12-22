@@ -1,4 +1,6 @@
 {
+  "writ.gui.placeholder": "搜索…",
+  "writ.gui.no_matches": "无匹配结果",
   "writ.tooltip.elytra_warning": "交易将消耗原有鞘翅，其附魔与自定义属性不会保留。",
   "writ.tooltip.choice_short": "对空按%1$s选择交易",
   "writ.kit.glazed": "16色带釉陶瓦建筑套装",

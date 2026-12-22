@@ -30,7 +30,6 @@ final class WritSelectionScreen extends Screen {
     private Button confirm;
     private int left, top, scroll;
     private VariantNet.Option selected;
-    private boolean selectedByPlayer;
     private boolean dragging;
 
     WritSelectionScreen(UUID session, List<VariantNet.Option> choices, int selected) {
@@ -60,12 +59,12 @@ final class WritSelectionScreen extends Screen {
                 int index = scroll + row;
                 if (index < matches.size()) {
                     selected = matches.get(index);
-                    selectedByPlayer = true;
                 }
             }).bounds(left + LIST_X, top + LIST_Y + ROW_HEIGHT * i, ROW_WIDTH, ROW_HEIGHT).build());
         }
         confirm = addWidget(Button.builder(Component.translatable("gui.done"), button -> finish(false))
                 .bounds(left + 203, top + 150, 19, 19).build());
+        confirm.active = !matches.isEmpty();
 
     }
 
@@ -86,7 +85,8 @@ final class WritSelectionScreen extends Screen {
             }
             matches = results;
         }
-        scroll = 0;
+        scroll = VariantRules.filteredScroll(matches.indexOf(selected), matches.size(), ROW_COUNT);
+        if (confirm != null) confirm.active = !matches.isEmpty();
     }
 
     private static boolean matchesItem(ItemStack stack, String query) {
@@ -100,6 +100,7 @@ final class WritSelectionScreen extends Screen {
     }
 
     private void finish(boolean cancel) {
+        if (!cancel && !VariantRules.canConfirm(matches.size(), false, search.isFocused())) return;
         VariantNet.sendChoice(new VariantNet.Choice(session, selected.id(), cancel));
         super.onClose();
     }
@@ -126,7 +127,17 @@ final class WritSelectionScreen extends Screen {
         g.drawString(font, ink("in fide"), left + 121, top + 154, 0x80552e, false);
         g.fill(left + 120, top + 165, left + 187, top + 166, 0xffa68159);
         boolean overSeal = confirm.isMouseOver(mouseX, mouseY);
-        drawSeal(g, left + 212, top + 159, overSeal || confirm.isFocused());
+        drawSeal(g, left + 212, top + 159, confirm.active, overSeal || confirm.isFocused());
+        if (search.getValue().isEmpty() && !search.isFocused())
+            g.drawString(font, Component.translatable("writ.gui.placeholder"), left + 14, top + 14, 0xbc9d78, false);
+        if (matches.isEmpty()) {
+            var message = font.split(Component.translatable("writ.gui.no_matches"), ROW_WIDTH);
+            int y = top + LIST_Y + 7;
+            for (var line : message) {
+                g.drawString(font, line, left + LIST_X + (ROW_WIDTH - font.width(line)) / 2, y, 0xdfbf95, false);
+                y += font.lineHeight + 1;
+            }
+        }
 
         if (maxScroll > 0) {
             int trackX = left + SCROLL_X;
@@ -149,8 +160,9 @@ final class WritSelectionScreen extends Screen {
             boolean overRow = mouseX >= rowX && mouseX < rowX + ROW_WIDTH
                     && mouseY >= y && mouseY < y + ROW_HEIGHT;
             if (overRow || rows[row].isFocused()) g.fill(rowX, y, rowX + ROW_WIDTH, y + ROW_HEIGHT, 0x30f6d096);
-            if (selectedByPlayer && option == selected) {
-                g.renderOutline(rowX, y, ROW_WIDTH, ROW_HEIGHT, 0xffd5a66d);
+            if (option == selected) {
+                g.fill(rowX, y, rowX + ROW_WIDTH, y + ROW_HEIGHT, 0x32c79459);
+                g.renderOutline(rowX, y, ROW_WIDTH, ROW_HEIGHT, 0xbac99a64);
             }
 
             drawTrade(g, option, rowX + 3, y + 2, 20, 51, 0xffdfbf95);
@@ -199,15 +211,40 @@ final class WritSelectionScreen extends Screen {
         g.drawString(font, glyphs, left + PAPER_CENTER - font.width(glyphs) / 2, top + y, color, false);
     }
 
-    private static void drawSeal(GuiGraphics g, int x, int y, boolean highlighted) {
-        // A wax seal placeholder drawn as an octagon, with an inset check mark.
-        g.fill(x - 5, y - 8, x + 6, y + 9, 0xff344323);
-        g.fill(x - 8, y - 5, x + 9, y + 6, 0xff344323);
-        g.fill(x - 6, y - 6, x + 7, y + 7, highlighted ? 0xff73834a : 0xff586432);
-        g.fill(x - 4, y, x - 2, y + 2, 0xffc2c58a);
-        g.fill(x - 2, y + 2, x, y + 4, 0xffc2c58a);
-        for (int step = 0; step < 5; step++) {
-            g.fill(x + step, y + 2 - step, x + step + 1, y + 4 - step, 0xffc2c58a);
+    // Irregular wax rim, recessed centre and a raised tick. Each digit picks a shade.
+    private static final String[] SEAL = {
+            "      11111      ",
+            "    114444311    ",
+            "  114433333331   ",
+            "  14332222233311 ",
+            " 143322333223331 ",
+            " 143223333322231 ",
+            "14322333333552321",
+            "14323333335533221",
+            "14323553355333221",
+            "13323355553333221",
+            " 1322335533332321",
+            " 133223333332321 ",
+            " 113322333322321 ",
+            "   1332222233211 ",
+            "   113333333221  ",
+            "     112222211   ",
+            "       11111     "
+    };
+    private static final int[] WAX = {0, 0xff683a30, 0xff803f32, 0xffa45440, 0xffc77d59, 0xffe4b57e};
+    private static final int[] LIT = {0, 0xff743f30, 0xff904a37, 0xffb76548, 0xffd79068, 0xffefcb95};
+    private static final int[] DISABLED = {0, 0xff615b51, 0xff736d63, 0xff8a8276, 0xffa79f91, 0xffbdb6a9};
+
+    private static void drawSeal(GuiGraphics g, int x, int y, boolean active, boolean highlighted) {
+        int[] palette = !active ? DISABLED : highlighted ? LIT : WAX;
+        for (int row = 0; row < SEAL.length; row++) {
+            String pixels = SEAL[row];
+            for (int start = 0, end; start < pixels.length(); start = end) {
+                char shade = pixels.charAt(start);
+                end = start + 1;
+                while (end < pixels.length() && pixels.charAt(end) == shade) end++;
+                if (shade != ' ') g.fill(x - 8 + start, y - 8 + row, x - 8 + end, y - 7 + row, palette[shade - '0']);
+            }
         }
     }
 
@@ -257,6 +294,10 @@ final class WritSelectionScreen extends Screen {
     }
 
     @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+            if (VariantRules.canConfirm(matches.size(), true, search.isFocused())) finish(false);
+            return true;
+        }
         if (!search.isFocused() && minecraft.options.keyInventory.matches(keyCode, scanCode)) {
             onClose();
             return true;

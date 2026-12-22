@@ -5,6 +5,20 @@ import net.minecraft.network.FriendlyByteBuf;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 class VariantNetTest {
+    @Test void emptySearchResultsBlockBothConfirmationPaths() {
+        for (boolean focused : new boolean[]{false, true}) {
+            assertFalse(VariantRules.canConfirm(0, false, focused));
+            assertFalse(VariantRules.canConfirm(0, true, focused));
+            assertTrue(VariantRules.canConfirm(1, false, focused));
+            assertEquals(!focused, VariantRules.canConfirm(1, true, focused));
+        }
+    }
+    @Test void filteringRevealsTheSelectionAgainWhenSearchIsCleared() {
+        assertEquals(0, VariantRules.filteredScroll(-1, 0, 7));
+        assertEquals(0, VariantRules.filteredScroll(-1, 20, 7));
+        assertEquals(13, VariantRules.filteredScroll(19, 20, 7));
+        assertEquals(8, VariantRules.filteredScroll(8, 20, 7));
+    }
     @Test void packetRoundTripsAndLimitsStrings() {
         for (var request : new VariantPacket[] {new VariantPacket(0, "writ:terracotta", "", 64), new VariantPacket(1, "x:y", "blue", 1), new VariantPacket(255, "x:y", "", 0)}) {
             var buf = new FriendlyByteBuf(Unpooled.buffer()); VariantPacket.encode(request, buf);

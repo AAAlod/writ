@@ -1,4 +1,6 @@
 {
+  "writ.gui.placeholder": "Chercher…",
+  "writ.gui.no_matches": "Aucun résultat",
   "writ.tooltip.elytra_warning": "Cet échange consomme vos élytres. Leurs enchantements et attributs personnalisés seront perdus.",
   "writ.tooltip.choice_short": "Visez dans le vide et appuyez sur %1$s pour choisir un échange",
   "writ.kit.glazed": "Lot de construction en terre cuite émaillée, 16 couleurs",

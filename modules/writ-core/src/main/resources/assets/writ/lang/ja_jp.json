@@ -21,6 +21,8 @@
   "writ.tooltip.details_hint": "Shiftを押し続けるとアイテムの詳細を表示",
   "writ.tooltip.choice": "選択：%s（%s/%s）",
   "writ.gui.selection": "取引を選択",
+  "writ.gui.placeholder": "検索…",
+  "writ.gui.no_matches": "該当なし",
   "writ.gui.search": "取引を検索",
   "writ.message.variant.saved": "選択を保存しました",
   "writ.message.variant.stale": "契約書または選択肢が変更されました。開き直してください。",

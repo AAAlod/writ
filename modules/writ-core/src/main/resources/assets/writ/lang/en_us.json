@@ -1,4 +1,6 @@
 {
+  "writ.gui.placeholder": "Search…",
+  "writ.gui.no_matches": "No matches",
   "writ.tooltip.elytra_warning": "This trade consumes your elytra. Its enchantments and custom attributes will be lost.",
   "writ.tooltip.choice_short": "Aim at the air and press %1$s to choose a trade",
   "writ.kit.glazed": "16-Color Glazed Terracotta Building Set",

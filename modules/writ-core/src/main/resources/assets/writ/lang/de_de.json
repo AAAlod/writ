@@ -21,6 +21,8 @@
   "writ.tooltip.details_hint": "Umschalt gedrückt halten für Gegenstandsdetails",
   "writ.tooltip.choice": "Auswahl: %s (%s/%s)",
   "writ.gui.selection": "Handel auswählen",
+  "writ.gui.placeholder": "Suchen…",
+  "writ.gui.no_matches": "Kein Treffer",
   "writ.gui.search": "Handelsangebote suchen",
   "writ.message.variant.saved": "Auswahl gespeichert",
   "writ.message.variant.stale": "Die Urkunde oder ihre Optionen haben sich geändert. Öffne sie erneut.",

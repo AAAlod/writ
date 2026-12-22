@@ -205,7 +205,10 @@ final class VariantNet {
         Session session = SESSIONS.get(player);
         if (session == null || !session.token().equals(choice.token())) return;
         SESSIONS.remove(player);
-        if (!choice.cancel()) apply(player, session, choice.id());
+        if (!choice.cancel() && apply(player, session, choice.id())) {
+            player.playNotifySound(net.minecraft.sounds.SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT,
+                    net.minecraft.sounds.SoundSource.PLAYERS, 0.35F, 0.85F);
+        }
     }
 
     static boolean apply(ServerPlayer player, Session session, String id) {

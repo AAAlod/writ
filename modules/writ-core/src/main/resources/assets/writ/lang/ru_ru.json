@@ -21,6 +21,8 @@
   "writ.tooltip.details_hint": "Удерживайте Shift, чтобы увидеть подробности предмета",
   "writ.tooltip.choice": "Выбор: %s (%s/%s)",
   "writ.gui.selection": "Выбрать сделку",
+  "writ.gui.placeholder": "Поиск…",
+  "writ.gui.no_matches": "Ничего не найдено",
   "writ.gui.search": "Поиск сделок",
   "writ.message.variant.saved": "Выбор сохранён",
   "writ.message.variant.stale": "Договор или его варианты изменились. Откройте его заново.",

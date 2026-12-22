@@ -21,6 +21,8 @@
   "writ.tooltip.details_hint": "按住 Shift 檢視物品詳情",
   "writ.tooltip.choice": "目前選擇：%s（%s/%s）",
   "writ.gui.selection": "選擇交易",
+  "writ.gui.placeholder": "搜尋…",
+  "writ.gui.no_matches": "無相符結果",
   "writ.gui.search": "搜尋交易",
   "writ.message.variant.saved": "已儲存選擇",
   "writ.message.variant.stale": "契約或選項已變更，請重新開啟。",

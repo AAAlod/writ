@@ -21,6 +21,8 @@
   "writ.tooltip.details_hint": "Mantén Mayús para ver los detalles del objeto",
   "writ.tooltip.choice": "Opción: %s (%s/%s)",
   "writ.gui.selection": "Elegir intercambio",
+  "writ.gui.placeholder": "Buscar…",
+  "writ.gui.no_matches": "Sin resultados",
   "writ.gui.search": "Buscar intercambios",
   "writ.message.variant.saved": "Selección guardada",
   "writ.message.variant.stale": "El contrato o sus opciones han cambiado. Ábrelo de nuevo.",
