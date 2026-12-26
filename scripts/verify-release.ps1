@@ -2,7 +2,7 @@ param(
     [switch]$SkipGameTest,
     [switch]$SkipBuild,
     # Keep in sync with the current required GameTest count.
-    [int]$MinGameTests = 125
+    [int]$MinGameTests = 155
 )
 
 $ErrorActionPreference = 'Stop'
@@ -56,7 +56,7 @@ try {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip = [System.IO.Compression.ZipFile]::OpenRead($jars[0].FullName)
     try {
-        $bad = @($zip.Entries | Where-Object { $_.FullName -match 'GameTests' -or $_.FullName.StartsWith('data/writ/structures/') -or $_.FullName -eq 'data/writ/writs/presets/example.json' })
+        $bad = @($zip.Entries | Where-Object { $_.FullName -match 'GameTests|GiftProfessionFixture|writ-builtin-131|^data/example/' -or $_.FullName.StartsWith('data/writ/structures/') -or $_.FullName -eq 'data/writ/writs/presets/example.json' })
         if ($bad.Count -ne 0) { throw "Test assets found in release JAR: $($bad.FullName -join ', ')" }
         if (@($zip.Entries | Where-Object { $_.Name -eq 'writ-common.toml' }).Count -ne 0) { throw 'Runtime Writ config must not be packaged in the JAR.' }
         $legacyNamespace = 'trade' + 'contracts'
@@ -86,6 +86,34 @@ try {
             $_.FullName.StartsWith('ke/writ/crystal/dev/') -or $_.FullName -match '(^|/)writ_crystal_tools_dev/'
         })
         if ($unexpected.Count -ne 0) { throw 'Standalone entrypoints or dev classes found in the integrated JAR.' }
+        # Compare every shipped core translation after the host merges its three language fragments.
+        $coreResources = Join-Path $root 'modules/writ-core/src/main/resources'
+        $languages = @(Get-ChildItem -File (Join-Path $coreResources 'assets/writ/lang') -Filter '*.json')
+        if ($languages.Count -ne 13) { throw 'Expected 13 core languages.' }
+        foreach ($file in $languages) {
+            $path = "assets/writ/lang/$($file.Name)"
+            $entry = $zip.GetEntry($path)
+            if (!$entry) { throw "Missing $path" }
+            $reader = [System.IO.StreamReader]::new($entry.Open())
+            try { $actual = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+            $expected = [System.IO.File]::ReadAllText($file.FullName) | ConvertFrom-Json
+            foreach ($property in $expected.PSObject.Properties) {
+                if ($actual.($property.Name) -cne $property.Value) { throw "Changed core translation $($property.Name) in $path" }
+            }
+        }
+        foreach ($pattern in @('data/minecraft/writs/hero_gifts/*.json', 'data/writ/tags/items/chaos_*exclusions.json')) {
+            $files = @(Get-ChildItem -File (Join-Path $coreResources $pattern))
+            $count = if ($pattern.Contains('hero_gifts')) { 13 } else { 3 }
+            if ($files.Count -ne $count) { throw "Expected $count files matching $pattern" }
+            foreach ($file in $files) {
+                $path = $pattern.Substring(0, $pattern.LastIndexOf('/') + 1) + $file.Name
+                $entry = $zip.GetEntry($path)
+                if (!$entry) { throw "Missing $path" }
+                $reader = [System.IO.StreamReader]::new($entry.Open())
+                try { $actual = $reader.ReadToEnd() } finally { $reader.Dispose() }
+                if ($actual -cne [System.IO.File]::ReadAllText($file.FullName)) { throw "Changed data file $path" }
+            }
+        }
         $languageKeys = @(
             'item.writ.random_writ', 'item.writ.resonance_device', 'writ.effect.contract_exemption.applied', 'writ.tooltip.random.summary', 'writ.tooltip.random.use',
             'writ.tooltip.random.notice', 'writ.tooltip.chaos.summary', 'writ.tooltip.expand_hint',
