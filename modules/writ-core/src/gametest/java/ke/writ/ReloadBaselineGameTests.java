@@ -80,6 +80,18 @@ public final class ReloadBaselineGameTests {
         h.assertTrue(base.presets().size() == 128 && base.pools().size() == 6
                 && base.sources().size() == 21 && base.bosses().size() == 4,
                 "unexpected builtins " + base.presets().size() + " " + packs.stream().map(p -> p.packId()).toList());
+        // Core 1.3.1 ships an empty exclude list and no allow lists. Compare every index.
+        var expectedChaos = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKeys().stream()
+                .filter(id -> !new net.minecraft.world.item.ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(id)).isEmpty())
+                .map(Object::toString).filter(id -> !ChaosSampler.HARD_DENY.contains(id)).sorted().toList();
+        h.assertTrue(base.chaos().size() == expectedChaos.size() && base.chaos().resultSize() == expectedChaos.size(),
+                "empty tags changed chaos size");
+        for (int i = 0; i < expectedChaos.size(); i++) {
+            int index = i;
+            var pair = base.chaos().sample(bound -> index).orElseThrow();
+            h.assertTrue(pair.payment().equals(expectedChaos.get(i)) && pair.result().equals(pair.payment()),
+                    "empty tags changed chaos index " + i);
+        }
         // Project the original fields explicitly so adding optional metadata cannot change the fixture.
         new TreeMap<>(base.pools()).forEach((id, pool) -> {
             h.assertTrue(pool.color() == null, "unexpected built-in color override: " + id);

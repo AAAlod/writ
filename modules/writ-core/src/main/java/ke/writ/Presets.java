@@ -159,7 +159,10 @@ final class Presets {
         Map<String, LootRules.Source> enabledBosses = !pools.isEmpty() ? validatedBosses.enabled() : Map.of();
         var chaosWarnings = new ArrayList<String>();
         objects.keySet().stream().filter(id -> id.getPath().equals("chaos/config") && !id.getNamespace().equals(Writ.ID)).sorted().forEach(id -> chaosWarnings.add("ignored foreign config " + id));
-        ChaosSampler chaos = buildChaos(objects.get(CHAOS_CONFIG), chaosWarnings, reloadContext);
+        // An unreadable winning file must not turn a restrictive config into unrestricted pools.
+        JsonElement config = objects.get(CHAOS_CONFIG);
+        if (config == null && resources.stacks().containsKey(CHAOS_CONFIG)) config = JsonNull.INSTANCE;
+        ChaosSampler chaos = buildChaos(config, chaosWarnings, reloadContext);
         var next = new Snapshot(Map.copyOf(loaded), Set.copyOf(invalidPresets), Map.copyOf(pools), enabled, enabledBosses, candidates, chaos, Set.copyOf(selectorBlocked), resources.origins(), layers);
         if (!globalErrors.isEmpty()) Writ.LOG.warn("Contract pool diagnostics: {}", globalErrors);
         if (pools.isEmpty()) Writ.LOG.error("Natural contract loot disabled: no valid pools");

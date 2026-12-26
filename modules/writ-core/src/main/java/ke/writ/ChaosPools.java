@@ -10,11 +10,15 @@ final class ChaosPools {
                        List<String> resultAllow, Function<String, Collection<String>> resolver) {
         var warnings = new TreeSet<String>();
         var excluded = resolve(exclude, resolver, warnings);
+        excluded.addAll(resolve(List.of("#writ:chaos_exclusions"), resolver, warnings));
+        var paymentExcluded = resolve(List.of("#writ:chaos_payment_exclusions"), resolver, warnings);
+        var resultExcluded = resolve(List.of("#writ:chaos_result_exclusions"), resolver, warnings);
         var payment = paymentAllow == null ? new HashSet<>(all) : resolve(paymentAllow, resolver, warnings);
         var result = resultAllow == null ? new HashSet<>(all) : resolve(resultAllow, resolver, warnings);
         payment.retainAll(all); result.retainAll(all);
         payment.removeAll(ChaosSampler.HARD_DENY); result.removeAll(ChaosSampler.HARD_DENY);
         payment.removeAll(excluded); result.removeAll(excluded);
+        payment.removeAll(paymentExcluded); result.removeAll(resultExcluded);
         return new Pools(payment.stream().sorted().toList(), result.stream().sorted().toList(), List.copyOf(warnings));
     }
     private static Set<String> resolve(List<String> entries, Function<String, Collection<String>> resolver, Set<String> warnings) {

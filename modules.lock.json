@@ -76,7 +76,7 @@
       "tree": "33689663d91f07a9405240b8ca1cb4bf58c3f4a3"
     },
     "writ-core": {
-      "commit": "fcc883f939f85183d279ed0035547297e4a85a77",
+      "commit": "1b28acce2944c23b792b7029a4a3a37db89deec6",
       "files": {
         "src/gametest/datapack/data/probe/loot_tables/chests/isolated.json": "fab62d482f0f009c21599a01f03ed2fe600495a112759cbbba4783b8f75a0218",
         "src/gametest/datapack/data/probe/tags/items/chaos_items.json": "227c128f55bac2c3c2fb8ce420fee3805ea2ba5a1f1953f5568394515efdc927",
@@ -106,6 +106,7 @@
         "src/gametest/datapack/data/writ/writs/presets/test_unknown_rarity.json": "728437b65a8c4a080479b10e0f171a413c992ae40fda876d633c15fe49102ae7",
         "src/gametest/datapack/pack.mcmeta": "34984d8cc1bb115cf40d74f9b17c6d4f6bb67fa1252ec96832080f52d3886f7e",
         "src/gametest/java/ke/writ/BossGameTests.java": "07b47c07690f9143de88f6cc3b7bc1df799c2064517c2ca73377bf4b00f2380e",
+        "src/gametest/java/ke/writ/ChaosTagGameTests.java": "f939dde2d9fbd1a98c704add9a2769d48a40fba1a509566841a61db2d4157d6a",
         "src/gametest/java/ke/writ/ChoiceCapacityGameTests.java": "a385e08d87f3e2bd6cbf155c0295eff22a1c822c98c56df623c56066cd6ecb1f",
         "src/gametest/java/ke/writ/ContentBatch1GameTests.java": "1903afeb336bfdd5113dd442b99ee0386d6531dae30eeda5a3430063ec8707bb",
         "src/gametest/java/ke/writ/ContentBatch2GameTests.java": "899e9e4904128933dd87d6b92bac2939e77e4f4b0d38037e8ae7e5f420132ad7",
@@ -121,7 +122,7 @@
         "src/gametest/java/ke/writ/ProfessionExpansionGameTests.java": "63b618cdcfd7ca92583ddd84318bc670abc56de8cd74113cf32be135bec06516",
         "src/gametest/java/ke/writ/RandomWritGameTests.java": "890fb7651a626e5365c9b54a1bcdc03d316a7b4dd71809dd933674993be232f8",
         "src/gametest/java/ke/writ/RecipeGameTests.java": "cbc403430872951e385dee342ccedb4d04fed15acd2f186451aeff7966b081e8",
-        "src/gametest/java/ke/writ/ReloadBaselineGameTests.java": "3f00491e22c52b00aa2180805363212d1f90e1bf455c150d54414e906f8100a8",
+        "src/gametest/java/ke/writ/ReloadBaselineGameTests.java": "b882e3c2926bb64e8089bf513b4aba7e8f0501d9aa58fdb2a502b9c9c9cd9ed4",
         "src/gametest/java/ke/writ/ResourceLayerGameTests.java": "9aacc48c96f82acdbf4afbf428b2b691a3a9c4e7b4e8e14fd9ebe9cebb368ecf",
         "src/gametest/java/ke/writ/StitchedDollGameTests.java": "bae73f4c8bc3adfce66c4a7d042f3282144441c276edcb914a4dab3d23404f17",
         "src/gametest/java/ke/writ/TestRestore.java": "198f76c6f45b3c2fec45e77201c4857b7644834c3f91501fe3f90b035c9ed307",
@@ -136,7 +137,7 @@
         "src/gametest/resources/writ-builtin-131.txt": "bb2f9b4ec85d38852b00cfbe7474759f5a6c106462460366eca803065d59437a",
         "src/main/java/ke/writ/BossDrops.java": "6bc2630aa2ca3511f184e938536fefc8061df31d290f85bbc3e79c884d2c7646",
         "src/main/java/ke/writ/Chaos.java": "75c0b3702e80ef2ec0aff88f7af0c89290a674d9a5c2d433558574e511895c93",
-        "src/main/java/ke/writ/ChaosPools.java": "029e001634820d82204e90743ca37c53d3c474291e0b5f6a67223821e9b4bc34",
+        "src/main/java/ke/writ/ChaosPools.java": "6e0b52c263174f61768d6e7ee804a8c56a8a0fe5e301a3e43d63574d9da5a48e",
         "src/main/java/ke/writ/ChaosSampler.java": "dc95634711f64ffb39a2c2284b3288752346e8e5fdefa6cfae6621cb4fbaf8b0",
         "src/main/java/ke/writ/ChestLoot.java": "8261f477326eb4aea6811c4c2b03a3ed0f7708c123534c457bb9d445e0e0727a",
         "src/main/java/ke/writ/ConfigFile.java": "54688a13a1ae7bf178b236c0f3b29e9b147a6dcb22f81d7f0a958096aa09617f",
@@ -152,7 +153,7 @@
         "src/main/java/ke/writ/ObtainMode.java": "962d8b06545de45879c1c0845d62b20a45fe41655674677a2069b5d007413c3b",
         "src/main/java/ke/writ/PoolData.java": "21b2832a0801a5ab4d43dbb3bd81f530fc563b7999e023303eb7c73f0d066faf",
         "src/main/java/ke/writ/PresetChecks.java": "6195c3d5c3869f619fef38a81fa1ed92d34cf328cc8ae8d333681606ee9859ba",
-        "src/main/java/ke/writ/Presets.java": "a2955bfcac2ccc0ab2b8e1075df9504e536a9c5f81177b8a3d8a8fa481e0172c",
+        "src/main/java/ke/writ/Presets.java": "74c66a94c3074f63241ecf0be4b500cb7b7f3f8de988917e6b7dfee3213a8b59",
         "src/main/java/ke/writ/RecipeFilter.java": "c065ce7489262a1274bd182d5d63fab8020507f6360c72529a53894aa2a64b31",
         "src/main/java/ke/writ/RecipeRules.java": "0b4433cb1b927ec9b50141cb72387442fa34a6f9127ad27fc9c1d9f10d9f9226",
         "src/main/java/ke/writ/ReloadStats.java": "3dde056f4ed3148cfb1148850578a1a09bbc8e8b753fb6cc4ae24370fbfbcbcd",
@@ -330,6 +331,9 @@
         "src/main/resources/data/writ/loot_modifiers/stitched_doll_witch.json": "37204175823048d3e1ad56e639dc94948231867bb89ee6c7aa6fb276a90c8de3",
         "src/main/resources/data/writ/recipes/chaos_writ.json": "18921f8f7bc705f6293d0f01b41c56463d30ae535a58c8e6ea72111fc8dcb68b",
         "src/main/resources/data/writ/recipes/random_writ.json": "48d2b8428c10f8f46228f4c96c41effd38533e946b0ccfdf2086af88e5b1c11b",
+        "src/main/resources/data/writ/tags/items/chaos_exclusions.json": "0c615d27d6e7932dab70603593b0d4b2098f06e605c17c7e8549a677ec84ef94",
+        "src/main/resources/data/writ/tags/items/chaos_payment_exclusions.json": "0c615d27d6e7932dab70603593b0d4b2098f06e605c17c7e8549a677ec84ef94",
+        "src/main/resources/data/writ/tags/items/chaos_result_exclusions.json": "0c615d27d6e7932dab70603593b0d4b2098f06e605c17c7e8549a677ec84ef94",
         "src/main/resources/data/writ/tags/items/contract_exclusions.json": "0c615d27d6e7932dab70603593b0d4b2098f06e605c17c7e8549a677ec84ef94",
         "src/main/resources/data/writ/tags/items/log_contract_exclusions.json": "0c615d27d6e7932dab70603593b0d4b2098f06e605c17c7e8549a677ec84ef94",
         "src/main/resources/data/writ/tags/items/sapling_contract_exclusions.json": "0c615d27d6e7932dab70603593b0d4b2098f06e605c17c7e8549a677ec84ef94",
@@ -488,7 +492,7 @@
         "src/main/resources/data/writ/writs/presets/wool_supply.json": "bdf1eafa17a810ea4d1d50928fa4eceef29bbdd9efd87b0ecf38f2713b5b651a",
         "src/main/resources/pack.mcmeta": "d93d821dc235b8b4f2c1b7db3ea246b4a251a20d57eb954dfb5761544de3e07f",
         "src/test/java/ke/writ/BaselineTest.java": "5672332a57f53292697494455599e5b13bd0a4177578514afd86b9ee1b4c9cf0",
-        "src/test/java/ke/writ/ChaosPoolsTest.java": "c23f21d69d92c497b671eb3630193a7395bbe1ca3c3136b3f6e5028c7626f051",
+        "src/test/java/ke/writ/ChaosPoolsTest.java": "35052344b7902cdd49db07d1f4491f7531ce448769eb339d855ebf8d66813464",
         "src/test/java/ke/writ/ConfigFileTest.java": "21fc247e4406bfe1939a71d68656c4f687514ff066f515a6604478c5e0927b7b",
         "src/test/java/ke/writ/HeroGiftsTest.java": "3c05ffef58912a5ba843bfc290bda5091e4174061ccf15e4547695e000ff6123",
         "src/test/java/ke/writ/ItemNbtTest.java": "da932ac4585af9586e66707eacfdd3475ca64ae2230f6a4781973be25fa1f5fd",
@@ -508,7 +512,7 @@
         "src/test/resources/migration/mason-premerge.json": "0ebe61c223fe41f70d96a702f7013332b9c8e47a6f06b7ab8212f4e12f4045f4",
         "src/test/resources/migration/trade-system-before.json": "05511aa397798891c71e8d78b9051fffa1247a502913490740bfcc0cd9894690"
       },
-      "tree": "6c3f6a755a5f6ffc303691ba3c074021ca8ddb3e"
+      "tree": "e42783c451246b7f1c0fa88dd09b252f2b482e5b"
     }
   },
   "schema": 1
