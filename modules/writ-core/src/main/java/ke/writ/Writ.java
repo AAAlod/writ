@@ -72,14 +72,15 @@ public final class Writ {
     private static volatile ChaosParams chaosParameters = new ChaosParams(12, 0, 0.05f);
     static ChaosParams chaosParameters() { return chaosParameters; }
     record HeroGiftParams(boolean enabled, int randomPercent, int chaosPercent, boolean valid) { }
+    private static boolean invalidGiftConfig;
     private static volatile HeroGiftParams heroGiftParams = new HeroGiftParams(false, 0, 0, false);
     static HeroGiftParams heroGiftParameters() { return heroGiftParams; }
     static double generalLootChance() { return GENERAL_LOOT_CHANCE.get(); }
     static void refreshHeroGiftParameters() {
         boolean enabled = HERO_GIFTS_ENABLED.get();
         int random = HERO_GIFTS_RANDOM.get(), chaos = HERO_GIFTS_CHAOS.get();
-        boolean valid = random >= 0 && chaos >= 0 && (long) random + chaos <= 100;
-        if (!valid) LOG.error("Invalid hero_gifts percentages: random_percent={}, chaos_percent={}; hero gift replacement disabled", random, chaos);
+        boolean valid = !invalidGiftConfig && random >= 0 && chaos >= 0 && (long) random + chaos <= 100;
+        if (!valid && !invalidGiftConfig) LOG.error("Invalid hero_gifts percentages: random_percent={}, chaos_percent={}; hero gift replacement disabled", random, chaos);
         heroGiftParams = new HeroGiftParams(enabled, random, chaos, valid);
     }
     static {
@@ -138,6 +139,10 @@ public final class Writ {
         Path configPath = FMLPaths.CONFIGDIR.get().resolve("writ-common.toml");
         ConfigFile.LoadResult loaded = ConfigFile.load(CONFIG, configPath, CONFIG_SCHEMA_VERSION);
         switch (loaded.status()) {
+            case INVALID_GIFTS -> {
+                invalidGiftConfig = true;
+                LOG.error("{} Hero gift replacement disabled until restart.", loaded.message());
+            }
             case INCOMPATIBLE -> throw new IllegalStateException("Writ config " + configPath + " is newer than this Writ version: " + loaded.message());
             case FAILED -> throw new IllegalStateException("Cannot load Writ config " + configPath + ": " + loaded.message());
             case CREATED, UPGRADED, CORRECTED -> LOG.info("Writ config {}: {} ({})", configPath, loaded.status(), loaded.message());

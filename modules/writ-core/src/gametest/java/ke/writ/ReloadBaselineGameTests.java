@@ -77,6 +77,7 @@ public final class ReloadBaselineGameTests {
         load(presets, manager);
         var lines = new ArrayList<String>();
         var base = presets.currentSnapshot();
+        HeroGiftsGameTests.verifyDefaults(h, base);
         h.assertTrue(base.presets().size() == 128 && base.pools().size() == 6
                 && base.sources().size() == 21 && base.bosses().size() == 4,
                 "unexpected builtins " + base.presets().size() + " " + packs.stream().map(p -> p.packId()).toList());
@@ -113,7 +114,13 @@ public final class ReloadBaselineGameTests {
             lines.add("general " + ids(s.candidates().stream().filter(c ->
                     s.presets().get(ResourceLocation.parse(c.id())).generalLoot()
                     && "rarity".equals(s.pools().get(c.rarity()).kind()) && s.rarities().get(c.rarity()) > 0).toList()));
-            for (var profession : new TreeSet<>(Presets.validProfessions()))
+            // The additional GameTest profession has no 1.3.1 reference line. Check it separately.
+            var professions = new TreeSet<>(Presets.validProfessions());
+            h.assertTrue(professions.remove(GiftProfessionFixture.ID) && professions.size() == 13, "unexpected registry for baseline");
+            for (var candidate : Presets.randomCandidates(s, GiftProfessionFixture.ID))
+                h.assertTrue(s.presets().get(ResourceLocation.parse(candidate.id())).professions().isEmpty(),
+                        "test farmer inherited a restricted vanilla profession");
+            for (var profession : professions)
                 lines.add("random " + profession + " " + ids(Presets.randomCandidates(s, profession)));
             for (var group : List.of(s.sources(), s.bosses())) {
                 for (var source : new TreeMap<>(group).values()) {

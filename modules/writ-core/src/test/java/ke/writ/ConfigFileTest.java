@@ -351,4 +351,25 @@ class ConfigFileTest {
         write(file(), "broken = ["); write(dir.resolve("config.toml.abandoned.tmp"), VALID);
         assertEquals(ConfigFile.Status.FAILED, load().status());
     }
+
+    @Test void invalidGiftSettingsCannotBeSilentlyReplacedByForgeDefaults() throws Exception {
+        var builder = new ForgeConfigSpec.Builder();
+        builder.defineInRange("schema_version", 1, 0, Integer.MAX_VALUE);
+        builder.push("hero_gifts");
+        builder.define("enabled", true);
+        builder.defineInRange("random_percent", 8, 0, 100);
+        builder.defineInRange("chaos_percent", 2, 0, 100);
+        builder.pop();
+        var actual = builder.build();
+        for (String bad : java.util.List.of("random_percent = 101", "chaos_percent = -3", "random_percent = 2.5",
+                "enabled = 0", "chaos_percent = '5'")) {
+            String text = "schema_version = 1\n[hero_gifts]\n" + bad + "\n";
+            write(file(), text);
+            var result = ConfigFile.load(actual, file(), 1);
+            assertEquals(ConfigFile.Status.INVALID_GIFTS, result.status(), result.message());
+            assertEquals(text, Files.readString(file()));
+        }
+        write(file(), "schema_version = 1\n[hero_gifts]\nenabled = true\nrandom_percent = 8\nchaos_percent = 2\n");
+        assertEquals(ConfigFile.Status.LOADED, ConfigFile.load(actual, file(), 1).status());
+    }
 }

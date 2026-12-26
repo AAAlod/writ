@@ -17,7 +17,7 @@ import net.minecraftforge.common.ForgeConfigSpec;
 
 /** Loads one standalone config; never passes a file-backed config to Forge. */
 final class ConfigFile {
-    enum Status { CREATED, LOADED, UPGRADED, CORRECTED, SAVE_FAILED, BACKUP_FAILED, USING_BACKUP, INCOMPATIBLE, FAILED }
+    enum Status { CREATED, LOADED, UPGRADED, CORRECTED, SAVE_FAILED, BACKUP_FAILED, USING_BACKUP, INVALID_GIFTS, INCOMPATIBLE, FAILED }
     record LoadResult(CommentedConfig config, Status status, String message) { }
 
     @FunctionalInterface
@@ -92,6 +92,8 @@ final class ConfigFile {
                 }
             }
 
+            // Remember malformed values before Forge can silently clamp them or substitute defaults.
+            String giftError = spec.getSpec().contains("hero_gifts") ? giftError(config) : null;
             int version = version(config);
             boolean schemaUpgrade = version < currentSchemaVersion;
             AtomicInteger valueCorrections = new AtomicInteger();
@@ -103,6 +105,9 @@ final class ConfigFile {
             spec.setConfig(config);
             if (!spec.isCorrect(config) || version(config) != currentSchemaVersion)
                 return new LoadResult(config, Status.FAILED, "Spec does not accept current schema_version");
+            if (giftError != null)
+                return new LoadResult(config, Status.INVALID_GIFTS, giftError + " in "
+                        + (recoverySource == null ? target : recoverySource) + ". File left unchanged.");
             if (recoverySource != null)
                 return new LoadResult(config, Status.USING_BACKUP,
                         "Using " + recoverySource + " in memory; " + target + " left unchanged");
@@ -175,6 +180,23 @@ final class ConfigFile {
         } catch (Exception e) {
             return new LoadResult(null, Status.FAILED, "Cannot load config: " + e);
         }
+    }
+
+    private static String giftError(CommentedConfig config) {
+        Object section = config.get("hero_gifts");
+        if (section == null) return null;
+        if (!(section instanceof com.electronwill.nightconfig.core.UnmodifiableConfig gifts))
+            return "hero_gifts must be a table";
+        if (gifts.contains("enabled") && !(gifts.get("enabled") instanceof Boolean))
+            return "hero_gifts.enabled must be boolean";
+        for (String key : new String[]{"random_percent", "chaos_percent"}) {
+            Object value = gifts.get(key);
+            if (value == null) continue;
+            if (!(value instanceof Integer || value instanceof Long) || ((Number) value).longValue() < 0
+                    || ((Number) value).longValue() > 100)
+                return "hero_gifts." + key + " must be an integer from 0 to 100";
+        }
+        return null;
     }
 
     private static Path quarantine(Path staging) throws IOException {

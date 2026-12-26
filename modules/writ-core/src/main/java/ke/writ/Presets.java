@@ -37,18 +37,18 @@ final class Presets {
     }
     record Snapshot(Map<ResourceLocation, Preset> presets, Set<ResourceLocation> invalidPresets, Map<String, PoolData.Pool> pools,
                     LootRules.Sources chests, LootRules.Sources entities, List<LootRules.Candidate> candidates, ChaosSampler chaos, Set<ResourceLocation> selectorBlocked,
-                    Map<ResourceLocation, List<WritResources.Origin>> origins, WritLayers.State layers, LootRules.Rolls rolls) {
+                    Map<ResourceLocation, List<WritResources.Origin>> origins, WritLayers.State layers, GiftData gifts, LootRules.Rolls rolls) {
         Snapshot(Map<ResourceLocation, Preset> presets, Set<ResourceLocation> invalidPresets, Map<String, PoolData.Pool> pools,
                  LootRules.Sources chests, LootRules.Sources entities, List<LootRules.Candidate> candidates,
                  ChaosSampler chaos, Set<ResourceLocation> selectorBlocked, Map<ResourceLocation, List<WritResources.Origin>> origins,
-                 WritLayers.State layers) {
-            this(presets, invalidPresets, pools, chests, entities, candidates, chaos, selectorBlocked, origins, layers,
+                 WritLayers.State layers, GiftData gifts) {
+            this(presets, invalidPresets, pools, chests, entities, candidates, chaos, selectorBlocked, origins, layers, gifts,
                     LootRules.Rolls.build(chests, entities, candidates, poolWeights(pools)));
         }
         Snapshot(Map<ResourceLocation, Preset> presets, Set<ResourceLocation> invalidPresets, Map<String, PoolData.Pool> pools,
                  Map<String, LootRules.Source> sources, Map<String, LootRules.Source> bosses, List<LootRules.Candidate> candidates,
                  ChaosSampler chaos, Set<ResourceLocation> selectorBlocked, Map<ResourceLocation, List<WritResources.Origin>> origins) {
-            this(presets, invalidPresets, pools, new LootRules.Sources(sources), new LootRules.Sources(bosses), candidates, chaos, selectorBlocked, origins, WritLayers.State.EMPTY);
+            this(presets, invalidPresets, pools, new LootRules.Sources(sources), new LootRules.Sources(bosses), candidates, chaos, selectorBlocked, origins, WritLayers.State.EMPTY, GiftData.EMPTY);
         }
 
         Map<String, LootRules.Source> sources() { return chests.enabled(); }
@@ -177,7 +177,9 @@ final class Presets {
         JsonElement config = objects.get(CHAOS_CONFIG);
         if (config == null && resources.stacks().containsKey(CHAOS_CONFIG)) config = JsonNull.INSTANCE;
         ChaosSampler chaos = buildChaos(config, chaosWarnings, reloadContext);
-        var next = new Snapshot(Map.copyOf(loaded), Set.copyOf(invalidPresets), Map.copyOf(pools), chests, entities, candidates, chaos, Set.copyOf(selectorBlocked), resources.origins(), layers);
+        var gifts = GiftData.load(resolved, manager, validProfessions(), Writ.heroGiftParameters());
+        if (!gifts.errors().isEmpty()) Writ.LOG.warn("Invalid hero gift mappings: {}", gifts.errors());
+        var next = new Snapshot(Map.copyOf(loaded), Set.copyOf(invalidPresets), Map.copyOf(pools), chests, entities, candidates, chaos, Set.copyOf(selectorBlocked), resources.origins(), layers, gifts);
         if (!globalErrors.isEmpty()) Writ.LOG.warn("Contract pool diagnostics: {}", globalErrors);
         if (pools.isEmpty()) Writ.LOG.error("Natural contract loot disabled: no valid pools");
         if (!presetErrors.isEmpty()) Writ.LOG.error("Discarded contract presets: {}", presetErrors);
@@ -210,7 +212,7 @@ final class Presets {
         modeReady = true;
         if (resourcesReady) {
             Snapshot old = snapshot;
-            snapshot = new Snapshot(old.presets(), old.invalidPresets(), old.pools(), old.chests(), old.entities(), candidates(old.presets(), old.pools(), mode, old.selectorBlocked(), old.layers()), old.chaos(), old.selectorBlocked(), old.origins(), old.layers());
+            snapshot = new Snapshot(old.presets(), old.invalidPresets(), old.pools(), old.chests(), old.entities(), candidates(old.presets(), old.pools(), mode, old.selectorBlocked(), old.layers()), old.chaos(), old.selectorBlocked(), old.origins(), old.layers(), old.gifts());
             logModeAndReachability(snapshot);
         }
     }

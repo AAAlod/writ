@@ -29,6 +29,21 @@ import net.minecraftforge.registries.ForgeRegistries;
 @GameTestHolder(Writ.ID)
 @PrefixGameTestTemplate(false)
 public final class HeroGiftsGameTests {
+    // Frozen 1.3.1 whitelist, independent of the new data files.
+    private static final java.util.Set<String> GIFT_TABLES = java.util.Set.of(
+        "minecraft:gameplay/hero_of_the_village/armorer_gift",
+        "minecraft:gameplay/hero_of_the_village/butcher_gift",
+        "minecraft:gameplay/hero_of_the_village/cartographer_gift",
+        "minecraft:gameplay/hero_of_the_village/cleric_gift",
+        "minecraft:gameplay/hero_of_the_village/farmer_gift",
+        "minecraft:gameplay/hero_of_the_village/fisherman_gift",
+        "minecraft:gameplay/hero_of_the_village/fletcher_gift",
+        "minecraft:gameplay/hero_of_the_village/leatherworker_gift",
+        "minecraft:gameplay/hero_of_the_village/librarian_gift",
+        "minecraft:gameplay/hero_of_the_village/mason_gift",
+        "minecraft:gameplay/hero_of_the_village/shepherd_gift",
+        "minecraft:gameplay/hero_of_the_village/toolsmith_gift",
+        "minecraft:gameplay/hero_of_the_village/weaponsmith_gift");
     private static final ResourceLocation FARMER_GIFT = new ResourceLocation("minecraft", "gameplay/hero_of_the_village/farmer_gift");
 
     // TestRestore reports failures from a future; propagate them on a GameTest tick instead.
@@ -229,9 +244,171 @@ public final class HeroGiftsGameTests {
 
     @GameTest(template = "empty")
     public static void heroGiftTableWhitelist(GameTestHelper h) {
-        h.assertTrue(HeroGifts.GIFT_TABLES.size() == 13, "expected 13 hero gift tables");
-        for (var id : HeroGifts.GIFT_TABLES)
-            h.assertTrue(id.startsWith("minecraft:gameplay/hero_of_the_village/"), "unexpected table: " + id);
+        verifyDefaults(h, Presets.INSTANCE.currentSnapshot());
+        h.succeed();
+    }
+
+    static void verifyDefaults(GameTestHelper h, Presets.Snapshot snapshot) {
+        var gifts = snapshot.gifts();
+        h.assertTrue(gifts.mappings().size() == 13 && gifts.errors().isEmpty(), "expected 13 hero gift mappings " + gifts);
+        for (String table : GIFT_TABLES) {
+            String name = table.substring(table.lastIndexOf('/') + 1, table.length() - "_gift".length());
+            var mapping = gifts.mappings().get(ResourceLocation.parse("minecraft:" + name));
+            h.assertTrue(mapping != null && mapping.enabled() && mapping.tables().equals(List.of(table))
+                    && mapping.random() == null && mapping.chaos() == null, "changed 1.3.1 gift " + table);
+        }
+    }
+
+    @GameTest(template = "empty", batch = "isolated_vanillaHeroThrow")
+    public static void vanillaHeroThrow(GameTestHelper h) throws Exception {
+        var config = Config.capture();
+        try {
+            config.set(true, 100, 0);
+            var v = farmer(h);
+            var hero = h.makeMockSurvivalPlayer();
+            hero.setPos(v.getX() + 1, v.getY(), v.getZ());
+            hero.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.HERO_OF_THE_VILLAGE, 600));
+            v.getBrain().setMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.NEAREST_VISIBLE_PLAYER, hero);
+            class Gift extends net.minecraft.world.entity.ai.behavior.GiveGiftToHero {
+                Gift() { super(100); }
+                void runGift() {
+                    long now = h.getLevel().getGameTime();
+                    start(h.getLevel(), v, now);
+                    tick(h.getLevel(), v, now + 21);
+                    stop(h.getLevel(), v, now + 22);
+                }
+            }
+            var area = v.getBoundingBox().inflate(3);
+            var type = net.minecraft.world.entity.item.ItemEntity.class;
+            var before = h.getLevel().getEntitiesOfClass(type, area);
+            new Gift().runGift();
+            var thrown = h.getLevel().getEntitiesOfClass(type, area).stream().filter(e -> !before.contains(e)).toList();
+            replacement(h, thrown.stream().map(e -> e.getItem()).toList(), Writ.RANDOM.get());
+            thrown.forEach(Entity::discard);
+        } finally { config.restore(); }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "isolated_giftMappings")
+    public static void reloadGiftOverrides(GameTestHelper h) throws Exception {
+        var config = Config.capture();
+        var reporter = reportingHelper(h);
+        var server = h.getLevel().getServer();
+        var base = server.getWorldPath(LevelResource.ROOT).resolve("datapacks/baseline-tests/data/minecraft/writs/hero_gifts");
+        var files = new java.util.ArrayList<Path>();
+        TestRestore.Action restore = () -> {
+            try { for (var path : files) Files.deleteIfExists(path); }
+            finally { config.restore(); }
+        };
+        TestRestore.Action verify = () -> verifyDefaults(h, Presets.INSTANCE.currentSnapshot());
+        try {
+            Files.createDirectories(base);
+            config.set(true, 8, 2);
+            // Changing the config object alone must not change running settings at /reload.
+            config.chaos().set(90);
+            String tables = "'loot_tables':['" + FARMER_GIFT + "','minecraft:gameplay/cat_morning_gift']";
+            var overrides = java.util.Map.of(
+                    "farmer", "{" + tables + ",'enabled':true,'random_percent':100,'chaos_percent':0}",
+                    "librarian", "{'loot_table':'" + FARMER_GIFT + "','chaos_percent':100,'random_percent':0}",
+                    "cleric", "{'enabled':false}",
+                    "mason", "{'random_percent':1}",
+                    "fisherman", "{" + tables + ",'random_percent':99}",
+                    "toolsmith", "{" + tables + ",'random_percent':60}",
+                    "butcher", "{'loot_table':'probe:missing'}");
+            var foreign = base.getParent().getParent().getParent().resolve("writ/writs/hero_gifts/farmer.json");
+            Files.createDirectories(foreign.getParent());
+            Files.writeString(foreign, overrides.get("librarian").replace((char) 39, '"'), java.nio.file.StandardOpenOption.CREATE_NEW);
+            files.add(foreign);
+            for (var entry : overrides.entrySet()) {
+                var path = base.resolve(entry.getKey() + ".json");
+                Files.writeString(path, entry.getValue().replace((char) 39, '"'), java.nio.file.StandardOpenOption.CREATE_NEW);
+                files.add(path);
+            }
+            server.reloadResources(server.getPackRepository().getSelectedIds()).whenComplete((unused, failure) -> server.execute(() -> {
+                try {
+                    if (failure != null) throw new IllegalStateException(failure);
+                    var gifts = Presets.INSTANCE.currentSnapshot().gifts();
+                    h.assertTrue(Writ.heroGiftParameters().chaosPercent() == 2, "reload refreshed startup config");
+                    h.assertTrue(gifts.errors().size() == 3
+                            && gifts.errors().get(ResourceLocation.parse("minecraft:fisherman")).contains("101")
+                            && gifts.errors().get(ResourceLocation.parse("minecraft:mason")).contains("copy")
+                            && gifts.errors().get(ResourceLocation.parse("minecraft:butcher")).contains("missing"),
+                            "wrong isolated errors " + gifts.errors());
+                    var v = farmer(h);
+                    replacement(h, generate(h, FARMER_GIFT, v), Writ.RANDOM.get());
+                    replacement(h, generate(h, ResourceLocation.parse("minecraft:gameplay/cat_morning_gift"), v), Writ.RANDOM.get());
+                    config.set(false, 8, 2);
+                    original(h, generate(h, FARMER_GIFT, v), "local enabled bypassed global switch");
+                    config.set(true, 99, 2);
+                    original(h, generate(h, FARMER_GIFT, v), "local rates bypassed invalid global");
+                    config.set(true, 8, 2);
+                    var foreignFarmer = ForgeRegistries.VILLAGER_PROFESSIONS.getValue(GiftProfessionFixture.ID);
+                    h.assertTrue(foreignFarmer != null && foreignFarmer != VillagerProfession.FARMER, "fixture not registered");
+                    v.setVillagerData(v.getVillagerData().setProfession(foreignFarmer));
+                    replacement(h, generate(h, FARMER_GIFT, v), Writ.CHAOS.get());
+                    v.setVillagerData(v.getVillagerData().setProfession(VillagerProfession.LIBRARIAN));
+                    replacement(h, generate(h, FARMER_GIFT, v), Writ.CHAOS.get());
+                    original(h, generate(h, ResourceLocation.parse("minecraft:gameplay/hero_of_the_village/librarian_gift"), v), "implicit fallback");
+                    v.setVillagerData(v.getVillagerData().setProfession(VillagerProfession.FISHERMAN));
+                    original(h, generate(h, FARMER_GIFT, v), "inherited sum exceeded 100");
+                    config.set(true, 100, 0);
+                    v.setVillagerData(v.getVillagerData().setProfession(VillagerProfession.CLERIC));
+                    original(h, generate(h, ResourceLocation.parse("minecraft:gameplay/hero_of_the_village/cleric_gift"), v), "disabled mapping");
+                    TestRestore.finish(reporter, restore, verify, null);
+                } catch (Throwable e) { TestRestore.finish(reporter, restore, verify, e); }
+            }));
+        } catch (Throwable e) { TestRestore.finish(reporter, restore, verify, e); }
+    }
+
+    @GameTest(template = "empty")
+    public static void giftLayersAndWholeReplacement(GameTestHelper h) throws Exception {
+        try (var packs = new LifecycleGameTests.Packs()) {
+            String file = "minecraft/writs/hero_gifts/farmer";
+            String low = "{'loot_table':'probe:first','random_percent':100,'chaos_percent':0}";
+            String skip = "{'conditions':[{'type':'forge:mod_loaded','modid':'absent_probe'}],'loot_table':'missing:gift'}";
+            String preset = ResourceLayerGameTests.trade(8).replaceFirst("[{]", "{'allowed_professions':['minecraft:librarian'],");
+            var id = ResourceLocation.parse("minecraft:farmer");
+            packs.file(0, "probe/loot_tables/first", "{}");
+            packs.file(0, file, low);
+            packs.file(1, file, skip);
+            packs.file(1, "unknown/writs/hero_gifts/absent", skip);
+            for (String name : List.of("none", "nitwit", "unknown")) packs.file(0, "minecraft/writs/hero_gifts/" + name, low);
+            var s = packs.load(preset, preset);
+            var mapping = s.gifts().mappings().get(id);
+            h.assertTrue(mapping != null && mapping.tables().equals(List.of("probe:first"))
+                    && s.gifts().skipped().contains(ResourceLocation.parse("unknown:absent"))
+                    && s.gifts().errors().size() == 3, "condition or profession validation " + s.gifts());
+            h.assertTrue(Presets.randomCandidates(s, id).isEmpty() && Presets.hasAnyUsableRandomCandidate(s),
+                    "expected librarian-only random pool");
+            var original = it.unimi.dsi.fastutil.objects.ObjectArrayList.of(new ItemStack(net.minecraft.world.item.Items.APPLE, 3),
+                    new ItemStack(net.minecraft.world.item.Items.BREAD, 4));
+            var global = new Writ.HeroGiftParams(true, 8, 2, true);
+            var rng = net.minecraft.util.RandomSource.create(7);
+            var reference = net.minecraft.util.RandomSource.create(7);
+            var empty = new it.unimi.dsi.fastutil.objects.ObjectArrayList<ItemStack>();
+            h.assertTrue(HeroGifts.replace(empty, s, mapping, global, rng) == empty, "empty gift replaced");
+            replacement(h, HeroGifts.replace(original, s, mapping, global, rng), Writ.RANDOM.get());
+            reference.nextInt(100);
+            h.assertTrue(rng.nextLong() == reference.nextLong() && original.size() == 2 && original.get(1).getCount() == 4,
+                    "integer roll count or input changed");
+            packs.file(1, file, "{'loot_table':'probe:first','chaos_percent':0.5}");
+            s = packs.load(preset, preset);
+            mapping = s.gifts().mappings().get(id);
+            h.assertTrue(mapping.random() == null && mapping.resolve(global).total().doubleValue() == 8.5,
+                    "probability leaked from lower layer");
+            HeroGifts.replace(original, s, mapping, global, rng);
+            reference.nextDouble();
+            h.assertTrue(rng.nextLong() == reference.nextLong(), "fractional roll count changed");
+            for (String bad : List.of("{'enabled':true}", "{'conditions':[{'type':'probe:missing'}]}", "{")) {
+                packs.file(1, file, bad);
+                s = packs.load(preset, preset);
+                h.assertTrue(!s.gifts().mappings().containsKey(id) && s.gifts().errors().containsKey(id),
+                        "broken override revived previous or lower mapping");
+            }
+            packs.file(1, file, "{'enabled':false}");
+            h.assertFalse(packs.load(preset, preset).gifts().mappings().get(id).enabled(), "disable ignored");
+            h.assertTrue(packs.load(preset).gifts().mappings().get(id).enabled(), "removed override persisted");
+        }
         h.succeed();
     }
 }

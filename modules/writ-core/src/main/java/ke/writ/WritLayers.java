@@ -23,6 +23,8 @@ final class WritLayers {
     private final ICondition.IContext context;
     final Map<ResourceLocation, JsonElement> objects = new TreeMap<>();
     final Set<ResourceLocation> invalid = new HashSet<>();
+    final Map<ResourceLocation, String> giftErrors = new TreeMap<>();
+    final Set<ResourceLocation> skippedGifts = new HashSet<>();
     final Set<String> skippedPools = new HashSet<>();
     final List<String> errors = new ArrayList<>();
     private final List<String> skipped = new ArrayList<>();
@@ -36,7 +38,8 @@ final class WritLayers {
             String path = resource.getPath();
             if (path.startsWith("presets/")) {
                 preset(resource, resource.withPath(path.substring("presets/".length())), stack);
-            } else if (path.startsWith("loot/pools/") || path.startsWith("loot/sources/") || path.startsWith("loot/bosses/")) {
+            } else if (path.startsWith("loot/pools/") || path.startsWith("loot/sources/") || path.startsWith("loot/bosses/")
+                    || path.startsWith(GiftData.PREFIX)) {
                 firstMatching(resource, stack);
             } else {
                 var top = stack.get(stack.size() - 1);
@@ -72,6 +75,7 @@ final class WritLayers {
     }
 
     private void firstMatching(ResourceLocation resource, List<WritResources.Layer> stack) {
+        boolean gift = resource.getPath().startsWith(GiftData.PREFIX);
         boolean pool = resource.getPath().startsWith("loot/pools/");
         for (int i = stack.size() - 1; i >= 0; i--) {
             var layer = stack.get(i);
@@ -83,11 +87,13 @@ final class WritLayers {
                 return;
             } catch (RuntimeException e) {
                 errors.add(layer.origin() + ": " + e.getMessage());
+                if (gift) giftErrors.put(GiftData.profession(resource), layer.origin() + ": " + e.getMessage());
                 // Keep an invalid standalone pool from reviving a legacy global entry.
                 if (pool) objects.put(resource, JsonNull.INSTANCE);
                 return;
             }
         }
+        if (gift) skippedGifts.add(GiftData.profession(resource));
         if (pool) skippedPools.add(resource.withPath(resource.getPath().substring("loot/pools/".length())).toString());
     }
 
