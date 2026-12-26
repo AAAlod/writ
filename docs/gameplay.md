@@ -42,6 +42,8 @@ All three items appear in the **Writ** creative tab. The trade writ there is *bl
 
 When a chest in one of the supported structures generates its loot (normally when it is first opened), Writ makes **two independent special attempts** to add a trade writ, each with that structure's chance. Structure-specific attempts can produce duplicate writs.
 
+A pack can also add independent sources to the same chest. Each gets one extra roll.
+
 Each structure favors certain tiers and kinds of trades: a desert pyramid leans toward masonry and desert trades, a Nether fortress toward Nether materials. See [Structure sources](#structure-sources).
 
 ### General Overworld loot
@@ -68,6 +70,8 @@ Four trade writs in any arrangement, in a 2×2 or 3×3 grid, craft one random wr
 ### Hero of the Village gifts
 
 When a villager of one of the 13 vanilla trading professions throws a gift to a player with Hero of the Village, the gift can be replaced by a writ. By default: 90% the normal gift, 8% a random writ, 2% a chaos writ. If the server currently has no usable random or chaos trades, that share keeps the normal gift. The server can change or disable this (see [Server settings](#server-settings)), and it works the same in both obtain modes.
+
+Packs can change gift tables and rates by profession. Omitted rates use server defaults. A global disable applies to every profession. You can take a Random Writ to a villager of another profession.
 
 ### Chaos writs and obtain modes
 
@@ -142,6 +146,8 @@ The tooltip shows the stored trade preview, which can be refreshed by confirming
 
 Trade writs come in five tiers, each with its own name color.
 
+The table shows built-in tiers. Packs can customize pool colors. Existing writs keep the saved color and preview until you successfully confirm a choice again.
+
 | Tier | Name | Color | What to expect |
 |---|---|---|---|
 | N | Common | White | Everyday bulk goods: building blocks, food, maps, coal. |
@@ -159,6 +165,8 @@ Writ tiers are separate from vanilla item rarity. Chaos Writ Unlock has no tier;
 Some trade writs offer several versions of one trade. *Terracotta Supply* offers plain terracotta or any of the 16 dyed colors; *Glass Supply* lets you buy glass outright or bring your own sand to have it smelted. Such a writ shows a line like **Choice: Blue Terracotta (13/17)**.
 
 Hold the writ and use it while looking at **empty space** to open the trade selector. Scroll the list or search by option name, choice ID, or the name or ID of an item in the trade. Click an option to preview its payments and result on the parchment. Searching keeps your selection. You cannot save while the results are empty. Click the wax seal to save, or press Enter when the search field is unfocused. Press Esc to close without saving. The inventory key (E by default) also closes the screen while the search field is unfocused.
+
+When trade settings differ, hover over a choice to compare uses per restock, villager XP per trade and price multiplier. Reopen the selector after a server datapack reload before confirming.
 
 A choice applies to the **whole stack** in your hand. To set different choices, split the stack first. Writs with different choices do not stack.
 
@@ -185,6 +193,8 @@ When a villager signs a chaos writ, the server rolls a trade:
 - By default the trade can be used 12 times before restocking and each completed trade grants the villager 0 trading XP. Both are server settings.
 
 Air, certain technical items such as command blocks, and the three writ items can never be drawn. See the [full exclusion rules](datapacks.md#chaos-configuration). Other technical items, such as barriers, light blocks and debug sticks, can be drawn unless the server excludes them.
+
+Packs can exclude an item from payments, results or both. Changes to exclusion tags affect newly generated trades.
 
 Keep in mind:
 
@@ -424,7 +434,16 @@ The server's data leaves nothing to draw from. Tell the server owner; the writ i
 The server's data may have changed since the preview was stored. Signing uses the current definition, and the actual price also follows vanilla trading price adjustments.
 
 **The tooltip says "No preview available for this trade".**
-The writ was probably created with a command and has no stored preview. A valid static preset can still be signed; a dynamic preset needs a valid selected item. Confirm a choice in the selector if necessary.
+A vanilla `/give` command that only sets the preset ID may leave the preview empty. A valid static trade can still be signed. Dynamic trades need a valid item choice. Use the writ in the air to confirm one if needed. Administrators can issue a writ with a preview using `/writ give`.
+
+**Can I still sign an old writ?**
+
+- A pause stops new distribution. Valid existing writs still allow signing and reselection. A hard disable blocks both. Villagers keep signed trades in either case.
+- If the choice list or preview data exceeds the limit, a valid current choice can still be signed. Before you can reselect, an administrator must reduce the list or preview size and reload.
+
+**How can an administrator check?**
+
+With permission level 2, use `/writ inspect hand` for the main-hand writ and `/writ stats errors` for loading errors. With the example pack installed, test delivery using `/writ give @s example:apple`. See [Administration](datapacks.md#administration).
 
 **Using the writ in the air does nothing.**
 Look at empty space beyond reach and check that the writ offers another choice or has an outdated choice to recover. The tooltip may reflect older data after a reload. Spectator mode cannot open the selector.
