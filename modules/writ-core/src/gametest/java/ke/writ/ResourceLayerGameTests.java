@@ -100,6 +100,39 @@ public final class ResourceLayerGameTests {
         }
     }
 
+    private static void verifyShorthand(GameTestHelper h, Fixture f) throws IOException {
+        var presets = new Presets();
+        String definition = """
+                {"trade":{"cost_a":"minecraft:emerald","result":"minecraft:apple"},
+                 "variants":[{"id":"training","villager_xp":30,"price_multiplier":0,"max_uses":3}]}
+                """;
+        f.folder("high", definition);
+        try (var manager = f.open("low", "high")) {
+            ReloadBaselineGameTests.load(presets, manager);
+            var snapshot = presets.currentSnapshot();
+            var p = snapshot.presets().get(PRESET);
+            h.assertTrue(p.weight() == 0 && p.rarity().equals("writ:n") && snapshot.candidates().isEmpty(),
+                    "default trade entered weighted selection");
+            var contract = presets.contractFor(snapshot, PRESET.toString());
+            var villager = h.spawn(net.minecraft.world.entity.EntityType.VILLAGER, new net.minecraft.core.BlockPos(1, 1, 1));
+            var base = presets.offer(contract, villager);
+            h.assertTrue(base.getMaxUses() == 8 && base.getXp() == 1 && base.getPriceMultiplier() == 0.05f, "bad defaults");
+            h.assertTrue(Presets.selectVariant(snapshot, p, contract, "training"), "selection failed");
+            var offer = presets.offer(contract, villager);
+            h.assertTrue(offer.getMaxUses() == 3 && offer.getXp() == 30 && offer.getPriceMultiplier() == 0,
+                    "selected parameters lost");
+            var saved = contract.copy();
+            f.folder("high", definition.replace("villager_xp", "villager_exp"));
+            ReloadBaselineGameTests.load(presets, manager);
+            h.assertTrue(presets.currentSnapshot().invalidPresets().contains(PRESET) && presets.offer(contract, villager) == null,
+                    "invalid field silently ignored or lower layer used");
+            f.folder("high", definition);
+            ReloadBaselineGameTests.load(presets, manager);
+            h.assertTrue(presets.offer(contract, villager).getXp() == 30 && saved.getTag().equals(contract.getTag())
+                    && offer.getXp() == 30, "repair lost selection or changed held item");
+        }
+    }
+
     @GameTest(template = "empty")
     public static void packPriority(GameTestHelper h) throws IOException {
         var f = new Fixture(Files.createTempDirectory(Path.of("."), "writ-layer-"));
@@ -128,6 +161,7 @@ public final class ResourceLayerGameTests {
                 h.assertTrue(manager.getResource(FILE).orElseThrow().sourcePackId().equals("low"), "reorder ignored");
             }
             verifyReload(h, f);
+            verifyShorthand(h, f);
             for (String path : List.of("loot/pools", "loot/bosses", "loot/sources", "hero_gifts", "chaos")) {
                 for (String pack : List.of("high", "low")) {
                     Path file = f.root.resolve(pack + "/data/probe/writs/" + path + "/sample.json");

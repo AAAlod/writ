@@ -37,6 +37,9 @@ public final class DatapackCapabilityGameTests {
         var snapshot = Presets.INSTANCE.currentSnapshot();
         var preset = snapshot.presets().get(new ResourceLocation("probe", "ingots"));
         h.assertTrue(preset != null && preset.dynamic() && preset.variants().size() == 1, "optional exclusion preset failed");
+        var derived = preset.variants().get(0);
+        h.assertTrue(derived.maxUses() == preset.maxUses() && derived.xp() == preset.xp()
+                && derived.multiplier() == preset.multiplier() && derived.explicitFields().isEmpty(), "dynamic defaults lost");
         h.assertTrue(preset.result().is(Items.GOLD_INGOT) && preset.variants().get(0).result().is(Items.IRON_INGOT), "tag choices or ordering wrong");
         var example = snapshot.presets().get(new ResourceLocation("example", "ingot_supply"));
         h.assertTrue(example != null && example.dynamic(), "published example did not load");
@@ -63,7 +66,7 @@ public final class DatapackCapabilityGameTests {
         var ordinary = snapshot.presets().get(new ResourceLocation("probe", "ingots"));
         var general = new Presets.Preset(original.costA(), original.costB(), original.result(), original.maxUses(), original.xp(), original.multiplier(),
                 original.professions(), original.rarity(), original.weight(), original.modes(), original.displayName(), original.displayTranslationKey(),
-                original.variants(), original.sources(), original.defaultVariantLabel(), original.defaultVariantTranslationKey(), true, original.dynamic(), original.defaultId());
+                original.variants(), original.sources(), original.defaultVariantLabel(), original.defaultVariantTranslationKey(), true, original.dynamic(), original.defaultId(), original.explicitFields());
         var presets = java.util.Map.of(new ResourceLocation("probe", "general"), general, new ResourceLocation("probe", "dynamic"), dynamic,
                 new ResourceLocation("probe", "ordinary"), ordinary);
         var candidates = java.util.List.of(new LootRules.Candidate("probe:general", general.rarity(), 1),

@@ -276,4 +276,38 @@ public final class VariantGameTests {
         h.assertFalse(stack.getTag().contains("selected_variant"), "forward wraps to default");
         h.succeed();
     }
+
+    @GameTest(template = "empty")
+    public static void shorthandAndInheritance(GameTestHelper h) {
+        var json = com.google.gson.JsonParser.parseString("""
+                {"trade":{"cost_a":{"item":"minecraft:emerald","count":8,"nbt":{"counts":2}},
+                          "cost_b":"minecraft:paper","result":{"item":"minecraft:apple"},
+                          "max_uses":8,"villager_xp":9,"price_multiplier":0.25},
+                 "variants":[{"id":"first","villager_xp":0,"trade":{"cost_a":"minecraft:diamond","cost_b":null}},
+                             {"id":"second","price_multiplier":0,"trade":{"cost_b":"minecraft:stick","result":"minecraft:bread"}}]}
+                """).getAsJsonObject();
+        var p = Presets.parse(json);
+        var first = p.variants().get(0);
+        var second = p.variants().get(1);
+        h.assertTrue(first.xp() == 0 && first.multiplier() == 0.25f && first.maxUses() == 8
+                && first.costA().getCount() == 1 && !first.costA().hasTag() && first.costB().isEmpty()
+                && first.result().getCount() == 1, "slot replacement or partial inheritance failed");
+        h.assertTrue(second.xp() == 9 && second.multiplier() == 0 && second.costA().getCount() == 8
+                && second.costA().getTag().getInt("counts") == 2 && second.costB().is(Items.STICK)
+                && second.result().is(Items.BREAD), "whole slot inheritance failed");
+        h.assertTrue(p.explicitFields().contains("trade.max_uses") && !p.explicitFields().contains("trade.result.count")
+                && first.explicitFields().contains("villager_xp") && !second.explicitFields().contains("villager_xp"),
+                "explicit and inherited values indistinguishable");
+        for (String bad : java.util.List.of("null", "0", "-1", "1.5", "'1'", "65", "2147483648")) {
+            json.getAsJsonObject("trade").getAsJsonObject("result").add("count", com.google.gson.JsonParser.parseString(bad));
+            try { Presets.parse(json); h.fail("accepted count " + bad); return; }
+            catch (IllegalArgumentException expected) { h.assertTrue(expected.getMessage().contains("trade.result"), "missing slot"); }
+        }
+        for (String bad : java.util.List.of("minecraft:air", "missing:nothing", "#minecraft:logs", "minecraft:apple*8")) {
+            json.getAsJsonObject("trade").addProperty("result", bad);
+            try { Presets.parse(json); h.fail("accepted item " + bad); return; }
+            catch (IllegalArgumentException expected) { h.assertTrue(expected.getMessage().contains("trade.result"), "missing slot"); }
+        }
+        h.succeed();
+    }
 }

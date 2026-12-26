@@ -22,4 +22,11 @@ class ItemNbtTest {
         var big = new com.google.gson.JsonObject(); big.addProperty("big", "x".repeat(65536));
         assertThrows(IllegalArgumentException.class, () -> ItemNbt.parse(big));
     }
+
+    @Test void fieldNamesInsideNbtAreData() {
+        var tag = ItemNbt.parse(JsonParser.parseString("{'amount':2,'professions':'example','counts':3}"));
+        assertEquals(2, tag.getInt("amount"));
+        assertEquals("example", tag.getString("professions"));
+        assertEquals(3, tag.getInt("counts"));
+    }
 }

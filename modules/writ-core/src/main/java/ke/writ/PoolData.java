@@ -92,10 +92,14 @@ final class PoolData {
     }
 
     static String presetPool(JsonObject json) {
+        for (String key : List.of("pool", "rarity")) {
+            if (json.has(key) && (!json.get(key).isJsonPrimitive() || !json.getAsJsonPrimitive(key).isString()))
+                throw new IllegalArgumentException(key + ": expected pool ID");
+        }
         String modern = json.has("pool") ? id(GsonHelper.getAsString(json, "pool")) : null;
         String legacy = json.has("rarity") ? id(GsonHelper.getAsString(json, "rarity")) : null;
         if (modern != null && legacy != null && !modern.equals(legacy)) throw new IllegalArgumentException("conflicting pool and rarity");
-        if (modern == null && legacy == null) throw new IllegalArgumentException("pool or rarity required");
+        if (modern == null && legacy == null) return id("n");
         return modern != null ? modern : legacy;
     }
 }

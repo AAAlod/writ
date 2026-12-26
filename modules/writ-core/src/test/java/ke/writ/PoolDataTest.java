@@ -57,4 +57,11 @@ class PoolDataTest {
         assertEquals(100, legacyOnly.weight());
         assertEquals("writ.rarity.n", legacyOnly.translationKey());
     }
+
+    @Test void missingPoolDefaultsButMalformedPoolCannot() {
+        assertEquals("writ:n", PoolData.presetPool(new com.google.gson.JsonObject()));
+        assertEquals("writ:r", PoolData.presetPool(JsonParser.parseString("{'rarity':'r'}").getAsJsonObject()));
+        for (String json : java.util.List.of("{'pool':null}", "{'rarity':1}", "{'pool':false}", "{'pool':''}"))
+            assertThrows(RuntimeException.class, () -> PoolData.presetPool(JsonParser.parseString(json).getAsJsonObject()));
+    }
 }

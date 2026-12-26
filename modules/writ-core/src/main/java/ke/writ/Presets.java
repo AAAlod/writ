@@ -23,14 +23,16 @@ import net.minecraftforge.registries.ForgeRegistries;
 final class Presets {
     static final Presets INSTANCE = new Presets();
     private static final ResourceLocation CHAOS_CONFIG = new ResourceLocation("writ", "chaos/config");
-    record Variant(String id, String label, String translationKey, ItemStack costA, ItemStack costB, ItemStack result, int maxUses) { }
+    record Variant(String id, String label, String translationKey, ItemStack costA, ItemStack costB, ItemStack result, int maxUses,
+                   int xp, float multiplier, Set<String> explicitFields) { }
     record Preset(ItemStack costA, ItemStack costB, ItemStack result, int maxUses, int xp, float multiplier,
                   Set<ResourceLocation> professions, String rarity, int weight, Set<String> modes, String displayName, String displayTranslationKey, List<Variant> variants,
-                  Set<String> sources, String defaultVariantLabel, String defaultVariantTranslationKey, boolean generalLoot, boolean dynamic, String defaultId) {
+                  Set<String> sources, String defaultVariantLabel, String defaultVariantTranslationKey, boolean generalLoot, boolean dynamic, String defaultId,
+                  Set<String> explicitFields) {
         Preset(ItemStack costA, ItemStack costB, ItemStack result, int maxUses, int xp, float multiplier,
                Set<ResourceLocation> professions, String rarity, int weight, Set<String> modes, String displayName, String displayTranslationKey, List<Variant> variants,
                Set<String> sources, String defaultVariantLabel, String defaultVariantTranslationKey) {
-            this(costA, costB, result, maxUses, xp, multiplier, professions, rarity, weight, modes, displayName, displayTranslationKey, variants, sources, defaultVariantLabel, defaultVariantTranslationKey, false, false, null);
+            this(costA, costB, result, maxUses, xp, multiplier, professions, rarity, weight, modes, displayName, displayTranslationKey, variants, sources, defaultVariantLabel, defaultVariantTranslationKey, false, false, null, Set.of());
         }
     }
     record Snapshot(Map<ResourceLocation, Preset> presets, Set<ResourceLocation> invalidPresets, Map<String, PoolData.Pool> pools,
@@ -68,11 +70,14 @@ final class Presets {
             ResourceLocation resource = entry.getKey(); String path = resource.getPath();
             if (path.startsWith("presets/")) {
                 ResourceLocation id = new ResourceLocation(resource.getNamespace(), path.substring("presets/".length()));
+                var layers = resources.stacks().get(resource);
+                var origin = layers.get(layers.size() - 1).origin();
+                String location = id + " (" + origin.pack() + ", " + origin.file() + ")";
                 try {
                     JsonObject json = GsonHelper.convertToJsonObject(entry.getValue(), "preset");
-                    var unknownFields = PresetChecks.unknownFields(json);
-                    if (!unknownFields.isEmpty()) presetWarnings.add(id + ": unrecognized fields (ignored): " + unknownFields);
                     Preset p = dynamicPreset(parse(json), json, reloadContext);
+                    var unknownFields = PresetChecks.unknownFields(json);
+                    if (!unknownFields.isEmpty()) presetWarnings.add(location + ": unrecognized fields (ignored): " + unknownFields);
                     try {
                         VariantNet.validateChoiceBudget(p);
                     } catch (IllegalArgumentException | io.netty.handler.codec.EncoderException e) {
@@ -82,7 +87,7 @@ final class Presets {
                     loaded.put(id, p);
                     if (!validRarities.isEmpty() && !validRarities.containsKey(p.rarity())) presetWarnings.add(id + ": unknown pool " + p.rarity() + "; excluded from natural loot");
                     if (p.modes().isEmpty()) presetWarnings.add(id + ": empty loot_modes; excluded from natural loot");
-                } catch (RuntimeException e) { invalidPresets.add(id); presetErrors.add(id + ": " + e.getMessage()); }
+                } catch (RuntimeException e) { invalidPresets.add(id); presetErrors.add(location + ": " + e.getMessage()); }
             } else if (path.startsWith("loot/sources/")) {
                 List<String> tables = List.of();
                 try {
@@ -314,7 +319,7 @@ final class Presets {
             (v == null ? p.costB() : v.costB()).copy(),
             (v == null ? p.result() : v.result()).copy(),
             v == null ? p.maxUses() : v.maxUses(),
-            p.xp(), p.multiplier());
+            v == null ? p.xp() : v.xp(), v == null ? p.multiplier() : v.multiplier());
     }
     ItemStack generate(String table, RandomSource random) {
         Snapshot current = snapshot;
@@ -453,7 +458,11 @@ final class Presets {
         return value;
     }
     static Preset parse(JsonObject json) {
-        String rarity = PoolData.presetPool(json); int weight = GsonHelper.getAsInt(json, "weight"); PresetChecks.weight(weight);
+        PresetChecks.validateFields(json);
+        String rarity = PoolData.presetPool(json);
+        int weight = PresetChecks.integer(json, "weight", 0);
+        if (json.has("general_loot") && (!json.get("general_loot").isJsonPrimitive() || !json.getAsJsonPrimitive("general_loot").isBoolean()))
+            throw new IllegalArgumentException("general_loot: expected boolean");
         Set<String> modes = new HashSet<>();
         if (json.has("loot_modes")) for (JsonElement e : GsonHelper.getAsJsonArray(json, "loot_modes")) { String mode = e.getAsString(); if (!Set.of("TRADE", "CRAFT_9").contains(mode)) throw new IllegalArgumentException("invalid loot mode " + mode); modes.add(mode); }
         else modes.addAll(Set.of("TRADE", "CRAFT_9"));
@@ -464,11 +473,19 @@ final class Presets {
             professions.add(id);
         }
         JsonObject trade = GsonHelper.getAsJsonObject(json, "trade");
-        ItemStack a = item(GsonHelper.getAsJsonObject(trade, "cost_a"));
-        ItemStack b = trade.has("cost_b") && !trade.get("cost_b").isJsonNull() ? item(GsonHelper.getAsJsonObject(trade, "cost_b")) : ItemStack.EMPTY;
-        ItemStack result = item(GsonHelper.getAsJsonObject(trade, "result"));
-        int uses = GsonHelper.getAsInt(trade, "max_uses"), xp = GsonHelper.getAsInt(trade, "villager_xp");
-        float multiplier = GsonHelper.getAsFloat(trade, "price_multiplier"); PresetChecks.trade(uses, xp, multiplier);
+        ItemStack a = slot(trade, "cost_a");
+        ItemStack b = trade.has("cost_b") && !trade.get("cost_b").isJsonNull() ? slot(trade, "cost_b") : ItemStack.EMPTY;
+        ItemStack result = slot(trade, "result");
+        int uses, xp;
+        float multiplier;
+        try {
+            uses = PresetChecks.integer(trade, "max_uses", 8);
+            xp = PresetChecks.integer(trade, "villager_xp", 1);
+            multiplier = PresetChecks.multiplier(trade, 0.05f);
+            PresetChecks.trade(uses, xp, multiplier);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("trade." + e.getMessage(), e);
+        }
         String displayName = json.has("display_name") ? GsonHelper.getAsString(json, "display_name") : null;
         PresetChecks.displayName(displayName);
         String displayKey = json.has("display_translation_key") ? GsonHelper.getAsString(json, "display_translation_key") : null;
@@ -476,7 +493,7 @@ final class Presets {
         String defaultKey = json.has("default_variant_translation_key") ? requiredString(json, "default_variant_translation_key") : null;
         List<Variant> variants = parseVariants(json, a, b, result, uses, xp, multiplier);
         if (!variants.isEmpty() && result.is(Writ.CHAOS.get())) throw new IllegalArgumentException("variants: chaos result is not supported");
-        return new Preset(a, b, result, uses, xp, multiplier, Set.copyOf(professions), rarity, weight, Set.copyOf(modes), displayName, displayKey, variants, parseSources(json), defaultLabel, defaultKey, GsonHelper.getAsBoolean(json, "general_loot", false), false, null);
+        return new Preset(a, b, result, uses, xp, multiplier, Set.copyOf(professions), rarity, weight, Set.copyOf(modes), displayName, displayKey, variants, parseSources(json), defaultLabel, defaultKey, GsonHelper.getAsBoolean(json, "general_loot", false), false, null, PresetChecks.explicitFields(json));
     }
     private static Preset dynamicPreset(Preset p, JsonObject json, net.minecraftforge.common.crafting.conditions.ICondition.IContext context) {
         if (!json.has("dynamic_result")) return p;
@@ -504,9 +521,9 @@ final class Presets {
         ItemStack first = items.isEmpty() ? p.result() : dynamicResult(items.get(0), p.result());
         String firstId = items.isEmpty() ? null : BuiltInRegistries.ITEM.getKey(items.get(0)).toString();
         List<Variant> variants = items.stream().skip(1).map(item -> new Variant(BuiltInRegistries.ITEM.getKey(item).toString(), null, null,
-                p.costA().copy(), p.costB().copy(), dynamicResult(item, p.result()), p.maxUses())).toList();
+                p.costA().copy(), p.costB().copy(), dynamicResult(item, p.result()), p.maxUses(), p.xp(), p.multiplier(), Set.of())).toList();
         return new Preset(p.costA(), p.costB(), first, p.maxUses(), p.xp(), p.multiplier(), p.professions(), p.rarity(), p.weight(), p.modes(),
-                p.displayName(), p.displayTranslationKey(), variants, p.sources(), p.defaultVariantLabel(), p.defaultVariantTranslationKey(), p.generalLoot(), true, firstId);
+                p.displayName(), p.displayTranslationKey(), variants, p.sources(), p.defaultVariantLabel(), p.defaultVariantTranslationKey(), p.generalLoot(), true, firstId, p.explicitFields());
     }
     private static ItemStack dynamicResult(Item item, ItemStack template) {
         ItemStack stack = new ItemStack(item, template.getCount());
@@ -534,7 +551,7 @@ final class Presets {
         for (int i = 0; i < entries.size(); i++) {
             try {
                 JsonObject v = GsonHelper.convertToJsonObject(entries.get(i), "variant");
-                for (String key : v.keySet()) if (!Set.of("id", "label", "translation_key", "enabled", "max_uses", "trade").contains(key)) throw new IllegalArgumentException(key + ": unknown field");
+                for (String key : v.keySet()) if (!Set.of("id", "label", "translation_key", "enabled", "max_uses", "villager_xp", "price_multiplier", "trade").contains(key)) throw new IllegalArgumentException(key + ": unknown field");
                 String id = requiredString(v, "id");
                 if (id.length() > 128 || !id.matches("[a-z0-9_]+") || id.equals("default") || !ids.add(id)) throw new IllegalArgumentException("id: invalid or duplicate " + id);
                 boolean enabled = true;
@@ -545,33 +562,32 @@ final class Presets {
                 }
                 String label = v.has("label") ? requiredString(v, "label") : null;
                 String key = v.has("translation_key") ? requiredString(v, "translation_key") : null;
-                int uses = parentUses;
-                if (v.has("max_uses")) {
-                    JsonElement n = v.get("max_uses");
-                    if (!n.isJsonPrimitive() || !n.getAsJsonPrimitive().isNumber()) throw new IllegalArgumentException("max_uses: expected positive integer");
-                    try { uses = n.getAsBigDecimal().intValueExact(); } catch (ArithmeticException e) { throw new IllegalArgumentException("max_uses: expected positive integer", e); }
-                    if (uses <= 0) throw new IllegalArgumentException("max_uses: expected positive integer");
-                    PresetChecks.trade(uses, xp, multiplier);
-                }
+                int uses = PresetChecks.integer(v, "max_uses", parentUses);
+                int variantXp = PresetChecks.integer(v, "villager_xp", xp);
+                float variantMultiplier = PresetChecks.multiplier(v, multiplier);
+                PresetChecks.trade(uses, variantXp, variantMultiplier);
                 JsonObject trade = v.has("trade") ? GsonHelper.getAsJsonObject(v, "trade") : new JsonObject();
                 for (String field : trade.keySet()) if (!Set.of("cost_a", "cost_b", "result").contains(field)) throw new IllegalArgumentException("trade." + field + ": unknown field");
-                ItemStack va = trade.has("cost_a") ? variantItem(trade, "cost_a") : a.copy();
-                ItemStack vb = trade.has("cost_b") ? (trade.get("cost_b").isJsonNull() ? ItemStack.EMPTY : variantItem(trade, "cost_b")) : b.copy();
-                ItemStack vr = trade.has("result") ? variantItem(trade, "result") : result.copy();
-                if (enabled) values.add(new Variant(id, label, key, va, vb, vr, uses));
+                ItemStack va = trade.has("cost_a") ? slot(trade, "cost_a") : a.copy();
+                ItemStack vb = trade.has("cost_b") ? (trade.get("cost_b").isJsonNull() ? ItemStack.EMPTY : slot(trade, "cost_b")) : b.copy();
+                ItemStack vr = trade.has("result") ? slot(trade, "result") : result.copy();
+                if (enabled) values.add(new Variant(id, label, key, va, vb, vr, uses, variantXp, variantMultiplier, PresetChecks.explicitFields(v)));
             } catch (RuntimeException e) { throw new IllegalArgumentException("variants[" + i + "]." + e.getMessage(), e); }
         }
         return List.copyOf(values);
     }
-    private static ItemStack variantItem(JsonObject trade, String name) {
+    private static ItemStack slot(JsonObject trade, String name) {
         try {
-            JsonObject value = GsonHelper.getAsJsonObject(trade, name);
-            JsonElement count = value.get("count");
-            if (count == null || !count.isJsonPrimitive() || !count.getAsJsonPrimitive().isNumber()) throw new IllegalArgumentException("count must be an integer");
-            try { count.getAsBigDecimal().intValueExact(); } catch (ArithmeticException e) { throw new IllegalArgumentException("count must be an integer", e); }
-            return item(value);
+            JsonElement value = trade.get(name);
+            if (value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString()) {
+                JsonObject shorthand = new JsonObject();
+                shorthand.add("item", value);
+                return item(shorthand);
+            }
+            return item(GsonHelper.getAsJsonObject(trade, name));
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException("trade." + name + ": " + e.getMessage(), e);
         }
-        catch (RuntimeException e) { throw new IllegalArgumentException("trade." + name + ": " + e.getMessage(), e); }
     }
     private static String requiredString(JsonObject object, String name) {
         JsonElement value = object.get(name);
@@ -579,10 +595,13 @@ final class Presets {
         return value.getAsString();
     }
     private static ItemStack item(JsonObject json) {
-        ResourceLocation id = new ResourceLocation(GsonHelper.getAsString(json, "item")); Item item = ForgeRegistries.ITEMS.getValue(id); int count = GsonHelper.getAsInt(json, "count");
+        ResourceLocation id = new ResourceLocation(requiredString(json, "item"));
+        Item item = ForgeRegistries.ITEMS.getValue(id);
+        int count = PresetChecks.integer(json, "count", 1);
         PresetChecks.item(id.toString(), ForgeRegistries.ITEMS.containsKey(id) && item != null, item == null || new ItemStack(item).isEmpty(), count, item == null ? 0 : item.getMaxStackSize());
         ItemStack stack = new ItemStack(item, count);
         if (json.has("nbt")) stack.setTag(ItemNbt.parse(json.get("nbt")));
+        if (count > stack.getMaxStackSize()) throw new IllegalArgumentException("count exceeds stack limit");
         return stack;
     }
 }

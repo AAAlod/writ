@@ -355,7 +355,7 @@ public final class RandomWritGameTests {
             professions, pool, 1, Set.of("TRADE"), "", "", variants, sources, "", "");
     }
     private static Presets.Variant variant(Item result) {
-        return new Presets.Variant("variant", "", "", new ItemStack(Items.EMERALD), ItemStack.EMPTY, new ItemStack(result), 1);
+        return new Presets.Variant("variant", "", "", new ItemStack(Items.EMERALD), ItemStack.EMPTY, new ItemStack(result), 1, 1, 0.05f, Set.of());
     }
     private static LootRules.Source source(String name, double chance, Map<String, Integer> overrides, boolean inherit) {
         return new LootRules.Source("test:loot/sources/" + name, "minecraft:chests/simple_dungeon", chance, overrides, inherit);
