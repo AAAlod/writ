@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.4.0
+
+### Gameplay
+
+- Open a multi-choice writ and hover over a choice to compare uses per restock, villager XP and price multiplier. Details appear only when the choices differ.
+- If the server reloads datapacks while you are choosing, reopen the selector to use the latest trade data.
+- Pack makers can set a custom pool color. Existing writs keep their color until you successfully choose again.
+- Fixed lost writs in Creative mode. Command deliveries, Random Writ draws and boss rewards drop any excess at your feet.
+- Villagers keep signed offers. All 128 built-in presets retain their 1.3.1 base prices and drop rules.
+
+### Datapacks
+
+- A basic trade needs only `cost_a` and `result` inside `trade`. A plain item ID means one item. Defaults are 8 uses, 1 villager XP and a 0.05 price multiplier.
+- Omit `weight` to keep a preset out of natural drops and Random Writ draws. Give it by command first, then set a positive weight and choose its sources.
+- Override villager XP and price multiplier per choice. Explicit and tag-generated lists now support up to 16,384 effective choices including the default, subject to packet size limits.
+- A higher-priority file containing only `{"enabled":false}` stops new distribution while existing valid writs remain usable. Use `hard_disabled` to block signing and reselection too, or `random_writ: false` to exclude only random draws.
+- Apply Forge conditions to presets, individual variants, pools, chest and boss sources and profession gifts. Skip trades for mods that are not installed.
+- Use `append` to add weights to an existing roll or `independent` for a separate chance at an extra writ. Existing sources use `base` by default.
+- Customize gift tables and replacement rates per profession, including modded professions. Defaults remain 8% Random Writ and 2% Chaos Writ. An empty draw keeps the original gift.
+- Three new item tags exclude items from payments, results or both. All three start empty.
+
+### Administration
+
+- `/writ give` issues 1–64 writs per player and accepts a specific variant. With the [writ-basics](examples/writ-basics) example pack installed, try `/writ give @s example:bread pie count 2`.
+- `/writ inspect hand` shows the held writ. Inspect a preset, loot table, boss, profession or item to trace drop rules and eligibility.
+- After `/reload`, check `/writ stats errors`, `/writ stats warnings` and `/writ stats skipped`. Common field misspellings now include suggested corrections.
+- The new commands require permission level 2. New trade tips and command messages support all 13 languages.
+
 ## 1.3.1
 
 - The trade selector keeps your selection while you search. An empty result list now blocks confirmation. Click the wax seal or press Enter outside the search field to save.

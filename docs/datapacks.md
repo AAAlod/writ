@@ -4,7 +4,7 @@
 
 This reference is for datapack and modpack authors. It covers trade data formats, loot rolls, validation and tool customization. See the [Gameplay Guide](gameplay.md) for how these features work in play.
 
-> **Unreleased development candidate.** The shorthand, layered flags, independent sources and commands below require this branch. For 1.3.1 use its tagged reference.
+> **For Writ 1.4.0.** Servers on the previous release can use the [1.3.1 datapack reference](https://github.com/AAAlod/writ/blob/v1.3.1/docs/datapacks.md).
 
 ## Contents
 
