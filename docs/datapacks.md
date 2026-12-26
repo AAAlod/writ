@@ -6,9 +6,28 @@ This reference is for datapack and modpack authors. It covers trade data formats
 
 > **Unreleased development candidate.** The shorthand, layered flags, independent sources and commands below require this branch. For 1.3.1 use its tagged reference.
 
+## Contents
+
+- [From manual tests to natural drops](#from-manual-tests-to-natural-drops)
+- [Layers and lifecycle](#layers-and-lifecycle)
+- [Combining sources and gifts](#combining-sources-and-gifts)
+- [Administration](#administration)
+- [Upgrading from 1.3.1](#upgrading-from-131)
+- [Fundamentals](#fundamentals)
+- [Pools](#pools)
+- [Presets](#presets)
+- [Variants](#variants)
+- [Acquisition sources](#acquisition-sources)
+- [Hero of the Village gifts](#hero-of-the-village-gifts)
+- [Chaos configuration](#chaos-configuration)
+- [Tool customization](#tool-customization)
+- [Server configuration](#server-configuration)
+- [Complete example](#complete-example)
+- [Reloading, validation and troubleshooting](#reloading-validation-and-troubleshooting)
+
 ## From manual tests to natural drops
 
-Put [writ-basics](../examples/writ-basics) in a test world's `datapacks` and run `/reload`. Each file defines one trade.
+Put [writ-basics](../examples/writ-basics) in a test world's `datapacks` and run `/reload`. Each file defines one trade. Start with just `cost_a` and `result` inside `trade`. Test by command before choosing where to distribute the writ.
 
 **Manual only** · `data/example/writs/presets/apple.json`. Defaults are pool `writ:n`, preset weight 0, 8 uses, 1 villager XP and price multiplier 0.05. A string item ID means one item without NBT.
 
@@ -64,6 +83,8 @@ Put [writ-basics](../examples/writ-basics) in a test world's `datapacks` and run
 }
 ```
 
+Start with only `writ-basics`. Hold the issued writ in your main hand before inspecting it. Then enable `writ-pause`, run `/reload` and repeat the bread command. The server should refuse the new delivery.
+
 ```mcfunction
 /writ inspect example:apple
 /writ give @s example:apple
@@ -81,6 +102,22 @@ Put [writ-basics](../examples/writ-basics) in a test world's `datapacks` and run
 - Read from highest priority to the first full definition. Definitions replace whole objects. A preset flag layer contains at least one boolean among `enabled`, `hard_disabled`, `random_writ` plus optional conditions. Normal flags reset to true at a new definition. The highest explicit hard flag wins across definitions, default false. Unreadable layers encountered while resolving it freeze the ID.
 - `hard_disabled: true` also blocks signing and reselection until cleared or overridden with false. Signed offers remain intact. A new signature that would issue a specific blocked trade writ fails without consuming the input. `random_writ: false` opts out of random draws. True still requires eligibility.
 - At most 16,384 effective choices including the default and 8 MiB encoded total. Each option must fit a 256 KiB chunk including its header. Overflow blocks distribution and reselection. Existing valid choices can sign. Repair stale choices by selecting again after recovery. Hover to compare differing parameters. Reopen the selector after reload.
+
+### What each preset state allows
+
+Assume all other requirements are met and the old selection is valid. Villagers keep signed offers in every row. A dash means the action is unavailable.
+
+| State | Natural drops | Random draws | `/writ give` | Sign existing | Reselect |
+|---|---|---|---|---|---|
+| Active | Yes | Yes | Yes | Yes | Yes |
+| `weight: 0` | — | — | Yes | Yes | Yes |
+| `random_writ: false` | Yes | — | Yes | Yes | Yes |
+| `enabled: false` | — | — | — | Yes | Yes |
+| `hard_disabled: true` | — | — | — | — | — |
+| Choice limit exceeded | — | — | — | Yes | — |
+| Missing or broken definition | — | — | — | — | — |
+
+Suppose the bottom pack defines a trade, the middle pack supplies only `{"enabled":false}`, and the top pack supplies a conditional replacement trade. If the condition passes, the new definition defaults to `enabled: true`. If it fails, the original trade stays paused. A malformed condition blocks the ID. If the middle pack instead sets `hard_disabled: true`, even a full replacement needs an explicit `hard_disabled: false` to lift it.
 
 ## Combining sources and gifts
 
@@ -116,20 +153,18 @@ Permission level 2. Queries are read-only. Append `page 2` to page through lists
 /writ give <targets> <preset> [variant_id|variant <variant_id>] [count <n>]
 ```
 
+| Question | Command |
+|---|---|
+| Which rolls target End City chests? | `/writ inspect table minecraft:chests/end_city_treasure` |
+| What drops from the Wither? | `/writ inspect entity minecraft:wither` |
+| Which rates apply to farmers? | `/writ inspect gift minecraft:farmer` |
+| Can chaos trades take or give apples? | `/writ inspect chaos minecraft:apple` |
 
-## Contents
+## Upgrading from 1.3.1
 
-- [Fundamentals](#fundamentals)
-- [Pools](#pools)
-- [Presets](#presets)
-- [Variants](#variants)
-- [Acquisition sources](#acquisition-sources)
-- [Hero of the Village gifts](#hero-of-the-village-gifts)
-- [Chaos configuration](#chaos-configuration)
-- [Tool customization](#tool-customization)
-- [Server configuration](#server-configuration)
-- [Complete example](#complete-example)
-- [Reloading, validation and troubleshooting](#reloading-validation-and-troubleshooting)
+1. Keep existing full trades and sources. Sources without `mode` use `base`. New presets without `weight` are manual only.
+2. Run `/reload` and check `/writ stats errors` for misspellings and misplaced fields. Use `/writ stats warnings` and `/writ stats skipped` to distinguish warnings from unmet conditions.
+3. Compare `/writ inspect hand` with the current definition, for example `/writ inspect example:bread pie`. Reopen the selector after a reload. Confirming a choice updates the snapshot. Signed offers stay unchanged.
 
 ## Fundamentals
 
@@ -215,7 +250,7 @@ These overrides do not invalidate existing writs with valid presets and choices,
 
 Writ rebuilds all of its data at world load and on every `/reload`. A reload has these effects:
 
-- Pools, presets, sources and the chaos configuration are replaced together.
+- Pools, presets, sources, profession gift mappings and chaos configuration update together.
 - **Existing trade writs immediately use the new definitions.** The trade a villager receives is always resolved from the current preset.
 - Reloading does **not** refresh existing writ previews. They show the stored snapshot, which can be updated when a choice is confirmed.
 - Reloading does not rewrite trades already added to villagers.
@@ -243,7 +278,7 @@ When `sources` is omitted, the preset can still be drawn with all chest and gene
 
 Random writs need no extra fields; they draw from existing presets. A preset is a candidate for a villager when all of the following hold:
 
-- it is [naturally eligible](#natural-eligibility);
+- Distribution is allowed, `random_writ` is `true` (default) and the preset meets [natural eligibility](#natural-eligibility).
 - its pool is an enabled `rarity` pool with a positive global `weight`;
 - `allowed_professions` is empty or contains the villager's profession;
 - neither its default result nor any enabled variant result is a trade, random or chaos writ;
@@ -284,7 +319,7 @@ File: `data/<namespace>/writs/loot/pools/<name>.json`
 
 ## Presets
 
-Unknown top-level fields in full presets produce warnings. Unknown variant and flag-only fields are errors.
+Flag-only layers accept only flags and conditions. See the validation rules below for full definitions.
 
 A preset defines one trade that trade writs can carry.
 
@@ -406,7 +441,7 @@ Zero weight still allows manual distribution. See above for hard disables, stale
 
 If a defined field is invalid, or a variant contains an invalid or unrecognized field, the whole preset is discarded and the error is logged. Writs that carry the ID of a discarded preset are refused with "The trade on this writ is misconfigured on this server". Writs for IDs that do not exist at all are refused with "This server doesn't know the trade on this writ".
 
-Unrecognized fields at the preset top level, inside `trade` or inside `dynamic_result` are logged with their location and ignored rather than discarded, preserving compatibility with extension metadata. Check the reload log for typos. Inside `variants` and variant `trade` objects, unrecognized fields are still errors.
+Recognized misspellings and misplaced fields invalidate the preset. For example, correct `weigth` to `weight` and move `trade.weight` to the top level. Use `enabled: false` to pause a preset. Other unrecognized extension metadata, such as a top-level `extension_metadata`, produces a warning and is ignored. Unknown fields in variants and their `trade` objects are errors.
 
 ## Variants
 
@@ -497,13 +532,25 @@ Every chest attempt and every boss attempt works the same way:
 4. **Preset.** A preset is drawn from that pool's candidates by preset `weight`.
 5. The writ is created with the default choice selected. If no pool qualifies in step 3, the attempt adds no writ. The original loot is unaffected.
 
+### Source modes
+
+| Mode | Chance | Inherit global weights by default | Per chest / death | Multiple declarations for one target |
+|---|---|---|---|---|
+| `base` (default) | Required | Yes | 2 / 1 | Conflict disables shared rolls |
+| `append` | Must omit | No, cannot enable | Shares a valid base | Contributions add up |
+| `independent` | Required | No, can enable | 1 / 1 per source | Each rolls separately |
+
+An End City chest with one base, two appends and one independent source gets two shared attempts and one separate attempt. If bases conflict, only the independent attempt remains. General Overworld loot rolls separately.
+
 ### Pool weights at a source
 
-The effective weight of a pool at a source is determined as follows:
+Calculate each declaration’s weight separately.
 
 - If the pool is listed in the source's `pool_weights`, the listed value is used.
-- Otherwise, if `inherit_global_weights` is `true` (the default), the pool's own global `weight` is used.
+- For an unlisted pool, use its global `weight` if `inherit_global_weights` is `true`. Only `base` enables this by default.
 - Otherwise the effective weight is 0.
+
+Shared rolls add base and append weights per pool. An explicit zero in the base blocks all additions for that pool. A preset must match the source key of at least one positive contributor. If conditions filter out every explicitly listed pool, the declaration does not fall back to global weights.
 
 Set `inherit_global_weights` to `false` when you want a source to roll only the pools it lists. All built-in sources do this.
 
@@ -841,6 +888,8 @@ How the pieces fit together:
 Install the folder (or a zip of it) in the world's `datapacks` folder and run `/reload`.
 
 ## Reloading, validation and troubleshooting
+
+Start with `/writ stats`. For a missing preset, check `/writ stats errors` and `/writ stats skipped`. If you can give a writ but it never drops, inspect the preset (for example `/writ inspect example:bread`) and its loot table. Consult the server log for file paths.
 
 ### Reading the log
 
