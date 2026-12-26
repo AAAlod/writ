@@ -19,7 +19,7 @@ public final class ResourceLayerGameTests {
     private static final String ENTRY = "data/probe/" + FILE.getPath();
     private static final String META = "{\"pack\":{\"pack_format\":15,\"description\":\"probe\"}}";
 
-    private record Fixture(Path root) {
+    record Fixture(Path root) {
         void folder(String name, String content) throws IOException {
             Path pack = root.resolve(name);
             Files.createDirectories(pack.resolve(ENTRY).getParent());
@@ -50,7 +50,7 @@ public final class ResourceLayerGameTests {
     private static final ResourceLocation ID = ResourceLocation.parse("probe:presets/sample");
     private static final ResourceLocation PRESET = ResourceLocation.parse("probe:sample");
 
-    private static String trade(int price) {
+    static String trade(int price) {
         return """
                 {"pool":"n","weight":1,"trade":{"cost_a":{"item":"minecraft:emerald","count":%d},
                 "result":{"item":"minecraft:apple","count":1},"max_uses":2,"villager_xp":1,"price_multiplier":0.05}}
@@ -60,7 +60,7 @@ public final class ResourceLayerGameTests {
     private static void verifyReload(GameTestHelper h, Fixture f) throws IOException {
         var presets = new Presets();
         f.folder("low", trade(1));
-        f.folder("high", trade(3));
+        f.folder("high", trade(3).replaceFirst("[{]", "{\"hard_disabled\":false,"));
         var pool = f.root.resolve("low/data/writ/writs/loot/pools/n.json");
         Files.createDirectories(pool.getParent());
         Files.writeString(pool, "{\"weight\":1,\"kind\":\"rarity\",\"label\":\"N\"}");

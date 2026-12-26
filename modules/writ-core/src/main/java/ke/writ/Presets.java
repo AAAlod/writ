@@ -37,7 +37,32 @@ final class Presets {
     }
     record Snapshot(Map<ResourceLocation, Preset> presets, Set<ResourceLocation> invalidPresets, Map<String, PoolData.Pool> pools,
                     Map<String, LootRules.Source> sources, Map<String, LootRules.Source> bosses, List<LootRules.Candidate> candidates, ChaosSampler chaos, Set<ResourceLocation> selectorBlocked,
-                    Map<ResourceLocation, List<WritResources.Origin>> origins) {
+                    Map<ResourceLocation, List<WritResources.Origin>> origins, WritLayers.State layers) {
+        Snapshot(Map<ResourceLocation, Preset> presets, Set<ResourceLocation> invalidPresets, Map<String, PoolData.Pool> pools,
+                 Map<String, LootRules.Source> sources, Map<String, LootRules.Source> bosses, List<LootRules.Candidate> candidates,
+                 ChaosSampler chaos, Set<ResourceLocation> selectorBlocked, Map<ResourceLocation, List<WritResources.Origin>> origins) {
+            this(presets, invalidPresets, pools, sources, bosses, candidates, chaos, selectorBlocked, origins, WritLayers.State.EMPTY);
+        }
+
+        String failure(ResourceLocation id) {
+            if (id == null || invalidPresets.contains(id)) return "preset_invalid";
+            if (layers.unmet().contains(id)) return "preset_conditions";
+            Preset p = presets.get(id);
+            if (p == null) return "preset_missing";
+            if (layers.flagsFor(id).hardDisabled()) return "preset_disabled";
+            return p.dynamic() && p.defaultId() == null ? "variant.no_choices" : null;
+        }
+
+        String selectionFailure(ResourceLocation id) {
+            String reason = failure(id);
+            if (reason != null) return reason;
+            return selectorBlocked.contains(id) ? "variant.too_large" : null;
+        }
+
+        boolean canDistribute(ResourceLocation id) {
+            return selectionFailure(id) == null && layers.flagsFor(id).enabled();
+        }
+
         Map<String, Integer> rarities() { return poolWeights(pools); }
     }
     private volatile Snapshot snapshot = new Snapshot(Map.of(), Set.of(), Map.of(), Map.of(), Map.of(), List.of(), new ChaosSampler(List.of()), Set.of(), Map.of());
@@ -55,12 +80,14 @@ final class Presets {
         };
     }
     private synchronized void applySnapshot(WritResources.Prepared resources, ResourceManager manager, net.minecraftforge.common.crafting.conditions.ICondition.IContext reloadContext) {
-        var objects = resources.winners();
+        var resolved = new WritLayers(resources, reloadContext);
+        var objects = resolved.objects;
         List<String> globalErrors = new ArrayList<>(), presetErrors = new ArrayList<>(), presetWarnings = new ArrayList<>(), sourceErrors = new ArrayList<>();
         Map<String, PoolData.Pool> pools = PoolData.load(objects, globalErrors);
+        resolved.skippedPools.removeAll(pools.keySet());
         Map<String, Integer> rarities = poolWeights(pools);
         Map<ResourceLocation, Preset> loaded = new TreeMap<>();
-        Set<ResourceLocation> invalidPresets = new HashSet<>(), selectorBlocked = new HashSet<>();
+        Set<ResourceLocation> invalidPresets = resolved.invalid, selectorBlocked = new HashSet<>();
         List<LootRules.Source> sources = new ArrayList<>(), bosses = new ArrayList<>();
         List<String> bossErrors = new ArrayList<>();
         Set<String> knownTables = new HashSet<>();
@@ -70,8 +97,7 @@ final class Presets {
             ResourceLocation resource = entry.getKey(); String path = resource.getPath();
             if (path.startsWith("presets/")) {
                 ResourceLocation id = new ResourceLocation(resource.getNamespace(), path.substring("presets/".length()));
-                var layers = resources.stacks().get(resource);
-                var origin = layers.get(layers.size() - 1).origin();
+                var origin = resolved.definitionFor(resource);
                 String location = id + " (" + origin.pack() + ", " + origin.file() + ")";
                 try {
                     JsonObject json = GsonHelper.convertToJsonObject(entry.getValue(), "preset");
@@ -85,7 +111,7 @@ final class Presets {
                         presetWarnings.add(id + ": selector unavailable; excluded from natural acquisition (" + e.getMessage() + ")");
                     }
                     loaded.put(id, p);
-                    if (!validRarities.isEmpty() && !validRarities.containsKey(p.rarity())) presetWarnings.add(id + ": unknown pool " + p.rarity() + "; excluded from natural loot");
+                    if (!validRarities.isEmpty() && !validRarities.containsKey(p.rarity()) && !resolved.skippedPools.contains(p.rarity())) presetWarnings.add(id + ": unknown pool " + p.rarity() + "; excluded from natural loot");
                     if (p.modes().isEmpty()) presetWarnings.add(id + ": empty loot_modes; excluded from natural loot");
                 } catch (RuntimeException e) { invalidPresets.add(id); presetErrors.add(location + ": " + e.getMessage()); }
             } else if (path.startsWith("loot/sources/")) {
@@ -99,9 +125,7 @@ final class Presets {
                         if (manager.getResource(file).isPresent()) knownTables.add(table);
                     }
                     double chance = GsonHelper.getAsDouble(json, "contract_drop_chance");
-                    Map<String, Integer> override = PoolData.overrides(json);
-                    boolean inherit = PoolData.inheritGlobalWeights(json);
-                    for (String table : tables) sources.add(new LootRules.Source(resource.toString(), table, chance, override, inherit));
+                    for (String table : tables) sources.add(resolved.source(resource, table, chance, json));
                 } catch (RuntimeException e) {
                     sourceErrors.add(resource + ": " + e.getMessage());
                     // Keep a parseable table claim for deterministic conflict disabling.
@@ -116,8 +140,7 @@ final class Presets {
                     if (entity == null) throw new IllegalArgumentException("entity is required");
                     if (ForgeRegistries.ENTITY_TYPES.containsKey(entity)) knownEntities.add(entity.toString());
                     double chance = GsonHelper.getAsDouble(json, "contract_drop_chance");
-                    Map<String, Integer> override = PoolData.overrides(json);
-                    bosses.add(new LootRules.Source(resource.toString(), entity.toString(), chance, override, PoolData.inheritGlobalWeights(json)));
+                    bosses.add(resolved.source(resource, entity.toString(), chance, json));
                 } catch (RuntimeException e) {
                     bossErrors.add(resource + ": " + e.getMessage());
                     if (entity != null) bosses.add(new LootRules.Source(resource.toString(), entity.toString(), Double.NaN, Map.of()));
@@ -128,13 +151,16 @@ final class Presets {
         sourceErrors.addAll(validated.errors());
         LootRules.Sources validatedBosses = LootRules.validateBosses(bosses, rarities.keySet(), knownEntities);
         bossErrors.addAll(validatedBosses.errors());
-        List<LootRules.Candidate> candidates = candidates(loaded, pools, mode, selectorBlocked);
+        var layers = resolved.state();
+        if (!layers.errors().isEmpty()) Writ.LOG.error("Writ layer errors: {}", layers.errors());
+        if (!layers.skipped().isEmpty()) Writ.LOG.info("Writ conditions skipped {} layers or variants", layers.skipped().size());
+        List<LootRules.Candidate> candidates = candidates(loaded, pools, mode, selectorBlocked, layers);
         Map<String, LootRules.Source> enabled = !pools.isEmpty() ? validated.enabled() : Map.of();
         Map<String, LootRules.Source> enabledBosses = !pools.isEmpty() ? validatedBosses.enabled() : Map.of();
         var chaosWarnings = new ArrayList<String>();
         objects.keySet().stream().filter(id -> id.getPath().equals("chaos/config") && !id.getNamespace().equals(Writ.ID)).sorted().forEach(id -> chaosWarnings.add("ignored foreign config " + id));
         ChaosSampler chaos = buildChaos(objects.get(CHAOS_CONFIG), chaosWarnings, reloadContext);
-        var next = new Snapshot(Map.copyOf(loaded), Set.copyOf(invalidPresets), Map.copyOf(pools), enabled, enabledBosses, candidates, chaos, Set.copyOf(selectorBlocked), resources.origins());
+        var next = new Snapshot(Map.copyOf(loaded), Set.copyOf(invalidPresets), Map.copyOf(pools), enabled, enabledBosses, candidates, chaos, Set.copyOf(selectorBlocked), resources.origins(), layers);
         if (!globalErrors.isEmpty()) Writ.LOG.warn("Contract pool diagnostics: {}", globalErrors);
         if (pools.isEmpty()) Writ.LOG.error("Natural contract loot disabled: no valid pools");
         if (!presetErrors.isEmpty()) Writ.LOG.error("Discarded contract presets: {}", presetErrors);
@@ -166,7 +192,7 @@ final class Presets {
         modeReady = true;
         if (resourcesReady) {
             Snapshot old = snapshot;
-            snapshot = new Snapshot(old.presets(), old.invalidPresets(), old.pools(), old.sources(), old.bosses(), candidates(old.presets(), old.pools(), mode, old.selectorBlocked()), old.chaos(), old.selectorBlocked(), old.origins());
+            snapshot = new Snapshot(old.presets(), old.invalidPresets(), old.pools(), old.sources(), old.bosses(), candidates(old.presets(), old.pools(), mode, old.selectorBlocked(), old.layers()), old.chaos(), old.selectorBlocked(), old.origins(), old.layers());
             logModeAndReachability(snapshot);
         }
     }
@@ -205,8 +231,8 @@ final class Presets {
         return values;
     }
     private static List<LootRules.Candidate> candidates(Map<ResourceLocation, Preset> presets, Map<String, PoolData.Pool> pools, ObtainMode mode,
-                                                        Set<ResourceLocation> selectorBlocked) {
-        return presets.entrySet().stream().filter(e -> !selectorBlocked.contains(e.getKey()) && pools.containsKey(e.getValue().rarity()) && !pools.get(e.getValue().rarity()).disabled() && e.getValue().weight() > 0 &&
+                                                        Set<ResourceLocation> selectorBlocked, WritLayers.State layers) {
+        return presets.entrySet().stream().filter(e -> layers.flagsFor(e.getKey()).distributes() && !selectorBlocked.contains(e.getKey()) && pools.containsKey(e.getValue().rarity()) && !pools.get(e.getValue().rarity()).disabled() && e.getValue().weight() > 0 &&
                 (!e.getValue().dynamic() || e.getValue().defaultId() != null) && LootRules.naturallyEligible(mode, e.getValue().modes(), hasChaosResult(e.getValue())))
                 .map(e -> new LootRules.Candidate(e.getKey().toString(), e.getValue().rarity(), e.getValue().weight(), e.getValue().sources())).toList();
     }
@@ -250,7 +276,7 @@ final class Presets {
         return snapshot.candidates().stream().filter(candidate -> {
             ResourceLocation id = ResourceLocation.tryParse(candidate.id());
             Preset p = id == null ? null : snapshot.presets().get(id);
-            if (p == null) return false;
+            if (p == null || !snapshot.canDistribute(id) || !snapshot.layers().flagsFor(id).random()) return false;
             PoolData.Pool pool = snapshot.pools().get(p.rarity());
             if (pool == null || !"rarity".equals(pool.kind()) || pool.disabled() || pool.weight() <= 0) return false;
             if (!p.professions().isEmpty() && Collections.disjoint(p.professions(), professions)) return false;
@@ -304,14 +330,22 @@ final class Presets {
         if (id == null) return new OfferResult(null, "preset_invalid");
         Snapshot current = snapshot;
         Preset p = current.presets().get(id);
-        if (p == null) return new OfferResult(null, current.invalidPresets().contains(id) ? "preset_invalid" : "preset_missing");
+        String failure = current.failure(id);
+        if (failure != null) return new OfferResult(null, failure);
         ResourceLocation profession = BuiltInRegistries.VILLAGER_PROFESSION.getKey(villager.getVillagerData().getProfession());
         if (!p.professions().isEmpty() && !p.professions().contains(profession)) return new OfferResult(null, "profession_mismatch");
-        if (p.dynamic() && p.defaultId() == null) return new OfferResult(null, "variant.no_choices");
         int selection = selection(p, tag);
         if (selection < 0) return new OfferResult(null, "variant_invalid");
         Variant v = selection == 0 ? null : p.variants().get(selection - 1);
+        if (!canIssueResult(current, v == null ? p.result() : v.result())) return new OfferResult(null, "result_blocked");
         return new OfferResult(offerFor(p, v), null);
+    }
+
+    // Only the directly selected product matters. Never walk chains or revisit stored offers.
+    static boolean canIssueResult(Snapshot current, ItemStack result) {
+        if (!result.is(Writ.NORMAL.get()) || !result.hasTag()) return true;
+        String target = result.getTag().getString("preset_id");
+        return target.isEmpty() || current.canDistribute(ResourceLocation.tryParse(target));
     }
     static MerchantOffer offerFor(Preset p, Variant v) {
         return new MerchantOffer(
@@ -344,8 +378,11 @@ final class Presets {
         return LootRules.select(current.candidates(), current.rarities(), source, bound -> uniform(random, bound));
     }
     ItemStack contractFor(Snapshot current, String id) {
-        Preset p = current.presets().get(ResourceLocation.tryParse(id));
-        if (p == null || (p.dynamic() && p.defaultId() == null)) return ItemStack.EMPTY;
+        ResourceLocation key = ResourceLocation.tryParse(id);
+        // This factory also reconstructs held items in compatibility tests. New draws use
+        // prefiltered candidates; direct distribution must additionally check canDistribute.
+        if (current.failure(key) != null || !current.layers().flagsFor(key).enabled()) return ItemStack.EMPTY;
+        Preset p = current.presets().get(key);
         ItemStack stack = new ItemStack(Writ.NORMAL.get());
         CompoundTag tag = stack.getOrCreateTag(); tag.putString("preset_id", id); tag.putInt("contract_version", PresetChecks.CONTRACT_VERSION);
         if (p.dynamic()) tag.putString("selected_variant", p.defaultId());
@@ -404,6 +441,9 @@ final class Presets {
         return p == null ? List.of() : p.professions().stream().sorted().toList();
     }
     static boolean selectVariant(Snapshot current, Preset preset, ItemStack stack, String id) {
+        if (!stack.hasTag()) return false;
+        var key = ResourceLocation.tryParse(stack.getTag().getString("preset_id"));
+        if (current.selectionFailure(key) != null || current.presets().get(key) != preset) return false;
         int index;
         if (id.equals(preset.dynamic() ? preset.defaultId() : "")) {
             index = 0;
@@ -434,8 +474,8 @@ final class Presets {
         if (tag.contains("contract_version") && (!tag.contains("contract_version", 3) || tag.getInt("contract_version") != PresetChecks.CONTRACT_VERSION)) return new SwitchResult("version_unsupported", false, null, 0, 0);
         ResourceLocation id = ResourceLocation.tryParse(tag.getString("preset_id"));
         Snapshot current = snapshot; Preset p = id == null ? null : current.presets().get(id);
-        if (p == null) return new SwitchResult("preset_invalid", false, null, 0, 0);
-        if (p.dynamic() && p.defaultId() == null) return new SwitchResult("variant_invalid", false, null, 0, 0);
+        String failure = current.selectionFailure(id);
+        if (failure != null) return new SwitchResult(failure, false, null, 0, 0);
         if (p.variants().isEmpty() && !p.dynamic()) {
             if (!tag.contains("selected_variant")) return new SwitchResult(null, false, null, 0, 0);
             tag.remove("selected_variant"); writeSnapshot(current, p, tag, 0);
@@ -551,7 +591,7 @@ final class Presets {
         for (int i = 0; i < entries.size(); i++) {
             try {
                 JsonObject v = GsonHelper.convertToJsonObject(entries.get(i), "variant");
-                for (String key : v.keySet()) if (!Set.of("id", "label", "translation_key", "enabled", "max_uses", "villager_xp", "price_multiplier", "trade").contains(key)) throw new IllegalArgumentException(key + ": unknown field");
+                for (String key : v.keySet()) if (!Set.of("id", "label", "translation_key", "enabled", "conditions", "max_uses", "villager_xp", "price_multiplier", "trade").contains(key)) throw new IllegalArgumentException(key + ": unknown field");
                 String id = requiredString(v, "id");
                 if (id.length() > 128 || !id.matches("[a-z0-9_]+") || id.equals("default") || !ids.add(id)) throw new IllegalArgumentException("id: invalid or duplicate " + id);
                 boolean enabled = true;

@@ -69,7 +69,7 @@ public final class VariantGameTests {
             } catch (Throwable e) { TestRestore.finish(h, restore, verify, e); }
         });
     }
-    private static net.minecraft.server.level.ServerPlayer serverPlayer(GameTestHelper h) {
+    static net.minecraft.server.level.ServerPlayer serverPlayer(GameTestHelper h) {
         var p = new net.minecraft.server.level.ServerPlayer(h.getLevel().getServer(), h.getLevel(), new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "variant-test")) {
             @Override public void displayClientMessage(net.minecraft.network.chat.Component text, boolean overlay) { }
         };

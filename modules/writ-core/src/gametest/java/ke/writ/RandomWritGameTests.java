@@ -193,11 +193,27 @@ public final class RandomWritGameTests {
         state(h, v, p, interact(p, v, InteractionHand.MAIN_HAND), before + 1, 1, 0, 1);
         var saved = v.getOffers().createTag().copy();
         var oldSnapshot = Presets.INSTANCE.currentSnapshot();
+        var chooser = VariantGameTests.serverPlayer(h);
+        var drawTarget = farmer(h);
+        chooser.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Writ.RANDOM.get()));
+        seedForChoice(drawTarget, true);
+        MinecraftForge.EVENT_BUS.post(new PlayerInteractEvent.EntityInteract(chooser, InteractionHand.MAIN_HAND, drawTarget));
+        var converted = chooser.getMainHandItem();
+        h.assertTrue(converted.is(Writ.NORMAL.get()) && converted.getCount() == 1, "multi-option draw not converted");
+        var original = converted.copy();
+        var session = VariantNet.prepare(chooser, chooser.getInventory().selected, converted, drawTarget.getUUID());
+        String choice = oldSnapshot.presets().get(id(converted.getTag().getString("preset_id"))).variants().get(0).id();
+        var beforeDraw = drawTarget.getOffers().createTag().copy();
+        h.assertTrue(session != null, "missing choice session");
         var server = h.getLevel().getServer();
         server.reloadResources(server.getPackRepository().getSelectedIds()).whenComplete((unused, failure) -> server.execute(() -> {
             try {
                 if (failure != null) throw new IllegalStateException("reload failed", failure);
                 h.assertTrue(Presets.INSTANCE.currentSnapshot() != oldSnapshot, "reload did not replace snapshot");
+                h.assertFalse(VariantNet.apply(chooser, session, choice), "old choice session accepted");
+                h.assertTrue(chooser.getMainHandItem() == converted && ItemStack.matches(converted, original)
+                        && beforeDraw.equals(drawTarget.getOffers().createTag()),
+                        "expired choice rewrote converted item");
                 h.assertTrue(v.getOffers().size() == before + 1 && v.getOffers().createTag().equals(saved), "reload changed existing offers");
                 h.succeed();
             } catch (Throwable e) { h.fail("random offer reload test failed: " + e); }

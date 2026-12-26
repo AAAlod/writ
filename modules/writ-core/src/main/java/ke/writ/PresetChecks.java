@@ -10,7 +10,7 @@ import java.util.Set;
 final class PresetChecks {
     static final int CONTRACT_VERSION = 1;
     private PresetChecks() { }
-    private static final Set<String> PRESET_FIELDS = Set.of("pool", "rarity", "weight", "loot_modes", "allowed_professions", "trade", "display_name", "display_translation_key", "default_variant_label", "default_variant_translation_key", "variants", "sources", "general_loot", "dynamic_result");
+    private static final Set<String> PRESET_FIELDS = Set.of("conditions", "enabled", "random_writ", "hard_disabled", "pool", "rarity", "weight", "loot_modes", "allowed_professions", "trade", "display_name", "display_translation_key", "default_variant_label", "default_variant_translation_key", "variants", "sources", "general_loot", "dynamic_result");
     private static final Set<String> TRADE_FIELDS = Set.of("cost_a", "cost_b", "result", "max_uses", "villager_xp", "price_multiplier");
     private static final Set<String> DYNAMIC_FIELDS = Set.of("tag", "exclude_tag");
     private static final Set<String> SLOTS = Set.of("cost_a", "cost_b", "result");

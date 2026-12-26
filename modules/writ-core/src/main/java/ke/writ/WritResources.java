@@ -44,18 +44,6 @@ final class WritResources {
     }
 
     record Prepared(Map<ResourceLocation, List<Layer>> stacks) {
-        // Preserve the 1.3.1 winner, including when the winning file cannot be read.
-        Map<ResourceLocation, JsonElement> winners() {
-            var result = new HashMap<ResourceLocation, JsonElement>();
-            stacks.forEach((id, stack) -> {
-                var top = stack.get(stack.size() - 1);
-                var json = top.read();
-                if (json != null) result.put(id, json);
-                else Writ.LOG.error("Cannot read Writ resource {}: {}", id, top.origin());
-            });
-            return result;
-        }
-
         Map<ResourceLocation, List<Origin>> origins() {
             var result = new HashMap<ResourceLocation, List<Origin>>();
             stacks.forEach((id, stack) -> result.put(id, stack.stream().map(Layer::origin).toList()));

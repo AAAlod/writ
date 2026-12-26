@@ -168,16 +168,9 @@ final class VariantNet {
         if (!VariantRules.canRequest(stack.is(Writ.NORMAL.get()), tag, stack.getCount())) return null;
         var id = ResourceLocation.tryParse(tag.getString("preset_id"));
         var preset = id == null ? null : snapshot.presets().get(id);
-        if (preset == null) {
-            message(player, id == null || snapshot.invalidPresets().contains(id) ? "preset_invalid" : "preset_missing");
-            return null;
-        }
-        if (preset.dynamic() && preset.defaultId() == null) {
-            message(player, "variant.no_choices");
-            return null;
-        }
-        if (snapshot.selectorBlocked().contains(id)) {
-            message(player, "variant.too_large");
+        String failure = snapshot.selectionFailure(id);
+        if (failure != null) {
+            message(player, failure);
             return null;
         }
         String defaultId = preset.dynamic() ? preset.defaultId() : "";
