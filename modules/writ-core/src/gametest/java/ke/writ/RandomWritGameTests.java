@@ -287,6 +287,14 @@ public final class RandomWritGameTests {
         var drops = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, player.getBoundingBox().inflate(4));
         h.assertTrue(drops.stream().anyMatch(item -> item.getItem().is(Writ.NORMAL.get()) && item.getItem().getCount() == 1), "full inventory must drop the chosen writ");
         drops.stream().filter(item -> item.getItem().is(Writ.NORMAL.get())).forEach(net.minecraft.world.entity.item.ItemEntity::discard);
+        player.getAbilities().instabuild = true;
+        seedForChoice(villager, true);
+        MinecraftForge.EVENT_BUS.post(new PlayerInteractEvent.EntityInteract(player, InteractionHand.MAIN_HAND, villager));
+        var creativeDrops = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                player.getBoundingBox().inflate(4), item -> item.isAlive() && item.getItem().is(Writ.NORMAL.get()));
+        h.assertTrue(player.getMainHandItem().is(Writ.RANDOM.get()) && player.getMainHandItem().getCount() == 1
+                && creativeDrops.size() == 1 && creativeDrops.get(0).getItem().getCount() == 1, "creative full draw");
+        creativeDrops.get(0).discard();
         h.succeed();
     }
     @GameTest(template = "empty")

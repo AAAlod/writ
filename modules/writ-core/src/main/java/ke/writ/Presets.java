@@ -99,6 +99,7 @@ final class Presets {
         Map<ResourceLocation, Preset> loaded = new TreeMap<>();
         Set<ResourceLocation> invalidPresets = resolved.invalid, selectorBlocked = new HashSet<>();
         List<LootRules.Source> sources = new ArrayList<>(), bosses = new ArrayList<>();
+        List<LootRules.Source> failedChests = new ArrayList<>(), failedBosses = new ArrayList<>();
         List<String> bossErrors = new ArrayList<>();
         Set<String> knownTables = new HashSet<>();
         Set<String> knownEntities = new HashSet<>();
@@ -125,10 +126,11 @@ final class Presets {
                 } catch (RuntimeException e) { invalidPresets.add(id); presetErrors.add(location + ": " + e.getMessage()); }
             } else if (path.startsWith("loot/sources/")) {
                 List<String> tables = List.of();
-                boolean base = false;
+                JsonObject json = null;
+                LootRules.Mode sourceMode = null;
                 try {
-                    JsonObject json = GsonHelper.convertToJsonObject(entry.getValue(), "source");
-                    base = SourceData.mode(json) == LootRules.Mode.BASE;
+                    json = GsonHelper.convertToJsonObject(entry.getValue(), "source");
+                    sourceMode = SourceData.mode(json);
                     tables = SourceData.tables(json);
                     for (String table : tables) {
                         var id = new ResourceLocation(table);
@@ -139,14 +141,18 @@ final class Presets {
                 } catch (RuntimeException e) {
                     sourceErrors.add(resource + ": " + e.getMessage());
                     // Keep a parseable table claim for deterministic conflict disabling.
-                    if (base) for (String table : tables) sources.add(new LootRules.Source(resource.toString(), table, Double.NaN, Map.of()));
+                    for (String table : tables) {
+                        var failed = SourceData.failed(resource.toString(), table, json, sourceMode);
+                        (sourceMode == LootRules.Mode.BASE ? sources : failedChests).add(failed);
+                    }
                 }
             } else if (path.startsWith("loot/bosses/")) {
                 ResourceLocation entity = null;
-                boolean base = false;
+                JsonObject json = null;
+                LootRules.Mode sourceMode = null;
                 try {
-                    JsonObject json = GsonHelper.convertToJsonObject(entry.getValue(), "boss");
-                    base = SourceData.mode(json) == LootRules.Mode.BASE;
+                    json = GsonHelper.convertToJsonObject(entry.getValue(), "boss");
+                    sourceMode = SourceData.mode(json);
                     if (json.has("entity")) entity = new ResourceLocation(GsonHelper.getAsString(json, "entity"));
                     SourceData.validateBossFields(json);
                     if (entity == null) throw new IllegalArgumentException("entity is required");
@@ -154,15 +160,18 @@ final class Presets {
                     bosses.add(SourceData.parse(resource.toString(), entity.toString(), json, resolved.skippedPools));
                 } catch (RuntimeException e) {
                     bossErrors.add(resource + ": " + e.getMessage());
-                    if (base && entity != null) bosses.add(new LootRules.Source(resource.toString(), entity.toString(), Double.NaN, Map.of()));
+                    if (entity != null) {
+                        var failed = SourceData.failed(resource.toString(), entity.toString(), json, sourceMode);
+                        (sourceMode == LootRules.Mode.BASE ? bosses : failedBosses).add(failed);
+                    }
                 }
             }
         });
         var collisions = new ArrayList<String>();
         var rejected = LootRules.collisions(sources, bosses, pools.keySet(), knownTables, knownEntities, collisions);
         if (!collisions.isEmpty()) Writ.LOG.warn("Contract source key diagnostics: {}", collisions);
-        var chests = LootRules.validate(sources, pools.keySet(), knownTables, "loot table", rejected, sourceErrors);
-        var entities = LootRules.validate(bosses, pools.keySet(), knownEntities, "entity", rejected, bossErrors);
+        var chests = LootRules.validate(sources, pools.keySet(), knownTables, "loot table", rejected, sourceErrors).withDiagnostics(failedChests);
+        var entities = LootRules.validate(bosses, pools.keySet(), knownEntities, "entity", rejected, bossErrors).withDiagnostics(failedBosses);
         if (!resolved.errors.isEmpty()) Writ.LOG.error("Writ layer errors: {}", resolved.errors);
         resolved.errors.addAll(presetErrors);
         resolved.warnings.addAll(presetWarnings);
@@ -219,6 +228,7 @@ final class Presets {
         Writ.LOG.info("Contract rolls by target: chest shared={}, independent={}, boss shared={}, independent={}",
                 chests.enabled().size(), chests.independentCount(), entities.enabled().size(), entities.independentCount());
         snapshot = next;
+        if (this == INSTANCE) VariantNet.discardSessions();
         resourcesReady = true;
     }
     synchronized void startMode(ObtainMode startMode) {

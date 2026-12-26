@@ -95,6 +95,10 @@ final class PresetChecks {
             if (path.isEmpty() && container.has(key)) errors.add(key + " -> trade." + key);
             if (!path.isEmpty() && trade.has(key)) errors.add(path + "trade." + key + " -> " + path + key);
         }
+        if (!path.isEmpty()) for (String key : trade.keySet()) {
+            String fix = TRADE_ERRORS.get(key);
+            if (fix != null && SLOTS.contains(fix)) errors.add(path + "trade." + key + " -> " + path + "trade." + fix);
+        }
         for (String slot : SLOTS) check(errors, object(trade, slot), path + "trade." + slot + ".", ITEM_ERRORS);
     }
 
@@ -139,7 +143,7 @@ final class PresetChecks {
         if (value == null) return fallback;
         if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()) {
             float n = value.getAsFloat();
-            if (Float.isFinite(n) && value.getAsBigDecimal().signum() >= 0) return n;
+            if (Float.isFinite(n) && value.getAsBigDecimal().signum() >= 0) return n == 0f ? 0f : n;
         }
         throw new IllegalArgumentException("price_multiplier: expected finite non-negative number");
     }

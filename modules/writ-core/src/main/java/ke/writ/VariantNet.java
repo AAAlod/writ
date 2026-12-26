@@ -37,6 +37,15 @@ final class VariantNet {
     static final int MAX_BYTES = 8 * 1024 * 1024;
     private static final Map<ServerPlayer, Long> LAST = new WeakHashMap<>();
     private static final Map<ServerPlayer, Session> SESSIONS = new WeakHashMap<>();
+    static void discardSessions() {
+        SESSIONS.clear();
+    }
+
+    static void logout(ServerPlayer player) {
+        SESSIONS.remove(player);
+        LAST.remove(player);
+    }
+
     private static Consumer<Options> showOptions = ignored -> { };
 
     record Option(String id, Component name, ItemStack costA, ItemStack costB, ItemStack result) {

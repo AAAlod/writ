@@ -57,6 +57,31 @@ public final class LifecycleGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void documentedExamples(GameTestHelper h) throws IOException {
+        var folder = Path.of("../examples");
+        String path = "data/example/writs/presets/";
+        var bread = ResourceLocation.parse("example:bread");
+        try (var f = new Packs()) {
+            f.file(0, "writ/writs/loot/pools/r", POOL);
+            for (String name : java.util.List.of("apple", "bread"))
+                f.file(0, "example/writs/presets/" + name,
+                        Files.readString(folder.resolve("writ-basics/" + path + name + ".json")));
+            var base = f.load(trade(8));
+            var manual = base.presets().get(ResourceLocation.parse("example:apple"));
+            var offer = base.presets().get(bread);
+            h.assertTrue(manual.weight() == 0 && manual.maxUses() == 8 && manual.xp() == 1
+                    && manual.multiplier() == 0.05F, "minimal preset defaults");
+            var pie = offer.variants().get(0);
+            h.assertTrue(base.canDistribute(bread) && offer.weight() == 1 && offer.xp() == 2
+                    && pie.xp() == 3 && pie.maxUses() == 6 && pie.result().getCount() == 1, "full example");
+            f.file(1, "example/writs/presets/bread", Files.readString(folder.resolve("writ-pause/" + path + "bread.json")));
+            var paused = f.load(trade(8), OFF);
+            h.assertTrue(!paused.canDistribute(bread) && paused.failure(bread) == null, "pause example");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void independentFlags(GameTestHelper h) throws IOException {
         try (var f = new Packs()) {
             var villager = h.spawn(EntityType.VILLAGER, new BlockPos(1, 1, 1));

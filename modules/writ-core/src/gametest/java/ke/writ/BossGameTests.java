@@ -126,6 +126,14 @@ public final class BossGameTests {
             BossDrops.expireGlow(reward, now + 200);
             h.assertFalse(reward.hasGlowingTag(), "reward glow outlasted 10 seconds");
             h.assertTrue(Math.abs(drops.get(0).getX() - p.getX()) < 0.01 && Math.abs(drops.get(0).getZ() - p.getZ()) < 0.01, "contract must drop at player, not boss");
+            p.getAbilities().instabuild = true;
+            var rewards = new BossDrops.Rewards();
+            for (int i = 0; i < 2; i++) rewards.deliver(p, reward.getItem().copy());
+            var extra = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(3),
+                    e -> e != reward && !existing.contains(e.getUUID()) && e.getItem().is(Writ.NORMAL.get()));
+            h.assertTrue(contracts(p) == 0 && extra.size() == 2
+                    && extra.stream().allMatch(e -> e.getItem().getCount() == 1 && e.hasGlowingTag()), "creative rewards lost");
+            extra.forEach(ItemEntity::discard);
         } finally { online.remove(p.getUUID()); }
         h.succeed();
     }

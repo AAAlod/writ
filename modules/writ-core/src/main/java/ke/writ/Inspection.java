@@ -294,7 +294,7 @@ final class Inspection extends CommandReport {
             var product = v == null ? p.result() : v.result();
             boolean named = v == null ? p.defaultVariantLabel() != null || p.defaultVariantTranslationKey() != null
                     : v.label() != null || v.translationKey() != null;
-            var label = product.hasTag() && !named ? Component.literal(safe(product.copy().getHoverName().getString())) : Presets.selectionName(p, v);
+            var label = product.hasTag() && !named ? Component.literal(CommandReport.display(product.copy().getHoverName().getString())) : Presets.selectionName(p, v);
             add("variant", copy(base && p.dynamic() ? p.defaultId() : choice), label);
             add(slot(p, v, "cost_a", v == null ? p.costA() : v.costA()), slot(p, v, "cost_b", v == null ? p.costB() : v.costB()),
                     slot(p, v, "result", v == null ? p.result() : v.result()));
@@ -354,7 +354,7 @@ final class Inspection extends CommandReport {
     }
 
     private static Component old(SnapshotView.Stack stack) {
-        return stack == null ? Component.literal("—") : line(stack.count() + "×", safe(stack.id()),
+        return stack == null ? Component.literal("—") : line(stack.count() + "×", CommandReport.display(stack.id()),
                 stack.serialized() != null && stack.serialized().contains("tag") ? "+NBT" : "");
     }
 
@@ -377,11 +377,11 @@ final class Inspection extends CommandReport {
         add("contract_version", legacy ? tr("legacy") : root.getInt("contract_version"),
                 "display_snapshot", view.kind(), tr("snapshot_" + view.kind().name().toLowerCase(Locale.ROOT)));
         if (!supported) error(Component.translatable("writ.message.version_unsupported"));
-        if (view.kind() == SnapshotView.Kind.LEGACY) view.legacy().forEach(value -> add(safe(value)));
+        if (view.kind() == SnapshotView.Kind.LEGACY) view.legacy().forEach(value -> add(CommandReport.display(value)));
         boolean comparable = view.costA() != null;
         if (comparable) {
             var pool = view.poolId().isEmpty() ? "writ:" + view.rarity() : view.poolId();
-            add(tr("old"), safe(pool), color(pool, view.poolColor()), safe(view.professions().toString()), safe(view.variantId()));
+            add(tr("old"), CommandReport.display(pool), color(pool, view.poolColor()), CommandReport.display(view.professions().toString()), CommandReport.display(view.variantId()));
             add(tr("old"), old(view.costA()), "+", old(view.costB()), "→", old(view.result()));
         }
         var id = root == null || root.getString("preset_id").isBlank() ? null : ResourceLocation.tryParse(root.getString("preset_id"));
@@ -390,7 +390,7 @@ final class Inspection extends CommandReport {
             return show(page);
         }
         var p = s.presets().get(id);
-        add(link("preset", id), state(id), "selected_variant", root.contains("selected_variant") ? safe(VariantRules.selected(root)) : "—");
+        add(link("preset", id), state(id), "selected_variant", root.contains("selected_variant") ? CommandReport.display(VariantRules.selected(root)) : "—");
         if (p == null) return show(page);
         int index = Presets.selection(p, root);
         boolean select = s.selectionFailure(id) == null && VariantRules.canRequest(true, root, stack.getCount())
@@ -401,8 +401,8 @@ final class Inspection extends CommandReport {
         var pool = s.pools().get(p.rarity());
         add(tr("current"), link("pool", p.rarity()), color(p.rarity(), pool == null ? null : pool.color()), new TreeSet<>(p.professions()));
         if (comparable) {
-            add(tr("old"), safe(view.presetName()), safe(view.presetTranslationKey()), safe(view.poolKind()), safe(view.poolLabel()),
-                    safe(view.variantLabel()), view.variantIndex() + "/" + view.variantTotal());
+            add(tr("old"), CommandReport.display(view.presetName()), CommandReport.display(view.presetTranslationKey()), CommandReport.display(view.poolKind()), CommandReport.display(view.poolLabel()),
+                    CommandReport.display(view.variantLabel()), view.variantIndex() + "/" + view.variantTotal());
             add(tr("current"), Objects.toString(p.displayName(), ""), Objects.toString(p.displayTranslationKey(), ""),
                     pool == null ? "—" : pool.kind() + " " + pool.label(), index < 0 ? "—" : (index + 1) + "/" + ReloadStats.options(p));
         }

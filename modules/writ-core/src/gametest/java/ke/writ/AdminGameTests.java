@@ -117,11 +117,11 @@ public final class AdminGameTests {
         var tag = held.getOrCreateTag();
         tag.putString("preset_id", "writ:wool_supply");
         var display = new net.minecraft.nbt.CompoundTag();
-        display.putString("summary", "historic");
+        display.putString("summary", "historic Iron / Gold");
         tag.put("display_snapshot", display);
         player.setItemInHand(InteractionHand.MAIN_HAND, held);
         h.assertTrue(out.run(sender, "inspect hand") == 1 && out.json().contains("snapshot_legacy")
-                && out.json().contains("historic") && !tag.contains("contract_version"), "legacy inspection");
+                && out.json().contains("historic Iron / Gold") && !tag.contains("contract_version"), "legacy inspection");
         tag.putInt("contract_version", 999);
         display.putInt("format", 999);
         h.assertTrue(out.run(sender, "inspect hand") == 1 && out.json().contains("version_unsupported")
@@ -134,6 +134,7 @@ public final class AdminGameTests {
         }
         h.assertTrue(CommandReport.safe("C:\\private\\data").equals("[…]") && CommandReport.safe("/home/private/data").equals("[…]"),
                 "absolute path leaked");
+        h.assertTrue(CommandReport.safe("Iron / Gold").equals("Iron / Gold"), "separator hidden");
         h.succeed();
     }
 
@@ -153,7 +154,21 @@ public final class AdminGameTests {
         Files.createDirectories(dir);
         var files = Map.of("hand", "{'trade':{'cost_a':'emerald','result':'apple'},'variants':[{'id':'page','villager_xp':7},{'id':'count'},{'id':'variant'},{'id':'5'}]}",
                 "adminbroken", "{'enabled':false}", "adminskip", "{'trade':{},'conditions':[{'type':'forge:mod_loaded','modid':'absent_test'}]}");
-        TestRestore.Action restore = () -> { for (var key : files.keySet()) Files.deleteIfExists(dir.resolve(key + ".json")); };
+        var extra = Map.of(
+                "loot/pools/adminvip", "{'weight':5,'kind':'rarity','label':'VIP','color':'badcolor'}",
+                "loot/sources/badadd", "{'mode':'append','loot_table':'example:onlybad','contract_drop_chance':0.5,'pool_weights':{'n':2}}",
+                "loot/sources/badbase", "{'loot_table':'example:badbase','pool_weights':{'n':7}}",
+                "loot/bosses/badind", "{'mode':'independent','entity':'minecraft:pig','pool_weights':{'n':3}}",
+                "presets/typos", "{'condition':[],'weigth':1,'trade':{},'variants':[{'id':'a','trade':{'costA':{}}}]}");
+        for (var e : extra.entrySet()) {
+            var file = dir.getParent().resolve(e.getKey() + ".json");
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, e.getValue().replace('\'', '"'), StandardOpenOption.CREATE_NEW);
+        }
+        TestRestore.Action restore = () -> {
+            for (var key : files.keySet()) Files.deleteIfExists(dir.resolve(key + ".json"));
+            for (var key : extra.keySet()) Files.deleteIfExists(dir.getParent().resolve(key + ".json"));
+        };
         TestRestore.Action verify = () -> h.assertTrue(suggestions(src, "inspect writ:admin").isEmpty()
                 && out.run(src, "stats errors") == 1 && !out.json().contains("adminbroken"), "stale diagnostics");
         for (var e : files.entrySet()) Files.writeString(dir.resolve(e.getKey() + ".json"), e.getValue().replace('\'', '"'), StandardOpenOption.CREATE_NEW);
@@ -165,6 +180,18 @@ public final class AdminGameTests {
                 h.assertTrue(out.run(src, "stats errors") == 1 && out.json().contains("missing base definition")
                         && out.json().contains("/writ inspect writ:adminbroken"), "error " + out.json());
                 h.assertTrue(out.run(src, "stats skipped") == 1 && out.json().contains("adminskip"), "skipped");
+                h.assertTrue(out.run(src, "inspect pool writ:adminvip") == 1 && out.json().contains("invalid color")
+                        && out.json().contains("/writ inspect pool writ:adminvip"), "pool warning " + out.json());
+                for (var row : Map.of("table example:onlybad", "writ:n=2", "table example:badbase", "writ:n=7",
+                        "entity minecraft:pig", "writ:n=3").entrySet()) {
+                    h.assertTrue(out.run(src, "inspect " + row.getKey()) == 1 && out.json().contains(row.getValue())
+                            && out.json().contains("contract_drop_chance"), "missing invalid source " + out.json());
+                }
+                var snapshot = Presets.INSTANCE.currentSnapshot();
+                h.assertFalse(java.util.stream.Stream.concat(snapshot.chests().rolls().stream(), snapshot.entities().rolls().stream())
+                        .anyMatch(r -> r.key().startsWith("writ:bad")), "invalid source entered rolls");
+                h.assertTrue(out.run(src, "inspect writ:typos") == 1 && out.json().contains("condition -> conditions")
+                        && out.json().contains("weigth -> weight") && out.json().contains("variants[0].trade.cost_a"), out.json());
                 var player = player(h, "give-keywords");
                 for (String key : List.of("count", "variant", "5")) {
                     String arg = key.equals("5") ? key : "variant " + key;

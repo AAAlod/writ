@@ -30,11 +30,16 @@ class CommandReport {
         return Component.translatable("writ.command." + key, args);
     }
 
-    static String safe(String value) {
-        // Exception text may include a host filename. Never forward a path or a multiline dump.
+    static String display(String value) {
         String text = value.replaceAll("[\\p{Cntrl}§]", " ");
-        if (text.matches(".*(?:[a-zA-Z]:[\\\\/]|\\\\\\\\|(?:^|[\\s=(])/(?!/)).*")) return "[…]";
         return text.length() > 512 ? text.substring(0, 512) + "…" : text;
+    }
+
+    static String safe(String value) {
+        // Exception text and pack names may include a host filename.
+        String text = display(value);
+        if (text.matches(".*(?:[a-zA-Z]:[\\\\/]|\\\\\\\\|(?:^|[\\s=(])/(?![/\\s])).*")) return "[…]";
+        return text;
     }
 
     static MutableComponent action(String text, ClickEvent.Action kind, String value) {

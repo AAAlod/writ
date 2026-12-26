@@ -36,6 +36,17 @@ final class SourceData {
                 inherit && (raw.isEmpty() || !filtered.isEmpty()), mode, raw, List.of());
     }
 
+    static LootRules.Source failed(String resource, String target, JsonObject json, LootRules.Mode mode) {
+        Map<String, Integer> raw;
+        try {
+            raw = PoolData.overrides(json);
+        } catch (RuntimeException invalidWeights) {
+            // No unambiguous weight map. Keep the original parse error and target.
+            raw = Map.of();
+        }
+        return new LootRules.Source(resource, target, Double.NaN, Map.of(), mode == LootRules.Mode.BASE, mode, raw, List.of());
+    }
+
     static List<String> tables(JsonObject json) {
         boolean single = json.has("loot_table"), multiple = json.has("loot_tables");
         if (single == multiple) throw new IllegalArgumentException("exactly one of loot_table or loot_tables is required");

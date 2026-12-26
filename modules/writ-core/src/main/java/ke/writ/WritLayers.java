@@ -129,6 +129,8 @@ final class WritLayers {
                 var json = read(layer);
                 // A shadowed definition matters solely for its independent hard disable.
                 if (definition != null && !json.has("hard_disabled")) continue;
+                // A malformed condition already rejects this layer. Collect spelling hints only, never resolve items.
+                if (definition == null && json.has("condition")) PresetChecks.validateFields(json);
                 if (!matches(json, layer.origin().toString())) {
                     skippedDefinition |= json.has("trade");
                     continue;

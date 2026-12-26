@@ -17,12 +17,17 @@ class PresetFieldDiagnosticsTest {
         assertEquals("example", json.getAsJsonObject("extension_metadata").get("purpose").getAsString());
     }
 
+    @Test void normalizeNegativeZero() {
+        var json = JsonParser.parseString("{\"price_multiplier\":-0.0}").getAsJsonObject();
+        assertEquals("0.0", Float.toString(PresetChecks.multiplier(json, 1)));
+    }
+
     @Test void exactPathsAndCorrections() {
         var json = JsonParser.parseString("""
-                {"weight":1,"weigth":1,"pools":"n","disabled":false,"random_disabled":true,"villager_xp":2,
+                {"condition":[],"weight":1,"weigth":1,"pools":"n","disabled":false,"random_disabled":true,"villager_xp":2,
                  "trade":{"sources":[],"price_multiplayer":0,"cost_a":{"amount":3,"count":1}},
                  "dynamic_result":{"excluded_tag":"demo:x"},
-                 "variants":[{"id":"v","enabled":false,"trade":{"villager_xp":1,"cost_b":{"cout":1}}}]}
+                 "variants":[{"id":"v","enabled":false,"trade":{"costA":{},"costB":{},"results":{},"villager_xp":1,"cost_b":{"cout":1}}}]}
                 """).getAsJsonObject();
         String message = assertThrows(IllegalArgumentException.class,
                 () -> PresetChecks.validateFields(json)).getMessage();
@@ -30,6 +35,8 @@ class PresetFieldDiagnosticsTest {
                 "random_disabled -> random_writ (invert boolean)", "villager_xp -> trade.villager_xp",
                 "trade.sources -> sources", "trade.price_multiplayer -> trade.price_multiplier",
                 "trade.cost_a.amount -> trade.cost_a.count", "dynamic_result.excluded_tag -> dynamic_result.exclude_tag",
+                "condition -> conditions", "variants[0].trade.costA -> variants[0].trade.cost_a",
+                "variants[0].trade.costB -> variants[0].trade.cost_b", "variants[0].trade.results -> variants[0].trade.result",
                 "variants[0].trade.villager_xp -> variants[0].villager_xp",
                 "variants[0].trade.cost_b.cout -> variants[0].trade.cost_b.count"))
             assertTrue(message.contains(expected), expected);

@@ -53,10 +53,10 @@ final class BossDrops {
         void deliver(ServerPlayer player, ItemStack stack) {
             if (stack.isEmpty()) return;
             var label = stack.getHoverName();
-            if (player.getInventory().add(stack)) {
+            WritInventory.insert(player.getInventory(), stack);
+            if (stack.isEmpty()) {
                 received++;
             } else {
-                if (stack.isEmpty()) return;
                 ItemEntity drop = player.drop(stack, false);
                 if (drop == null) return;
                 glow(drop);

@@ -51,6 +51,13 @@ final class LootRules {
     record Sources(Map<String, Source> enabled, Map<String, List<Source>> independent,
                    List<Source> declared, List<String> errors) {
         Sources(Map<String, Source> bases) { this(bases, Map.of(), List.copyOf(bases.values()), List.of()); }
+        // Attach malformed non-base declarations only after collisions and rolls have been resolved.
+        Sources withDiagnostics(List<Source> failed) {
+            if (failed.isEmpty()) return this;
+            var all = new ArrayList<>(declared);
+            all.addAll(failed);
+            return new Sources(enabled, independent, List.copyOf(all), errors);
+        }
         Sources disabled() { return new Sources(Map.of(), Map.of(), declared, errors); }
         int independentCount() { return independent.values().stream().mapToInt(List::size).sum(); }
         List<Source> rolls() {

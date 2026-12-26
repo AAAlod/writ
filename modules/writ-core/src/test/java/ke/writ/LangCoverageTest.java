@@ -75,11 +75,15 @@ class LangCoverageTest {
         }
     }
 
-    @Test void selectorMessagesExistInEveryShippedLanguage() {
+    @Test void selectorAndDatapackMessagesExistInEveryShippedLanguage() {
         var english = lang.get("en_us");
         var keys = english.keySet().stream()
-                .filter(key -> key.startsWith("writ.gui.") || key.startsWith("writ.message.variant."))
+                .filter(key -> key.startsWith("writ.gui.") || key.startsWith("writ.message.variant.")
+                        || key.startsWith("writ.command.") && !key.startsWith("writ.command.exemption.")
+                        || Set.of("writ.message.boss_rewards", "writ.message.preset_conditions",
+                                "writ.message.preset_disabled", "writ.message.result_blocked").contains(key))
                 .toList();
+        assertEquals(13, files(LANG, ".json").size());
         for (Path file : files(LANG, ".json")) {
             var translations = read(file);
             for (String key : keys) {

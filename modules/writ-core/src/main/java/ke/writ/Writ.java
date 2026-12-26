@@ -186,7 +186,11 @@ public final class Writ {
         Presets.INSTANCE.startMode(configuredMode);
         refreshHeroGiftParameters();
     }
+    @SubscribeEvent public void logout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) VariantNet.logout(player);
+    }
     @SubscribeEvent public void serverStopped(ServerStoppedEvent event) {
+        VariantNet.discardSessions();
         Presets.INSTANCE.stopMode();
         heroGiftParams = new HeroGiftParams(false, 0, 0, false);
     }
@@ -283,8 +287,9 @@ public final class Writ {
             inventory.setItem(slot, contract);
             if (player instanceof ServerPlayer serverPlayer && serverPlayer.connection != null
                     && VariantNet.openRandom(serverPlayer, slot, contract, villager)) return;
-        } else if (!inventory.add(contract)) {
-            player.drop(contract, false);
+        } else {
+            WritInventory.insert(inventory, contract);
+            if (!contract.isEmpty()) player.drop(contract, false);
         }
         message(player, "random.choose");
     }

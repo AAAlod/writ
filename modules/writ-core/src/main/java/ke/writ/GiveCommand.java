@@ -80,18 +80,7 @@ final class GiveCommand {
         if (player.isRemoved()) return new Delivery(0, 0);
         var inventory = player.getInventory();
         var remaining = template.copyWithCount(count);
-        // Inventory.add clears unplaced items for creative players. Only submit known free space.
-        while (!remaining.isEmpty()) {
-            int slot = inventory.getSlotWithRemainingSpace(remaining);
-            if (slot < 0) slot = inventory.getFreeSlot();
-            if (slot < 0) break;
-            int space = Math.min(remaining.getMaxStackSize(), inventory.getMaxStackSize()) - inventory.getItem(slot).getCount();
-            if (space <= 0) break;
-            var part = remaining.copyWithCount(Math.min(space, remaining.getCount()));
-            int offered = part.getCount();
-            if (!inventory.add(slot, part) || part.getCount() == offered) break;
-            remaining.shrink(offered - part.getCount());
-        }
+        WritInventory.insert(inventory, remaining);
         int inserted = count - remaining.getCount();
         if (inserted > 0) {
             inventory.setChanged();

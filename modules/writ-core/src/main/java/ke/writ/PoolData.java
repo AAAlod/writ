@@ -37,7 +37,7 @@ final class PoolData {
                 var resource = e.getKey(); id = id(resource.getNamespace() + ":" + resource.getPath().substring("loot/pools/".length()));
                 Pool pool = parse(id, GsonHelper.convertToJsonObject(e.getValue(), "pool"));
                 if (pool.color() == null && e.getValue().getAsJsonObject().has("color")) {
-                    diagnostics.add("pool " + id + " at data/" + resource.getNamespace() + "/writs/" + resource.getPath()
+                    diagnostics.add("pool " + id + " (" + resource + ") at data/" + resource.getNamespace() + "/writs/" + resource.getPath()
                             + ".json: invalid color " + e.getValue().getAsJsonObject().get("color")
                             + ", using " + defaultColor(id).getName());
                 }
