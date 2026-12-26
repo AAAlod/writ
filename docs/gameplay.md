@@ -55,7 +55,7 @@ This pool includes **Log Supply**, **Sapling Supply** and **Saplings for Logs**.
 Killing the Elder Guardian, Ender Dragon, Warden or Wither has a 30% chance (with the built-in data) to award a trade writ to the player credited with the kill:
 
 - The player sees the writ’s name and hears a sound when it enters their inventory. If the inventory is full, the writ drops at their feet and glows for 10 seconds.
-- Each boss awards at most one writ.
+- With the built-in data, each boss awards at most one writ. Datapacks can add rewards through independent sources.
 - Only a real, online player can receive it. Kills credited to "fake players" from automation mods award nothing.
 - Nothing is awarded when the `doMobLoot` game rule is `false`.
 

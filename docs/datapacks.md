@@ -4,6 +4,119 @@
 
 This reference is for datapack and modpack authors. It covers trade data formats, loot rolls, validation and tool customization. See the [Gameplay Guide](gameplay.md) for how these features work in play.
 
+> **Unreleased development candidate.** The shorthand, layered flags, independent sources and commands below require this branch. For 1.3.1 use its tagged reference.
+
+## From manual tests to natural drops
+
+Put [writ-basics](../examples/writ-basics) in a test world's `datapacks` and run `/reload`. Each file defines one trade.
+
+**Manual only** · `data/example/writs/presets/apple.json`. Defaults are pool `writ:n`, preset weight 0, 8 uses, 1 villager XP and price multiplier 0.05. A string item ID means one item without NBT.
+
+```json
+{
+  "trade": {
+    "cost_a": "minecraft:emerald",
+    "result": "minecraft:apple"
+  }
+}
+```
+
+**Positive weight and full trade** · `data/example/writs/presets/bread.json`. End cities roll R. This preset allows just that source and opts out of random writs. Pie inherits uses and multiplier, yields one item and awards 3 XP. Omitting `sources` allows all matching specific chest and boss sources. General loot still needs `general_loot: true`.
+
+```json
+{
+  "pool": "r",
+  "weight": 1,
+  "sources": [
+    "writ:end_city"
+  ],
+  "random_writ": false,
+  "trade": {
+    "cost_a": {
+      "item": "minecraft:emerald",
+      "count": 2
+    },
+    "result": {
+      "item": "minecraft:bread",
+      "count": 4
+    },
+    "max_uses": 6,
+    "villager_xp": 2,
+    "price_multiplier": 0.05
+  },
+  "variants": [
+    {
+      "id": "pie",
+      "villager_xp": 3,
+      "trade": {
+        "result": "minecraft:pumpkin_pie"
+      }
+    }
+  ]
+}
+```
+
+**Pause and restore** · Issue a writ first using the commands below. Enable [writ-pause](../examples/writ-pause) at higher priority. Its bread.json at the same path contains only a flag. Existing writs can still be signed or reselected. New distribution including admin give stops. Remove the overlay and reload to restore it.
+
+```json
+{
+  "enabled": false
+}
+```
+
+```mcfunction
+/writ inspect example:apple
+/writ give @s example:apple
+/writ inspect example:bread pie
+/writ give @s example:bread pie count 2
+/writ inspect hand
+/writ stats errors
+```
+
+**Repair** · An overlay containing `{"enabled":false,"weight":0}` mixes a flag with an incomplete definition. Check `/writ stats errors` and the preset origin, remove weight and reload. For manual distribution copy the full definition and set weight to zero.
+
+## Layers and lifecycle
+
+- Presets, pools, chest and boss sources, gifts and explicit variants accept Forge `"conditions":[{"type":"forge:mod_loaded","modid":"examplemod"}]`. All must match. Unmet conditions skip a layer or option. Invalid conditions block fallback for that ID. Weights for conditionally skipped pools are removed. Misspelled pools remain errors.
+- Read from highest priority to the first full definition. Definitions replace whole objects. A preset flag layer contains at least one boolean among `enabled`, `hard_disabled`, `random_writ` plus optional conditions. Normal flags reset to true at a new definition. The highest explicit hard flag wins across definitions, default false. Unreadable layers encountered while resolving it freeze the ID.
+- `hard_disabled: true` also blocks signing and reselection until cleared or overridden with false. Signed offers remain intact. A new signature that would issue a specific blocked trade writ fails without consuming the input. `random_writ: false` opts out of random draws. True still requires eligibility.
+- At most 16,384 effective choices including the default and 8 MiB encoded total. Each option must fit a 256 KiB chunk including its header. Overflow blocks distribution and reselection. Existing valid choices can sign. Repair stale choices by selecting again after recovery. Hover to compare differing parameters. Reopen the selector after reload.
+
+## Combining sources and gifts
+
+- Chest and boss `mode` defaults to `base`. Conflicting bases disable the shared roll for that target. An `append` requires a valid base, omits chance and cannot inherit global weights. Each contribution matches its own source key. Pool weights add unless explicitly zero in the base. Independent sources each roll once in ID order, separately from general loot. Append and independent default to no global inheritance. Avoid cross-category ID collisions and reserve `writ:general`.
+- Save these as `data/example/writs/loot/sources/extra.json` and `bonus.json`. For bosses use `loot/bosses/` and `entity`.
+
+```json
+{"mode":"append","loot_table":"minecraft:chests/end_city_treasure","pool_weights":{"r":5}}
+```
+
+```json
+{"mode":"independent","loot_table":"minecraft:chests/end_city_treasure","contract_drop_chance":0.1,"pool_weights":{"r":1}}
+```
+
+- `data/minecraft/writs/hero_gifts/farmer.json` maps to profession `minecraft:farmer`. Repeat `loot_table` or nonempty `loot_tables` in replacements. To disable use just `{"enabled":false}`. Omitted percentages inherit startup configuration. Global disable wins. Total must be at most 100. Chaos rolls first, then random. The remainder and empty draws keep the original gift.
+
+```json
+{"loot_table":"minecraft:gameplay/hero_of_the_village/farmer_gift","chaos_percent":2.5,"random_percent":5}
+```
+
+- Pools accept `"color":"#789ABC"` or one of 16 vanilla color names. Invalid colors fall back. Existing display snapshots update on successful reselection.
+- Under `data/writ/tags/items/` use `chaos_exclusions.json` for both directions or `chaos_payment_exclusions.json` and `chaos_result_exclusions.json` separately. These add to config and hard exclusions. Example `{"replace":false,"values":["minecraft:apple"]}`.
+
+## Administration
+
+Permission level 2. Queries are read-only. Append `page 2` to page through lists of ten. Give issues 1–64 per player, default 1. Overflow drops at their feet. Use `variant <id>` for reserved names.
+
+```text
+/writ inspect <preset> [variant_id]
+/writ inspect hand [player <player>] [offhand]
+/writ inspect <chaos|pool|source|boss|gift|table|entity> <id>
+/writ stats [presets|variants|pools|sources|gifts|chaos|errors|warnings|skipped]
+/writ give <targets> <preset> [variant_id|variant <variant_id>] [count <n>]
+```
+
+
 ## Contents
 
 - [Fundamentals](#fundamentals)
@@ -11,6 +124,7 @@ This reference is for datapack and modpack authors. It covers trade data formats
 - [Presets](#presets)
 - [Variants](#variants)
 - [Acquisition sources](#acquisition-sources)
+- [Hero of the Village gifts](#hero-of-the-village-gifts)
 - [Chaos configuration](#chaos-configuration)
 - [Tool customization](#tool-customization)
 - [Server configuration](#server-configuration)
@@ -33,9 +147,8 @@ These things are fixed and cannot be changed by data:
 
 - Writs can only be applied to the vanilla `minecraft:villager`. The villager eligibility rules cannot be changed.
 - The per-villager limits, the obtain mode and the parameters of chaos trades are [server configuration](#server-configuration), not datapack data.
-- A chest source always makes two attempts per generated loot table. A boss source always makes one attempt per death.
+- Shared chest sources roll twice and shared boss sources once. Each independent source adds one roll.
 - A chaos trade always costs one item and gives one item. The hard-deny list for chaos writs cannot be lifted.
-- Only the five built-in tiers (`writ:n`, `writ:r`, `writ:sr`, `writ:ssr`, `writ:ur`) have tier colors. Every other pool is shown in gray.
 
 ### Directory structure
 
@@ -43,6 +156,7 @@ Writ reads JSON files under `data/<namespace>/writs/` in every enabled datapack:
 
 ```text
 data/<namespace>/writs/
+├── hero_gifts/       profession gifts
 ├── presets/          trade presets, one per file (subfolders allowed)
 ├── loot/
 │   ├── pools/        pools (tiers and purpose groups)
@@ -83,7 +197,7 @@ Minecraft 1.20.1 uses data pack format `15`:
 
 Writ follows the normal Minecraft datapack rules:
 
-- When two packs contain a file at the same path, only the file from the higher-priority pack is used. For example, a preset or a recipe is replaced as a whole. Forge [loot modifier registration lists](#tool-loot-modifiers) have their own merge rules.
+- Full definitions replace lower ones at the same path. See above for conditions and preset flags. Recipes replace whole recipes.
 - Writ's built-in data lives in the `writ` namespace, for example `data/writ/writs/presets/glass.json`. To change a built-in file, copy it to the same path in your pack and edit the copy. A pack in the world's `datapacks` folder normally has priority over mod data. You can check and change the order with `/datapack list` and `/datapack enable`.
 - To add new content, use your own namespace.
 
@@ -125,6 +239,8 @@ Every built-in chest and boss source sets its own pool weights and does not inhe
 
 ### Random writ candidates
 
+When `sources` is omitted, the preset can still be drawn with all chest and general drops disabled. Set `random_writ: false` to exclude it from random draws.
+
 Random writs need no extra fields; they draw from existing presets. A preset is a candidate for a villager when all of the following hold:
 
 - it is [naturally eligible](#natural-eligibility);
@@ -147,6 +263,8 @@ File: `data/<namespace>/writs/loot/pools/<name>.json`
 | `label` | non-empty string | yes | — | Display text. It is also the fallback when `translation_key` is missing on the client. |
 | `translation_key` | string | no | none | Language key for the display text. |
 | `disabled` | boolean | no | `false` | When `true`, presets in this pool never drop naturally. |
+| `color` | string | no | pool fallback | Use `#RRGGBB` or a vanilla color name. Invalid values fall back with a warning in `/writ inspect pool <id>`. Existing snapshots retain their color until a successful reselection. |
+| `conditions` | array | no | none | All Forge conditions must pass. Otherwise try the next lower layer. |
 
 ```json
 {
@@ -166,6 +284,8 @@ File: `data/<namespace>/writs/loot/pools/<name>.json`
 
 ## Presets
 
+Unknown top-level fields in full presets produce warnings. Unknown variant and flag-only fields are errors.
+
 A preset defines one trade that trade writs can carry.
 
 File: `data/<namespace>/writs/presets/<path>.json`, with ID `<namespace>:<path>`
@@ -174,8 +294,13 @@ File: `data/<namespace>/writs/presets/<path>.json`, with ID `<namespace>:<path>`
 
 | Field | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `pool` | pool ID | yes | — | The pool (tier) of this preset. A bare name means the `writ` namespace. |
-| `weight` | integer ≥ 0 | yes | — | Weight within the pool. `0` means the preset never drops naturally. |
+| `pool` | pool ID | no | `writ:n` | The pool (tier) of this preset. A bare name means the `writ` namespace. |
+| `rarity` | pool ID | no | same as `pool` | Legacy alias. If both are set, they must identify the same pool. |
+| `enabled` | boolean | no | `true` | `false` stops distribution. Valid existing writs can still be signed or reselected. |
+| `hard_disabled` | boolean | no | inherited, otherwise `false` | `true` also blocks signing and reselection. Explicit `false` clears a lower hard disable. Signed offers stay intact. |
+| `random_writ` | boolean | no | `true` | `false` excludes random draws. `true` still requires eligibility. |
+| `conditions` | array | no | none | All Forge conditions must pass. Otherwise try the next lower layer. |
+| `weight` | integer ≥ 0 | no | `0` | Weight within the pool. `0` means the preset never drops naturally. |
 | `trade` | object | yes | — | The trade. See [Trade object](#trade-object). |
 | `allowed_professions` | array of profession IDs | no | any profession | Professions that can sign the writ. Every ID must be a registered villager profession. An empty array also means any profession. |
 | `sources` | array of source keys | no | any source | Permitted specific chest and boss sources; general Overworld loot is controlled independently by `general_loot`. See [Source restrictions](#source-restrictions). If present, the array must be non-empty, contain only strings and contain no duplicates. |
@@ -185,7 +310,7 @@ File: `data/<namespace>/writs/presets/<path>.json`, with ID `<namespace>:<path>`
 | `default_variant_label` | non-empty string | no | none | Plain-text name of the default choice. Only shown when the preset has variants. |
 | `default_variant_translation_key` | non-empty string | no | none | Language key for the default choice. |
 | `variants` | array | no | none | Ordered alternative trades. See [Variants](#variants). |
-| `dynamic_result` | object | no | none | Generate result choices from an item tag; see [Dynamic result choices](#dynamic-result-choices). Cannot be combined with enabled `variants`. |
+| `dynamic_result` | object | no | none | Generate result choices from an item tag; see [Dynamic result choices](#dynamic-result-choices). Cannot be combined with nonempty `variants`. |
 | `general_loot` | boolean | no | `false` | Opt this preset into the general Overworld container pool independently of `sources`, subject to natural eligibility and a positive global rarity-pool weight. |
 
 ### Dynamic result choices
@@ -203,7 +328,7 @@ For example, to draw logs while honoring the log-specific exclusion tag, add thi
 }
 ```
 
-Choices are deduplicated and sorted by item ID, with the first item becoming the default. Each choice inherits the template result's count and NBT, costs and `max_uses`. Items whose maximum stack size is smaller than the template result's `count` are filtered out; authors should ensure any inherited NBT makes sense for all matching items. Dynamic choices cannot be combined with enabled explicit `variants`.
+Choices are deduplicated and sorted by item ID, with the first item becoming the default. Each choice inherits the template result's count and NBT, costs and `max_uses`. Items whose maximum stack size is smaller than the template result's `count` are filtered out; authors should ensure any inherited NBT makes sense for all matching items. Dynamic choices cannot be combined with nonempty explicit `variants`.
 
 The built-in exclusion tags (`#writ:contract_exclusions`, `#writ:log_contract_exclusions` and `#writ:sapling_contract_exclusions`) are ordinary item tags that are empty by default. Datapacks can merge, nest or `replace` them—for example, to exclude valuable logs from `writ:log_supply` and offer them in a separate preset. If a saved choice on an unsigned writ is later removed or excluded, use the writ in the air to confirm a remaining choice (or restore an eligible item in data if none remain). Reloading these tags does not rewrite existing signed trades.
 
@@ -220,16 +345,16 @@ A complete non-wood example is in [`examples/ingot-writ`](../examples/ingot-writ
 | `cost_a` | item stack | yes | First payment. |
 | `cost_b` | item stack or `null` | no | Second payment. Omit it or use `null` for none. |
 | `result` | item stack | yes | What the villager sells. |
-| `max_uses` | integer > 0 | yes | Uses before the trade is out of stock until the villager restocks. |
-| `villager_xp` | integer ≥ 0 | yes | Experience the villager gains per trade. |
-| `price_multiplier` | number ≥ 0 | yes | Vanilla price multiplier: how strongly demand and reputation move the price. Vanilla commonly uses `0.05`, and `0.2` for tools and armor. Must be finite. |
+| `max_uses` | integer > 0 | no, default 8 | Uses before the trade is out of stock until the villager restocks. |
+| `villager_xp` | integer ≥ 0 | no, default 1 | Experience the villager gains per trade. |
+| `price_multiplier` | number ≥ 0 | no, default 0.05 | Vanilla price multiplier: how strongly demand and reputation move the price. Vanilla commonly uses `0.05`, and `0.2` for tools and armor. Must be finite. |
 
 ### Item stacks
 
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `item` | item ID | yes | A registered item. Air is not allowed. |
-| `count` | integer | yes | From 1 to the item's maximum stack size. For example, a pickaxe allows only 1 and an ender pearl at most 16. |
+| `count` | integer | no, default 1 | From 1 to the item's maximum stack size. For example, a pickaxe allows only 1 and an ender pearl at most 16. |
 | `nbt` | SNBT string or JSON object | no | Item NBT. |
 
 `nbt` rules:
@@ -267,13 +392,15 @@ A datapack cannot ship language files. Always provide `display_name` as a readab
 
 A preset can drop naturally only if all of these hold:
 
+- distribution is allowed and the selector fits its budget.
+
 - its pool exists and is not disabled;
 - its `weight` is greater than 0;
 - its `loot_modes` contains the server's current obtain mode;
 - In `CRAFT_9` mode, neither the base trade nor any enabled choice may give `writ:chaos_writ` if the preset is to drop naturally.
 - A dynamic preset has at least one valid choice, and the selector data fits its synchronization limits.
 
-A preset that fails these checks is *manual-only*. A valid preset still loads. A writ carrying its ID can be signed if the selected choice remains valid and the usual signing conditions are met (see [Testing a preset](#testing-a-preset)).
+Zero weight still allows manual distribution. See above for hard disables, stale choices and overflow.
 
 ### Invalid presets
 
@@ -294,14 +421,16 @@ Variants turn one preset into an ordered list of choices. Players browse and con
 | `translation_key` | non-empty string | no | none | Language key for the choice. If the client has no such key, `label` is used, then `id`. |
 | `enabled` | boolean | no | `true` | `false` hides the variant. It is still validated. |
 | `max_uses` | integer > 0 | no | the preset's | Overrides `max_uses`. |
+| `conditions` | array | no | none | Forge conditions. |
+| `villager_xp`, `price_multiplier` | as in trade | no | inherited | Alongside id. |
 | `trade` | object | no | the preset's | May contain only `cost_a`, `cost_b` and `result`. |
 
 Other rules:
 
-- A preset can have at most 64 variant entries, disabled ones included.
+- Up to 65,536 raw variants. Disabled and skipped entries count and must still have unique IDs.
 - The selector supports up to 16,384 available choices and 8 MiB of encoded preview data per preset. When a preset exceeds the selector budget, reload logs its ID and excludes it from natural drops and random draws. Writs with a valid current choice can still be signed.
 - Any field not listed above is an error, both in the variant and in its `trade` object.
-- Item stacks inside a variant must state `count` explicitly as an integer.
+- Replacing a slot resets omitted count to one and clears inherited NBT.
 - A preset whose result is `writ:chaos_writ` cannot have variants.
 - If a choice has neither a translation key nor a label, it is named after its result item.
 
@@ -312,7 +441,7 @@ Other rules:
 | `cost_a`, `result` | Inherited unless given in `trade`. |
 | `cost_b` | Inherited unless given in `trade`. `"cost_b": null` removes the second payment. |
 | `max_uses` | Inherited unless given. |
-| `villager_xp`, `price_multiplier` | Always the preset's values. |
+| `villager_xp`, `price_multiplier` | Override separately on the variant itself. Omitted values inherit. |
 | `pool`, `weight`, `sources`, `allowed_professions`, `loot_modes`, display name | Always the preset's values. Variants do not change what drops or who can sign. |
 
 ### Example
@@ -354,7 +483,7 @@ A writ remembers its choice by the variant `id`:
 - **Reordering** variants is safe.
 - **Removing, disabling or renaming** a variant makes writs that selected it invalid. Applying such a writ is refused with "This writ's choice is no longer offered". To recover it, use the writ in the air and confirm an available choice in the selector.
 - If all explicit variants are removed, an older writ with a stale choice can still open the selector and confirm the base trade to clear that choice.
-- New writs are always generated with the default choice selected.
+- Natural drops select the first option. Admin give can select a variant.
 
 ## Acquisition sources
 
@@ -400,11 +529,13 @@ File: `data/<namespace>/writs/loot/sources/<name>.json`
 
 | Field | Type | Required | Default | Description |
 |---|---|---|---|---|
+| `mode` | string | no | `base` | `base` defines the shared roll. `append` adds weights to a valid base and forbids an explicit chance or global inheritance. `independent` makes one separate attempt. |
+| `conditions` | array | no | none | All Forge conditions must pass. Otherwise try the next lower layer. |
 | `loot_table` | loot table ID | one of the two | — | A single loot table. |
 | `loot_tables` | array of loot table IDs | one of the two | — | Several loot tables that share the settings of this file. The array must be non-empty and contain no duplicates. |
-| `contract_drop_chance` | number from 0 to 1 | yes | — | Chance of each attempt. |
+| `contract_drop_chance` | number from 0 to 1 | required except append | — | Chance of each attempt. |
 | `pool_weights` | object: pool ID → integer ≥ 0 | no | `{}` | Per-pool weights at this source. Keys may omit the `writ` namespace. Every key must name an existing pool. |
-| `inherit_global_weights` | boolean | no | `true` | Whether unlisted pools use their global weight. |
+| `inherit_global_weights` | boolean | no | true for base only | Whether unlisted pools use their global weight. |
 
 Exactly one of `loot_table` and `loot_tables` must be present.
 
@@ -422,7 +553,7 @@ Exactly one of `loot_table` and `loot_tables` must be present.
 
 #### The two attempts
 
-Whenever a listed loot table generates loot, Writ makes **two independent attempts**. Each attempt has its own chance roll, pool roll and preset roll. This specific source can therefore add 0, 1 or 2 writs per generation, and the two writs may be identical. General Overworld loot is rolled separately, so eligible containers may receive up to four extra trade writs. If eligible candidates exist and both attempts can generate a writ, with a chance `p`:
+For the two shared attempts alone, assuming eligible candidates and probability `p` per attempt
 
 - the chance of at least one writ is `1 − (1 − p)²`, for example 0.39 → about 63%;
 - the expected number of writs is `2p`.
@@ -434,9 +565,9 @@ Only the loot table that is actually being generated counts. Tables pulled in th
 Each loot table in a source file is validated separately:
 
 - The loot table must exist as a JSON file in the loaded data (`data/<ns>/loot_tables/<path>.json`). Unknown tables are disabled and reported.
-- **A loot table may be claimed by only one source file.** If two or more files list the same table, that table is disabled for all of them. To change a built-in structure, override the built-in file at its path. Do not add a second file for the same table.
-- An invalid `contract_drop_chance`, an unknown pool in `pool_weights` or a negative weight disables the file's tables.
-- If a source file fails validation, its readable loot table declarations are still counted for conflict detection, and those tables are disabled.
+- One base per table. Append and independent sources can coexist.
+- Invalid chances or weights exclude the declaration from draws. A `base` with a readable target still counts toward base conflicts. A malformed `append` or `independent` does not disable other valid rolls.
+- If the mode and target were read before parsing failed, use `/writ inspect table <id>` or `/writ inspect entity <id>` to locate the error. For unreadable targets use `/writ stats errors`.
 
 #### Custom and modded loot tables
 
@@ -448,10 +579,12 @@ File: `data/<namespace>/writs/loot/bosses/<name>.json`
 
 | Field | Type | Required | Default | Description |
 |---|---|---|---|---|
+| `mode` | string | no | `base` | `base` defines the shared roll. `append` adds weights to a valid base and forbids an explicit chance or global inheritance. `independent` makes one separate attempt. |
+| `conditions` | array | no | none | All Forge conditions must pass. Otherwise try the next lower layer. |
 | `entity` | entity type ID | yes | — | A registered entity type. Exactly one entity per file. The `entities` field is not supported and is an error. |
-| `contract_drop_chance` | number from 0 to 1 | yes | — | Chance per death. |
+| `contract_drop_chance` | number from 0 to 1 | required except append | — | Chance per death. |
 | `pool_weights` | object: pool ID → integer ≥ 0 | no | `{}` | As for chest sources. |
-| `inherit_global_weights` | boolean | no | `true` | As for chest sources. |
+| `inherit_global_weights` | boolean | no | true for base only | As for chest sources. |
 
 ```json
 {
@@ -465,9 +598,9 @@ File: `data/<namespace>/writs/loot/bosses/<name>.json`
 Behavior:
 
 - Despite the folder name, any living entity type can be used.
-- There is **one attempt per death**, and each entity can award at most one writ.
+- Settle once per death. Roll once for the shared source and once per independent source.
 - The writ goes to the player who gets credit for the kill: into their inventory, or dropped at their feet if the inventory is full. No writ is given if the credited killer is not a real online player (for example, a mod's fake player), or if the `doMobLoot` game rule is `false`.
-- Validation matches chest sources. An unregistered entity is disabled, and an entity named by more than one boss file is disabled for all of them.
+- Unregistered entities are invalid. Multiple bases for one entity conflict.
 
 ### General Overworld loot
 
@@ -476,6 +609,20 @@ Set `"general_loot": true` on a preset to opt it into general Overworld containe
 Each recognized Overworld chest, barrel or chest minecart makes two general attempts at `general_loot_chance` in `config/writ-common.toml` (default `0.25`). Setting it to `0` disables general attempts. Presets restricted to `writ:general` also leave the random writ candidate pool, assuming no other qualifying source. General loot rolls only `rarity` pools, using global pool weights and preset weights.
 
 General loot approximates chest, barrel and chest-minecart detection from the dimension and loot context: modded containers may be missed, and non-container loot generated at a container's position can occasionally be matched.
+
+## Hero of the Village gifts
+
+Use `data/<profession namespace>/writs/hero_gifts/<profession path>.json` for a registered profession other than unemployed or nitwit. Replacement requires a nonempty gift, the matching villager profession and a listed loot table. Professions can share a table. Higher layers replace the entire mapping. To disable it, use `{"enabled":false}` alone.
+
+| Field | Rule |
+|---|---|
+| `enabled` | Boolean, defaults to `true`. False keeps the original gift. |
+| `loot_table` / `loot_tables` | When enabled, supply exactly one existing table ID or a nonempty list of distinct existing IDs. |
+| `random_percent` | 0–100, decimals allowed. Inherits the global random rate, initially 8. |
+| `chaos_percent` | 0–100, decimals allowed. Inherits the global chaos rate, initially 2. |
+| `conditions` | Optional Forge condition array. Unmet conditions allow a lower mapping. |
+
+The server reads `hero_gifts` in `writ-common.toml` at startup. Global disable or invalid global rates prevent replacement. If inherited and explicit rates total more than 100, the profession keeps its original gift. One draw assigns the chaos interval first, then random. The remainder or an unavailable outcome keeps the original gift. Random writs are unbound, so any eligible profession can supply candidates. After editing the farmer example, run `/reload` and `/writ inspect gift minecraft:farmer`.
 
 ## Chaos configuration
 
@@ -506,6 +653,7 @@ The payment and result lists are each built in three steps:
 1. Start from the allow list if one is given. Otherwise start from every registered item, including items from other mods.
 2. Remove the fixed **hard-deny** items. These are always removed and cannot be re-allowed: `minecraft:air`, `minecraft:command_block`, `minecraft:chain_command_block`, `minecraft:repeating_command_block`, `minecraft:command_block_minecart`, `minecraft:structure_block`, `minecraft:structure_void`, `minecraft:jigsaw`, `writ:trade_writ`, `writ:random_writ` and `writ:chaos_writ`.
 3. Remove everything in `exclude`.
+4. Remove `#writ:chaos_exclusions` from both lists, `#writ:chaos_payment_exclusions` from payments and `#writ:chaos_result_exclusions` from results. `allow` cannot override these exclusions.
 
 Each chaos trade then draws one payment and one result, uniformly and independently.
 
@@ -607,7 +755,7 @@ The obtain mode interacts with datapack data in two ways:
 - It decides which presets drop naturally, through each preset's `loot_modes` and the chaos-writ rule in [Natural eligibility](#natural-eligibility).
 - It decides whether the crafting recipe `writ:chaos_writ` exists. The recipe is an ordinary recipe file (`data/writ/recipes/chaos_writ.json`) that a datapack can override, but Writ removes it whenever the mode is not `CRAFT_9`.
 
-Hero gift replacement has no data fields. It only depends on data in one way: if no preset is a [random writ candidate](#random-writ-candidates), or the chaos lists are empty, the corresponding share of gifts stays vanilla.
+See profession mappings above. Reload keeps the startup configuration.
 
 ## Complete example
 
@@ -722,7 +870,7 @@ Problems are logged under these headings:
 
 ### Testing a preset
 
-To test a valid static preset without finding loot, give yourself a trade writ with its `preset_id`:
+Use `/writ give` for normal tests. The vanilla command below simulates a legacy item without a snapshot. Signing still checks current status.
 
 ```mcfunction
 /give @s writ:trade_writ{preset_id:"example:honey_supply"}
@@ -736,7 +884,7 @@ A writ created this way has no stored preview. Its tooltip says "No preview avai
 |---|---|
 | A new preset never drops | Is it listed in the log as discarded or unreachable? Is its pool weighted by a source that it is allowed at? Is `weight` > 0? Does `loot_modes` include the current mode? |
 | A custom preset appears in vanilla structures | Check both fields: omitting `sources` allows every specific source weighting its pool, while `general_loot: true` independently allows general drops. Restrict the appropriate field. |
-| A built-in structure stopped dropping writs | Check the source diagnostics, chance and candidate weights. If another source file lists the same loot table, both declarations are disabled; override the built-in file instead of adding a duplicate. |
+| Missing structure drops | Check base conflicts, chance and candidate weights. |
 | A source is "unknown loot table" | Check the spelling and namespace. The table must exist as a data file. |
 | Writs are refused as "misconfigured" | The preset failed validation. See `Discarded contract presets`. |
 | Writs are refused as "doesn't know the trade" | No preset with that ID is loaded. Check the path and namespace, and that the pack is enabled. |
