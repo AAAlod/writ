@@ -26,7 +26,7 @@ final class WritItem extends Item {
         Component preset = presetName(root, view);
         if (preset == null) return super.getName(stack);
         MutableComponent name = Component.translatable(getDescriptionId(stack) + ".named", preset);
-        return previewable(view) ? name.withStyle(Texts.tierColor(view.poolId(), view.rarity())) : name;
+        return previewable(view) ? Texts.tinted(name, view) : name;
     }
 
     @Override public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
@@ -71,11 +71,12 @@ final class WritItem extends Item {
     }
 
     private static boolean preview(SnapshotView.View view, List<Component> lines, boolean shift) {
-        Component tier = !view.poolTranslationKey().isEmpty() ? Component.translatableWithFallback(view.poolTranslationKey(), view.poolLabel().isEmpty() ? view.rarity() : view.poolLabel())
+        MutableComponent tier = !view.poolTranslationKey().isEmpty() ? Component.translatableWithFallback(view.poolTranslationKey(), view.poolLabel().isEmpty() ? view.rarity() : view.poolLabel())
                 : !view.poolLabel().isEmpty() ? Component.literal(view.poolLabel())
                 : Component.translatableWithFallback("writ.rarity." + view.rarity(), view.rarity());
+        Texts.tinted(tier, view);
         // Tiers speak for themselves; any other kind of pool is labelled as the writ's purpose.
-        if (view.poolKind().isEmpty() || view.poolKind().equals("rarity")) lines.add(tier.copy().withStyle(Texts.tierColor(view.poolId(), view.rarity())));
+        if (view.poolKind().isEmpty() || view.poolKind().equals("rarity")) lines.add(tier);
         else lines.add(Component.translatable("writ.tooltip.purpose", tier).withStyle(ChatFormatting.GRAY));
         List<ResourceLocation> professions = new ArrayList<>();
         for (String value : view.professions()) { ResourceLocation id = ResourceLocation.tryParse(value); if (id != null) professions.add(id); }

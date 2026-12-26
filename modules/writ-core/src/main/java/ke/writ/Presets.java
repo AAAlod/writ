@@ -400,6 +400,7 @@ final class Presets {
         PoolData.Pool pool = current.pools().get(p.rarity());
         if (pool != null) {
             display.putString("pool_id", pool.id()); display.putString("pool_kind", pool.kind()); display.putString("pool_label", pool.label());
+            if (pool.color() != null) display.putInt("pool_color", pool.color());
             if (pool.translationKey() != null) display.putString("pool_translation_key", pool.translationKey());
         }
         ListTag professions = new ListTag(); p.professions().stream().map(ResourceLocation::toString).sorted().forEach(value -> professions.add(StringTag.valueOf(value)));

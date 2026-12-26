@@ -3,13 +3,17 @@ package ke.writ;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.Map;
+import net.minecraft.ChatFormatting;
 import java.util.List;
 import java.util.TreeMap;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
 
 final class PoolData {
-    record Pool(String id, int weight, String kind, String label, String translationKey, boolean disabled) {
+    record Pool(String id, int weight, String kind, String label, String translationKey, boolean disabled, Integer color) {
+        Pool(String id, int weight, String kind, String label, String translationKey, boolean disabled) {
+            this(id, weight, kind, label, translationKey, disabled, null);
+        }
         Pool(String id, int weight, String kind, String label, String translationKey) { this(id, weight, kind, label, translationKey, false); }
     }
 
@@ -32,6 +36,11 @@ final class PoolData {
             try {
                 var resource = e.getKey(); id = id(resource.getNamespace() + ":" + resource.getPath().substring("loot/pools/".length()));
                 Pool pool = parse(id, GsonHelper.convertToJsonObject(e.getValue(), "pool"));
+                if (pool.color() == null && e.getValue().getAsJsonObject().has("color")) {
+                    diagnostics.add("pool " + id + " at data/" + resource.getNamespace() + "/writs/" + resource.getPath()
+                            + ".json: invalid color " + e.getValue().getAsJsonObject().get("color")
+                            + ", using " + defaultColor(id).getName());
+                }
                 if (pools.put(id, pool) != null) diagnostics.add("per-pool definition overrides legacy pool " + id);
             } catch (RuntimeException ex) {
                 if (id != null) pools.remove(id);
@@ -66,7 +75,29 @@ final class PoolData {
             if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) throw new IllegalArgumentException("disabled must be boolean");
             disabled = value.getAsBoolean();
         }
-        return new Pool(id, weight, kind, label, key, disabled);
+        return new Pool(id, weight, kind, label, key, disabled, color(json.get("color")));
+    }
+
+    private static Integer color(JsonElement value) {
+        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) return null;
+        String text = value.getAsString().strip();
+        if (text.matches("#[0-9a-fA-F]{6}")) return Integer.parseInt(text.substring(1), 16);
+        // ChatFormatting.getByName strips punctuation, which would accept malformed names.
+        for (ChatFormatting format : ChatFormatting.values()) {
+            if (format.isColor() && format.getName().equalsIgnoreCase(text)) return format.getColor();
+        }
+        return null;
+    }
+
+    static ChatFormatting defaultColor(String id) {
+        return switch (id) {
+            case "writ:n" -> ChatFormatting.WHITE;
+            case "writ:r" -> ChatFormatting.GREEN;
+            case "writ:sr" -> ChatFormatting.AQUA;
+            case "writ:ssr" -> ChatFormatting.LIGHT_PURPLE;
+            case "writ:ur" -> ChatFormatting.GOLD;
+            default -> ChatFormatting.GRAY;
+        };
     }
 
     static Map<String, Integer> weights(JsonObject json) {

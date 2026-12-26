@@ -64,4 +64,34 @@ class PoolDataTest {
         for (String json : java.util.List.of("{'pool':null}", "{'rarity':1}", "{'pool':false}", "{'pool':''}"))
             assertThrows(RuntimeException.class, () -> PoolData.presetPool(JsonParser.parseString(json).getAsJsonObject()));
     }
+
+    @Test void colorsAreStrictAndNeverDisablePools() {
+        var file = net.minecraft.resources.ResourceLocation.parse("example:loot/pools/ur");
+        var json = JsonParser.parseString("{'weight':0,'kind':'purpose','label':'P','disabled':true}").getAsJsonObject();
+        int checked = 0;
+        for (var color : net.minecraft.ChatFormatting.values()) {
+            if (!color.isColor()) continue;
+            json.addProperty("color", " " + color.name() + " ");
+            assertEquals(color.getColor(), PoolData.parse("example:ur", json).color());
+            checked++;
+        }
+        assertEquals(16, checked);
+        for (var color : java.util.List.of("#000000", "#FfFfFf", "#e86A92")) {
+            json.addProperty("color", " " + color + " ");
+            assertEquals(Integer.parseInt(color.substring(1), 16), PoolData.parse("example:ur", json).color());
+        }
+        for (String invalid : java.util.List.of("'#abc'", "'#AABBCCDD'", "'#AABBZZ'", "'§a'", "'bold'", "'italic'",
+                "'dark-red'", "'red!'", "0", "true", "null", "{}", "[]")) {
+            json.add("color", JsonParser.parseString(invalid));
+            var warnings = new java.util.ArrayList<String>();
+            var pool = PoolData.load(java.util.Map.of(file, json), warnings).get("example:ur");
+            assertTrue(pool.disabled() && pool.weight() == 0 && pool.color() == null);
+            assertEquals(1, warnings.size());
+            for (String part : java.util.List.of("example:ur", "data/example/writs/loot/pools/ur.json",
+                    json.get("color").toString(), "gray")) assertTrue(warnings.get(0).contains(part));
+        }
+        java.util.Map.of("writ:n", "white", "writ:r", "green", "writ:sr", "aqua", "writ:ssr", "light_purple",
+                "writ:ur", "gold", "writ:unlock", "gray", "example:ur", "gray", "writ:new", "gray")
+                .forEach((id, name) -> assertEquals(name, PoolData.defaultColor(id).getName()));
+    }
 }

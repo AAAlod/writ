@@ -14,8 +14,8 @@ final class SnapshotView {
     }
     record View(Kind kind, String rarity, List<String> professions, Stack costA, Stack costB, Stack result, List<String> legacy,
                 String poolId, String poolKind, String poolLabel, String poolTranslationKey, String presetName, String presetTranslationKey,
-                String variantId, String variantLabel, String variantKey, int variantIndex, int variantTotal) { }
-    private static View empty(Kind kind) { return new View(kind, "", List.of(), null, null, null, List.of(), "", "", "", "", "", "", "", "", "", 0, 0); }
+                String variantId, String variantLabel, String variantKey, int variantIndex, int variantTotal, Integer poolColor) { }
+    private static View empty(Kind kind) { return new View(kind, "", List.of(), null, null, null, List.of(), "", "", "", "", "", "", "", "", "", 0, 0, null); }
     static View parse(CompoundTag root) {
         if (root == null || !root.contains("display_snapshot")) return empty(Kind.MISSING);
         if (!root.contains("display_snapshot", Tag.TAG_COMPOUND)) return empty(Kind.INVALID);
@@ -26,7 +26,7 @@ final class SnapshotView {
                 if (tag.contains(key) && !tag.contains(key, Tag.TAG_STRING)) return empty(Kind.INVALID);
                 if (tag.contains(key, Tag.TAG_STRING)) values.add(tag.getString(key));
             }
-            return values.isEmpty() ? empty(Kind.INVALID) : new View(Kind.LEGACY, "", List.of(), null, null, null, List.copyOf(values), "", "", "", "", "", "", "", "", "", 0, 0);
+            return values.isEmpty() ? empty(Kind.INVALID) : new View(Kind.LEGACY, "", List.of(), null, null, null, List.copyOf(values), "", "", "", "", "", "", "", "", "", 0, 0, null);
         }
         if (!tag.contains("format", Tag.TAG_INT)) return empty(Kind.INVALID);
         int format = tag.getInt("format");
@@ -42,7 +42,14 @@ final class SnapshotView {
         return new View(format == 2 ? Kind.V2 : Kind.V3, tag.getString("rarity"), List.copyOf(professions), a, b, result, List.of(),
                 tag.getString("pool_id"), tag.getString("pool_kind"), tag.getString("pool_label"), tag.getString("pool_translation_key"), tag.getString("preset_name"), tag.getString("preset_translation_key"),
                 tag.contains("variant_id", Tag.TAG_STRING) ? tag.getString("variant_id") : "", tag.contains("variant_label", Tag.TAG_STRING) ? tag.getString("variant_label") : "", tag.contains("variant_translation_key", Tag.TAG_STRING) ? tag.getString("variant_translation_key") : "",
-                tag.contains("variant_index", Tag.TAG_INT) ? tag.getInt("variant_index") : 0, tag.contains("variant_total", Tag.TAG_INT) ? tag.getInt("variant_total") : 0);
+                tag.contains("variant_index", Tag.TAG_INT) ? tag.getInt("variant_index") : 0, tag.contains("variant_total", Tag.TAG_INT) ? tag.getInt("variant_total") : 0,
+                poolColor(tag));
+    }
+
+    private static Integer poolColor(CompoundTag tag) {
+        if (!tag.contains("pool_color", Tag.TAG_INT)) return null;
+        int rgb = tag.getInt("pool_color");
+        return rgb >= 0 && rgb <= 0xFFFFFF ? rgb : null;
     }
     private static Stack stack(CompoundTag parent, String key, int format) {
         if (!parent.contains(key, Tag.TAG_COMPOUND)) return null;

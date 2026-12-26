@@ -80,7 +80,12 @@ public final class ReloadBaselineGameTests {
         h.assertTrue(base.presets().size() == 128 && base.pools().size() == 6
                 && base.sources().size() == 21 && base.bosses().size() == 4,
                 "unexpected builtins " + base.presets().size() + " " + packs.stream().map(p -> p.packId()).toList());
-        new TreeMap<>(base.pools()).forEach((id, pool) -> lines.add("pool " + pool));
+        // Project the original fields explicitly so adding optional metadata cannot change the fixture.
+        new TreeMap<>(base.pools()).forEach((id, pool) -> {
+            h.assertTrue(pool.color() == null, "unexpected built-in color override: " + id);
+            lines.add("pool Pool[id=" + pool.id() + ", weight=" + pool.weight() + ", kind=" + pool.kind()
+                    + ", label=" + pool.label() + ", translationKey=" + pool.translationKey() + ", disabled=" + pool.disabled() + "]");
+        });
         new TreeMap<>(base.presets()).forEach((id, p) -> {
             lines.add("preset " + id + " " + p.rarity() + " " + p.weight() + " " + new TreeSet<>(p.modes())
                     + " " + new TreeSet<>(p.professions()) + " " + new TreeSet<>(p.sources()) + " general=" + p.generalLoot());

@@ -96,4 +96,50 @@ public final class TooltipGameTests {
         pair(h, player, "chaos", new ItemStack(Writ.CHAOS.get()), "writ.tooltip.chaos.summary", "writ.tooltip.chaos.use", "writ.tooltip.chaos.notice");
         h.succeed();
     }
+
+    @GameTest(template = "empty")
+    public static void poolColorFollowsSavedSnapshot(GameTestHelper h) throws java.io.IOException {
+        try (var f = new LifecycleGameTests.Packs()) {
+            String path = "writ/writs/loot/pools/n";
+            String base = "{'kind':'rarity','weight':1,'label':'N'";
+            String trade = "{'variants':[{'id':'one'}]," + ResourceLayerGameTests.trade(8).substring(1);
+            var id = net.minecraft.resources.ResourceLocation.parse("probe:sample");
+            var original = f.load(trade);
+            var old = f.presets.contractFor(original, id.toString());
+            h.assertTrue(!old.getTag().getCompound("display_snapshot").contains("pool_color")
+                    && old.getHoverName().getStyle().getColor().getValue() == 0xFFFFFF, "legacy white changed");
+            f.file(0, path, base + ",'color':'#123456'}");
+            var current = f.load(trade);
+            var fresh = f.presets.contractFor(current, id.toString());
+            var lines = new java.util.ArrayList<net.minecraft.network.chat.Component>();
+            fresh.getItem().appendHoverText(fresh, h.getLevel(), lines, TooltipFlag.NORMAL);
+            h.assertTrue(fresh.getHoverName().getStyle().getColor().getValue() == 0x123456
+                    && lines.get(0).getStyle().getColor().getValue() == 0x123456
+                    && original.candidates().equals(current.candidates()), "color lost or changed eligibility");
+            var villager = h.spawn(net.minecraft.world.entity.EntityType.VILLAGER, new net.minecraft.core.BlockPos(1, 1, 1));
+            h.assertTrue(!ItemStack.isSameItemSameTags(old, fresh)
+                    && f.presets.offer(old, villager).createTag().equals(f.presets.offer(fresh, villager).createTag()),
+                    "snapshot stack identity or offer mismatch");
+            h.assertTrue(!Presets.selectVariant(current, current.presets().get(id), old, "missing")
+                    && old.getHoverName().getStyle().getColor().getValue() == 0xFFFFFF, "failed choice recolored old writ");
+            h.assertTrue(Presets.selectVariant(current, current.presets().get(id), old, "")
+                    && ItemStack.isSameItemSameTags(old, fresh), "successful save did not refresh color");
+            f.file(0, path, base.replace("rarity", "purpose") + ",'color':'RED'}");
+            var purpose = f.presets.contractFor(f.load(trade), id.toString());
+            lines.clear();
+            purpose.getItem().appendHoverText(purpose, h.getLevel(), lines, TooltipFlag.NORMAL);
+            var line = lines.get(0);
+            var arg = ((net.minecraft.network.chat.contents.TranslatableContents) line.getContents()).getArgs()[0];
+            h.assertTrue(line.getStyle().getColor().getValue() == 0xAAAAAA
+                    && ((net.minecraft.network.chat.Component) arg).getStyle().getColor().getValue() == 0xFF5555,
+                    "purpose prefix or label tint wrong");
+            f.file(0, path, base + "}");
+            h.assertTrue(SnapshotView.parse(f.presets.contractFor(f.load(trade), id.toString()).getTag()).poolColor() == null,
+                    "removed override retained");
+            java.nio.file.Files.delete(f.fixture.root().resolve("p0/data/" + path + ".json"));
+            h.assertTrue(f.load(trade).pools().isEmpty() && fresh.getHoverName().getStyle().getColor().getValue() == 0x123456,
+                    "deleting pool changed saved color");
+        }
+        h.succeed();
+    }
 }

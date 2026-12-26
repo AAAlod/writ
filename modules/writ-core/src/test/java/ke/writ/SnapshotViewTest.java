@@ -70,4 +70,19 @@ class SnapshotViewTest {
         tag.remove("cost_b"); assertNull(SnapshotView.parse(root(tag)).costB());
         tag.getCompound("result").putString("Count", "bad"); assertEquals(SnapshotView.Kind.INVALID, SnapshotView.parse(root(tag)).kind());
     }
+
+    @Test void optionalColorOnlyAcceptsRgbInts() {
+        var tag = valid();
+        assertNull(SnapshotView.parse(root(tag)).poolColor());
+        for (int rgb : new int[]{0, 0xFFFFFF, 0x123456}) {
+            tag.putInt("pool_color", rgb);
+            assertEquals(rgb, SnapshotView.parse(root(tag)).poolColor());
+        }
+        for (var bad : java.util.List.of(IntTag.valueOf(-1), IntTag.valueOf(0x1000000), StringTag.valueOf("red"))) {
+            tag.put("pool_color", bad);
+            var view = SnapshotView.parse(root(tag));
+            assertNull(view.poolColor());
+            assertEquals("minecraft:bread", view.result().id());
+        }
+    }
 }
