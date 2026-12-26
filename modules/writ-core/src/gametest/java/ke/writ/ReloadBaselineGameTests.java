@@ -121,7 +121,12 @@ public final class ReloadBaselineGameTests {
                     s.rarities().forEach((id, w) -> weights.put(id, LootRules.effectiveWeight(id, s.rarities(),
                             source.overrides(), source.inheritGlobalWeights())));
                     var bounds = new ArrayList<Long>();
-                    var selected = LootRules.select(s.candidates(), s.rarities(), source, bound -> {
+                    var draw = s.rolls().draws().get(source);
+                    var actual = draw.tiers().stream().flatMap(tier -> tier.entries().stream()).toList();
+                    h.assertTrue(ids(actual).equals(ids(s.candidates().stream().filter(c -> LootRules.reachableAt(c, s.rarities(), source)).toList()))
+                            && draw.tiers().stream().allMatch(tier -> tier.weight() == weights.get(tier.pool())),
+                            "prepared drop differs from baseline projection " + source.resourceId());
+                    var selected = draw.pick(bound -> {
                         bounds.add(bound);
                         return bounds.size() == 1 ? bound - 1 : 0;
                     });

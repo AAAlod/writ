@@ -3,6 +3,9 @@ package ke.writ;
 import com.mojang.authlib.GameProfile;
 import java.lang.reflect.Field;
 import java.util.Map;
+import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
+import net.minecraft.world.level.storage.LevelResource;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -168,6 +171,118 @@ public final class BossGameTests {
             hurtFavorable(blocked, () -> blocked.hurt(h.getLevel().damageSources().playerAttack(p), 100));
             h.assertTrue(blocked.isDeadOrDying() && contracts(p) == 1, "doMobLoot=false must not award");
         } finally { rule.set(previous, h.getLevel().getServer()); online.remove(p.getUUID()); }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "isolated_sourceSettlement")
+    public static void composedSourceSettlement(GameTestHelper h) {
+        var server = h.getLevel().getServer();
+        var root = server.getWorldPath(LevelResource.ROOT).resolve("datapacks/baseline-tests/data/settle/writs");
+        var files = new java.util.ArrayList<java.nio.file.Path>();
+        TestRestore.Action restore = () -> { for (var path : files) Files.deleteIfExists(path); };
+        TestRestore.Action verify = () -> {
+            var snapshot = Presets.INSTANCE.currentSnapshot();
+            h.assertTrue(!snapshot.bosses().containsKey("minecraft:pig")
+                    && !snapshot.entities().independent().containsKey("minecraft:pig")
+                    && LootGameTests.generate(h, "test_unlisted").isEmpty(), "source rolls remained after reload");
+        };
+        try {
+            var data = new java.util.TreeMap<String, String>();
+            data.put("loot/pools/test", "{'weight':0,'kind':'rarity','label':'Test'}");
+            for (String key : java.util.List.of("a", "b", "extra")) {
+                String keys = key.equals("extra") ? "'settle:extra','settle:repeat'" : "'settle:" + key + "'";
+                data.put("presets/" + key, "{'pool':'settle:test','sources':[" + keys + "],'weight':1,"
+                        + "'trade':{'cost_a':'minecraft:apple','result':'minecraft:bread'}}");
+            }
+            String weights = "'pool_weights':{'settle:test':1}}";
+            String entity = "{'entity':'minecraft:pig',";
+            String table = "{'loot_table':'writ:chests/test_unlisted',";
+            String independent = "'mode':'independent','contract_drop_chance':1," + weights;
+            String shared = "'inherit_global_weights':false,'contract_drop_chance':1}";
+            data.put("loot/bosses/main", entity + shared);
+            data.put("loot/bosses/extra", entity + "'mode':'append'," + weights);
+            data.put("loot/bosses/a", entity + independent);
+            data.put("loot/bosses/b", entity + independent);
+            data.put("loot/bosses/repeat", entity + independent);
+            data.put("loot/sources/container", table + shared);
+            data.put("loot/sources/more", table + "'mode':'append'," + weights);
+            data.put("loot/sources/single", table + independent);
+            data.put("presets/chest", "{'pool':'settle:test','sources':['settle:more','settle:single'],'weight':1,"
+                    + "'trade':{'cost_a':'minecraft:apple','result':'minecraft:bread'}}");
+            for (var entry : data.entrySet()) {
+                var path = root.resolve(entry.getKey() + ".json");
+                Files.createDirectories(path.getParent());
+                Files.writeString(path, entry.getValue().replace((char) 39, '"'), StandardOpenOption.CREATE_NEW);
+                files.add(path);
+            }
+            server.reloadResources(server.getPackRepository().getSelectedIds()).whenComplete((ignored, failure) -> server.execute(() -> {
+                try {
+                    if (failure != null) throw new IllegalStateException(failure);
+                    var loot = LootGameTests.generate(h, "test_unlisted");
+                    h.assertTrue(loot.size() == 3 && loot.stream().allMatch(stack -> stack.getTag().getString("preset_id").equals("settle:chest")),
+                            "shared and independent chest rolls did not stack");
+                    for (int free : new int[]{36, 1, 0}) checkRewards(h, free);
+                    TestRestore.finish(h, restore, verify, null);
+                } catch (Throwable e) { TestRestore.finish(h, restore, verify, e); }
+            }));
+        } catch (Throwable e) { TestRestore.finish(h, restore, verify, e); }
+    }
+
+    private static void checkRewards(GameTestHelper h, int free) throws Exception {
+        var p = player(h);
+        var players = online(h);
+        players.put(p.getUUID(), p);
+        try {
+            for (int i = free; i < p.getInventory().items.size(); i++)
+                p.getInventory().items.set(i, new ItemStack(Items.STONE, 64));
+            var area = new AABB(p.blockPosition()).inflate(3);
+            var existing = h.getLevel().getEntitiesOfClass(ItemEntity.class, area);
+            var pig = h.spawn(EntityType.PIG, new BlockPos(1, 1, 1));
+            pig.hurt(h.getLevel().damageSources().playerAttack(p), 100);
+            h.assertTrue(pig.isDeadOrDying(), "test entity survived");
+            MinecraftForge.EVENT_BUS.post(new LivingDeathEvent(pig, h.getLevel().damageSources().playerAttack(p)));
+            var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, area).stream()
+                    .filter(e -> !existing.contains(e) && e.getItem().is(Writ.NORMAL.get())).toList();
+            int received = free == 0 ? 0 : free == 1 ? 2 : 4;
+            h.assertTrue(contracts(p) == received && drops.size() == 4 - received
+                    && drops.stream().allMatch(ItemEntity::hasGlowingTag), "reward count or glow wrong, free=" + free);
+            var totals = new java.util.TreeMap<String, Integer>();
+            java.util.stream.Stream.concat(p.getInventory().items.stream(), drops.stream().map(ItemEntity::getItem))
+                    .filter(stack -> stack.is(Writ.NORMAL.get()))
+                    .forEach(stack -> totals.merge(stack.getTag().getString("preset_id"), stack.getCount(), Integer::sum));
+            h.assertTrue(totals.equals(Map.of("settle:extra", 2, "settle:a", 1, "settle:b", 1)), "wrong rewards " + totals);
+            drops.forEach(ItemEntity::discard);
+        } finally { players.remove(p.getUUID()); }
+    }
+
+    @GameTest(template = "empty")
+    public static void combinedBossFeedback(GameTestHelper h) {
+        class Recorder extends ServerPlayer {
+            int messages, sounds;
+            net.minecraft.network.chat.Component last;
+            Recorder() {
+                super(h.getLevel().getServer(), h.getLevel(), new GameProfile(UUID.randomUUID(), "reward-test"));
+            }
+            @Override public void displayClientMessage(net.minecraft.network.chat.Component message, boolean actionBar) {
+                h.assertTrue(actionBar, "reward sent as chat");
+                last = message;
+                messages++;
+            }
+            @Override public void playNotifySound(net.minecraft.sounds.SoundEvent sound, net.minecraft.sounds.SoundSource source,
+                                                  float volume, float pitch) { sounds++; }
+        }
+        var p = new Recorder();
+        var rewards = new BossDrops.Rewards();
+        rewards.notifyPlayer(p);
+        h.assertTrue(p.messages == 0 && p.sounds == 0, "empty settlement sent feedback");
+        var snapshot = Presets.INSTANCE.currentSnapshot();
+        rewards.deliver(p, Presets.INSTANCE.contractFor(snapshot, "writ:a_unlock"));
+        rewards.deliver(p, Presets.INSTANCE.contractFor(snapshot, "writ:a_unlock"));
+        rewards.notifyPlayer(p);
+        h.assertTrue(p.messages == 1 && p.sounds == 1
+                && p.last.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents message
+                && message.getKey().equals("writ.message.boss_rewards")
+                && java.util.Arrays.equals(message.getArgs(), new Object[]{2, 0}), "multi-reward feedback not combined");
         h.succeed();
     }
 }

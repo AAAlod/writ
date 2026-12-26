@@ -5,10 +5,37 @@ import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
 
 final class SourceData {
+    static LootRules.Mode mode(JsonObject json) {
+        return switch (GsonHelper.getAsString(json, "mode", "base")) {
+            case "base" -> LootRules.Mode.BASE;
+            case "append" -> LootRules.Mode.APPEND;
+            case "independent" -> LootRules.Mode.INDEPENDENT;
+            default -> throw new IllegalArgumentException("mode must be base, append or independent");
+        };
+    }
+
+    static LootRules.Source parse(String resource, String target, JsonObject json, Set<String> skippedPools) {
+        var mode = mode(json);
+        boolean append = mode == LootRules.Mode.APPEND;
+        if (append && json.has("contract_drop_chance"))
+            throw new IllegalArgumentException("append shares the base contract_drop_chance; omit it");
+        double chance = append ? 0 : GsonHelper.getAsDouble(json, "contract_drop_chance");
+        boolean inherit = json.has("inherit_global_weights") ? PoolData.inheritGlobalWeights(json) : mode == LootRules.Mode.BASE;
+        if (append && inherit) throw new IllegalArgumentException("append cannot inherit global weights");
+        var raw = PoolData.overrides(json);
+        var filtered = new java.util.TreeMap<>(raw);
+        filtered.keySet().removeAll(skippedPools);
+        // A filtered explicit list must never turn into an implicit global roll.
+        return new LootRules.Source(resource, target, chance, Map.copyOf(filtered),
+                inherit && (raw.isEmpty() || !filtered.isEmpty()), mode, raw, List.of());
+    }
+
     static List<String> tables(JsonObject json) {
         boolean single = json.has("loot_table"), multiple = json.has("loot_tables");
         if (single == multiple) throw new IllegalArgumentException("exactly one of loot_table or loot_tables is required");

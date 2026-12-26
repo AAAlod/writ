@@ -134,7 +134,7 @@ public final class LootGameTests {
             } catch (Throwable e) { TestRestore.finish(helper, restore, verify, e); }
         });
     }
-    private static java.util.List<ItemStack> generate(GameTestHelper helper, String table) {
+    static java.util.List<ItemStack> generate(GameTestHelper helper, String table) {
         var params = new LootParams.Builder(helper.getLevel()).withParameter(LootContextParams.ORIGIN, Vec3.ZERO).create(LootContextParamSets.CHEST);
         return helper.getLevel().getServer().getLootData().getLootTable(new ResourceLocation("writ", "chests/" + table)).getRandomItems(params);
     }

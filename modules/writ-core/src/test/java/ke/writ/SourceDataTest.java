@@ -20,4 +20,16 @@ class SourceDataTest {
         assertThrows(IllegalArgumentException.class, () -> PoolData.inheritGlobalWeights(json("{\"inherit_global_weights\":\"false\"}")));
         assertThrows(IllegalArgumentException.class, () -> PoolData.inheritGlobalWeights(json("{\"inherit_global_weights\":null}")));
     }
+    @Test void sourceModesAreStrictAndAppendNeverRolls() {
+        var base = json("{'contract_drop_chance':0.5}");
+        assertTrue(SourceData.parse("x:b", "t", base, java.util.Set.of()).inheritGlobalWeights());
+        base.addProperty("mode", "independent");
+        assertFalse(SourceData.parse("x:i", "t", base, java.util.Set.of()).inheritGlobalWeights());
+        base.addProperty("inherit_global_weights", true);
+        assertTrue(SourceData.parse("x:i", "t", base, java.util.Set.of()).inheritGlobalWeights());
+        for (String bad : List.of("{'mode':'append','contract_drop_chance':0}", "{'mode':'append','inherit_global_weights':true}",
+                "{'mode':'append','pool_weights':{'n':-1}}", "{'mode':'independent'}", "{'mode':'Base','contract_drop_chance':1}",
+                "{'mode':null,'contract_drop_chance':1}", "{'mode':'append','pool_weights':{'r':2147483648}}"))
+            assertThrows(RuntimeException.class, () -> SourceData.parse("x:a", "t", json(bad), java.util.Set.of()), bad);
+    }
 }

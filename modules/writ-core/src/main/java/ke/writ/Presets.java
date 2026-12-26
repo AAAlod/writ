@@ -36,13 +36,23 @@ final class Presets {
         }
     }
     record Snapshot(Map<ResourceLocation, Preset> presets, Set<ResourceLocation> invalidPresets, Map<String, PoolData.Pool> pools,
-                    Map<String, LootRules.Source> sources, Map<String, LootRules.Source> bosses, List<LootRules.Candidate> candidates, ChaosSampler chaos, Set<ResourceLocation> selectorBlocked,
-                    Map<ResourceLocation, List<WritResources.Origin>> origins, WritLayers.State layers) {
+                    LootRules.Sources chests, LootRules.Sources entities, List<LootRules.Candidate> candidates, ChaosSampler chaos, Set<ResourceLocation> selectorBlocked,
+                    Map<ResourceLocation, List<WritResources.Origin>> origins, WritLayers.State layers, LootRules.Rolls rolls) {
+        Snapshot(Map<ResourceLocation, Preset> presets, Set<ResourceLocation> invalidPresets, Map<String, PoolData.Pool> pools,
+                 LootRules.Sources chests, LootRules.Sources entities, List<LootRules.Candidate> candidates,
+                 ChaosSampler chaos, Set<ResourceLocation> selectorBlocked, Map<ResourceLocation, List<WritResources.Origin>> origins,
+                 WritLayers.State layers) {
+            this(presets, invalidPresets, pools, chests, entities, candidates, chaos, selectorBlocked, origins, layers,
+                    LootRules.Rolls.build(chests, entities, candidates, poolWeights(pools)));
+        }
         Snapshot(Map<ResourceLocation, Preset> presets, Set<ResourceLocation> invalidPresets, Map<String, PoolData.Pool> pools,
                  Map<String, LootRules.Source> sources, Map<String, LootRules.Source> bosses, List<LootRules.Candidate> candidates,
                  ChaosSampler chaos, Set<ResourceLocation> selectorBlocked, Map<ResourceLocation, List<WritResources.Origin>> origins) {
-            this(presets, invalidPresets, pools, sources, bosses, candidates, chaos, selectorBlocked, origins, WritLayers.State.EMPTY);
+            this(presets, invalidPresets, pools, new LootRules.Sources(sources), new LootRules.Sources(bosses), candidates, chaos, selectorBlocked, origins, WritLayers.State.EMPTY);
         }
+
+        Map<String, LootRules.Source> sources() { return chests.enabled(); }
+        Map<String, LootRules.Source> bosses() { return entities.enabled(); }
 
         String failure(ResourceLocation id) {
             if (id == null || invalidPresets.contains(id)) return "preset_invalid";
@@ -92,7 +102,6 @@ final class Presets {
         List<String> bossErrors = new ArrayList<>();
         Set<String> knownTables = new HashSet<>();
         Set<String> knownEntities = new HashSet<>();
-        final Map<String, Integer> validRarities = rarities;
         objects.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
             ResourceLocation resource = entry.getKey(); String path = resource.getPath();
             if (path.startsWith("presets/")) {
@@ -111,65 +120,70 @@ final class Presets {
                         presetWarnings.add(location + ": selector unavailable; distribution blocked (" + e.getMessage() + ")");
                     }
                     loaded.put(id, p);
-                    if (!validRarities.isEmpty() && !validRarities.containsKey(p.rarity()) && !resolved.skippedPools.contains(p.rarity())) presetWarnings.add(id + ": unknown pool " + p.rarity() + "; excluded from natural loot");
+                    if (!pools.isEmpty() && !pools.containsKey(p.rarity()) && !resolved.skippedPools.contains(p.rarity())) presetWarnings.add(id + ": unknown pool " + p.rarity() + "; excluded from natural loot");
                     if (p.modes().isEmpty()) presetWarnings.add(id + ": empty loot_modes; excluded from natural loot");
                 } catch (RuntimeException e) { invalidPresets.add(id); presetErrors.add(location + ": " + e.getMessage()); }
             } else if (path.startsWith("loot/sources/")) {
                 List<String> tables = List.of();
+                boolean base = false;
                 try {
                     JsonObject json = GsonHelper.convertToJsonObject(entry.getValue(), "source");
+                    base = SourceData.mode(json) == LootRules.Mode.BASE;
                     tables = SourceData.tables(json);
                     for (String table : tables) {
                         var id = new ResourceLocation(table);
                         var file = new ResourceLocation(id.getNamespace(), "loot_tables/" + id.getPath() + ".json");
                         if (manager.getResource(file).isPresent()) knownTables.add(table);
                     }
-                    double chance = GsonHelper.getAsDouble(json, "contract_drop_chance");
-                    for (String table : tables) sources.add(resolved.source(resource, table, chance, json));
+                    for (String table : tables) sources.add(SourceData.parse(resource.toString(), table, json, resolved.skippedPools));
                 } catch (RuntimeException e) {
                     sourceErrors.add(resource + ": " + e.getMessage());
                     // Keep a parseable table claim for deterministic conflict disabling.
-                    for (String table : tables) sources.add(new LootRules.Source(resource.toString(), table, Double.NaN, Map.of()));
+                    if (base) for (String table : tables) sources.add(new LootRules.Source(resource.toString(), table, Double.NaN, Map.of()));
                 }
             } else if (path.startsWith("loot/bosses/")) {
                 ResourceLocation entity = null;
+                boolean base = false;
                 try {
                     JsonObject json = GsonHelper.convertToJsonObject(entry.getValue(), "boss");
+                    base = SourceData.mode(json) == LootRules.Mode.BASE;
                     if (json.has("entity")) entity = new ResourceLocation(GsonHelper.getAsString(json, "entity"));
                     SourceData.validateBossFields(json);
                     if (entity == null) throw new IllegalArgumentException("entity is required");
                     if (ForgeRegistries.ENTITY_TYPES.containsKey(entity)) knownEntities.add(entity.toString());
-                    double chance = GsonHelper.getAsDouble(json, "contract_drop_chance");
-                    bosses.add(resolved.source(resource, entity.toString(), chance, json));
+                    bosses.add(SourceData.parse(resource.toString(), entity.toString(), json, resolved.skippedPools));
                 } catch (RuntimeException e) {
                     bossErrors.add(resource + ": " + e.getMessage());
-                    if (entity != null) bosses.add(new LootRules.Source(resource.toString(), entity.toString(), Double.NaN, Map.of()));
+                    if (base && entity != null) bosses.add(new LootRules.Source(resource.toString(), entity.toString(), Double.NaN, Map.of()));
                 }
             }
         });
-        LootRules.Sources validated = LootRules.validateSources(sources, rarities.keySet(), knownTables);
-        sourceErrors.addAll(validated.errors());
-        LootRules.Sources validatedBosses = LootRules.validateBosses(bosses, rarities.keySet(), knownEntities);
-        bossErrors.addAll(validatedBosses.errors());
+        var collisions = new ArrayList<String>();
+        var rejected = LootRules.collisions(sources, bosses, pools.keySet(), knownTables, knownEntities, collisions);
+        if (!collisions.isEmpty()) Writ.LOG.warn("Contract source key diagnostics: {}", collisions);
+        var chests = LootRules.validate(sources, pools.keySet(), knownTables, "loot table", rejected, sourceErrors);
+        var entities = LootRules.validate(bosses, pools.keySet(), knownEntities, "entity", rejected, bossErrors);
         var layers = resolved.state();
         if (!layers.errors().isEmpty()) Writ.LOG.error("Writ layer errors: {}", layers.errors());
         if (!layers.skipped().isEmpty()) Writ.LOG.info("Writ conditions skipped {} layers or variants", layers.skipped().size());
         List<LootRules.Candidate> candidates = candidates(loaded, pools, mode, selectorBlocked, layers);
-        Map<String, LootRules.Source> enabled = !pools.isEmpty() ? validated.enabled() : Map.of();
-        Map<String, LootRules.Source> enabledBosses = !pools.isEmpty() ? validatedBosses.enabled() : Map.of();
+        if (pools.isEmpty()) {
+            chests = chests.disabled();
+            entities = entities.disabled();
+        }
         var chaosWarnings = new ArrayList<String>();
         objects.keySet().stream().filter(id -> id.getPath().equals("chaos/config") && !id.getNamespace().equals(Writ.ID)).sorted().forEach(id -> chaosWarnings.add("ignored foreign config " + id));
         // An unreadable winning file must not turn a restrictive config into unrestricted pools.
         JsonElement config = objects.get(CHAOS_CONFIG);
         if (config == null && resources.stacks().containsKey(CHAOS_CONFIG)) config = JsonNull.INSTANCE;
         ChaosSampler chaos = buildChaos(config, chaosWarnings, reloadContext);
-        var next = new Snapshot(Map.copyOf(loaded), Set.copyOf(invalidPresets), Map.copyOf(pools), enabled, enabledBosses, candidates, chaos, Set.copyOf(selectorBlocked), resources.origins(), layers);
+        var next = new Snapshot(Map.copyOf(loaded), Set.copyOf(invalidPresets), Map.copyOf(pools), chests, entities, candidates, chaos, Set.copyOf(selectorBlocked), resources.origins(), layers);
         if (!globalErrors.isEmpty()) Writ.LOG.warn("Contract pool diagnostics: {}", globalErrors);
         if (pools.isEmpty()) Writ.LOG.error("Natural contract loot disabled: no valid pools");
         if (!presetErrors.isEmpty()) Writ.LOG.error("Discarded contract presets: {}", presetErrors);
         if (!presetWarnings.isEmpty()) Writ.LOG.warn("Contract preset diagnostics: {}", presetWarnings);
-        if (!sourceErrors.isEmpty()) Writ.LOG.warn("Contract loot source diagnostics: {}", sourceErrors);
-        if (!bossErrors.isEmpty()) Writ.LOG.warn("Contract boss diagnostics: {}", bossErrors);
+        if (!chests.errors().isEmpty()) Writ.LOG.warn("Contract loot source diagnostics: {}", chests.errors());
+        if (!entities.errors().isEmpty()) Writ.LOG.warn("Contract boss diagnostics: {}", entities.errors());
         var disabledReferences = java.util.stream.Stream.concat(sources.stream(), bosses.stream())
                 .flatMap(source -> source.overrides().entrySet().stream().filter(e -> e.getValue() > 0 && pools.containsKey(e.getKey()) && pools.get(e.getKey()).disabled()).map(e -> source.resourceId() + ": " + e.getKey()))
                 .distinct().sorted().toList();
@@ -180,12 +194,13 @@ final class Presets {
         boolean generalUnlock = modeReady && generalUnlockReachable(loaded, pools, unlocks, Writ.generalLootChance());
         int sourceFiles = (int) objects.keySet().stream().filter(id -> id.getPath().startsWith("loot/sources/")).count();
         int bossFiles = (int) objects.keySet().stream().filter(id -> id.getPath().startsWith("loot/bosses/")).count();
-        var stats = ReloadStats.calculate(pools, loaded.size(), candidates, enabled.values(), sourceFiles, enabledBosses.values(), bossFiles, mode, modeReady, unlocks, rarities, generalUnlock);
+        var stats = ReloadStats.calculate(pools, loaded.size(), candidates, chests.rolls(), sourceFiles, entities.rolls(), bossFiles, mode, modeReady, unlocks, rarities, generalUnlock);
         Writ.LOG.info("Contract reload: pools={} (disabled={}), presets={} (natural={}, manual-only={}), sources={}/{} enabled, bosses={}/{} enabled, trade-chain={}",
                 stats.pools(), stats.disabled(), stats.presets(), stats.natural(), stats.manualOnly(), stats.sourcesEnabled(), stats.sourcesTotal(), stats.bossesEnabled(), stats.bossesTotal(), stats.tradeChain());
         Writ.LOG.info("Chaos candidate pool sizes: payment={}, result={}", chaos.size(), chaos.resultSize());
         if (chaos.size() == 0 || chaos.resultSize() == 0) Writ.LOG.warn("Chaos candidate pool is empty; offers disabled");
-        Writ.LOG.info("Loaded {} trade contract presets, {} loot sources and {} boss sources", loaded.size(), enabled.size(), enabledBosses.size());
+        Writ.LOG.info("Contract rolls by target: chest shared={}, independent={}, boss shared={}, independent={}",
+                chests.enabled().size(), chests.independentCount(), entities.enabled().size(), entities.independentCount());
         snapshot = next;
         resourcesReady = true;
     }
@@ -195,7 +210,7 @@ final class Presets {
         modeReady = true;
         if (resourcesReady) {
             Snapshot old = snapshot;
-            snapshot = new Snapshot(old.presets(), old.invalidPresets(), old.pools(), old.sources(), old.bosses(), candidates(old.presets(), old.pools(), mode, old.selectorBlocked(), old.layers()), old.chaos(), old.selectorBlocked(), old.origins(), old.layers());
+            snapshot = new Snapshot(old.presets(), old.invalidPresets(), old.pools(), old.chests(), old.entities(), candidates(old.presets(), old.pools(), mode, old.selectorBlocked(), old.layers()), old.chaos(), old.selectorBlocked(), old.origins(), old.layers());
             logModeAndReachability(snapshot);
         }
     }
@@ -275,7 +290,6 @@ final class Presets {
         return Set.copyOf(professions);
     }
     private static List<LootRules.Candidate> randomCandidates(Snapshot snapshot, Set<ResourceLocation> professions) {
-        Map<String, Integer> rarities = snapshot.rarities();
         return snapshot.candidates().stream().filter(candidate -> {
             ResourceLocation id = ResourceLocation.tryParse(candidate.id());
             Preset p = id == null ? null : snapshot.presets().get(id);
@@ -284,7 +298,7 @@ final class Presets {
             if (pool == null || !"rarity".equals(pool.kind()) || pool.disabled() || pool.weight() <= 0) return false;
             if (!p.professions().isEmpty() && Collections.disjoint(p.professions(), professions)) return false;
             if (isWritResult(p.result()) || p.variants().stream().anyMatch(v -> isWritResult(v.result()))) return false;
-            return (p.generalLoot() && Writ.generalLootChance() > 0) || p.sources().isEmpty() || snapshot.sources().values().stream().anyMatch(source -> LootRules.reachableAt(candidate, rarities, source));
+            return (p.generalLoot() && Writ.generalLootChance() > 0) || p.sources().isEmpty() || snapshot.rolls().reachableFromChests().contains(candidate.id());
         }).sorted(Comparator.comparing(LootRules.Candidate::id)).toList();
     }
     private static boolean isWritResult(ItemStack result) {
@@ -299,12 +313,12 @@ final class Presets {
             if (!excluded.isEmpty()) Writ.LOG.warn("CRAFT_9 excludes presets with chaos writ results from natural loot: {}", excluded);
         }
         var unlocks = unlockCandidates(current.presets(), current.candidates());
-        var sources = new ArrayList<>(current.sources().values());
-        sources.addAll(current.bosses().values());
-        var emptySources = sources.stream().filter(source -> LootRules.select(current.candidates(), current.rarities(), source, bound -> 0).isEmpty())
-                .map(LootRules.Source::resourceId).distinct().sorted().toList();
+        var sources = new ArrayList<>(current.chests().rolls());
+        sources.addAll(current.entities().rolls());
+        var emptySources = sources.stream().filter(source -> current.rolls().draws().get(source).tiers().isEmpty())
+                .map(source -> source.resourceId() + " -> " + source.lootTable()).distinct().sorted().toList();
         if (!emptySources.isEmpty()) Writ.LOG.warn("Contract sources with no positive-weight candidates: {}", emptySources);
-        var keys = sources.stream().map(LootRules.Source::key).collect(java.util.stream.Collectors.toSet());
+        var keys = sources.stream().flatMap(LootRules.Source::declarations).map(LootRules.Source::key).collect(java.util.stream.Collectors.toSet());
         keys.add("writ:general");
         var unknownReferences = current.presets().entrySet().stream().flatMap(e -> e.getValue().sources().stream().filter(k -> !keys.contains(k)).map(k -> e.getKey() + " -> " + k)).sorted().toList();
         if (!unknownReferences.isEmpty()) Writ.LOG.warn("Preset sources reference no enabled source: {}", unknownReferences);
@@ -319,7 +333,7 @@ final class Presets {
         ObtainMode.diagnostics(mode, unlocks, current.rarities(), sources, generalUnlock).forEach(Writ.LOG::warn);
     }
     private static Map<String, Integer> poolWeights(Map<String, PoolData.Pool> pools) {
-        Map<String, Integer> values = new TreeMap<>(); pools.forEach((id, pool) -> values.put(id, pool.weight())); return Map.copyOf(values);
+        Map<String, Integer> values = new TreeMap<>(); pools.forEach((id, pool) -> { if (!pool.disabled()) values.put(id, pool.weight()); }); return Map.copyOf(values);
     }
     record OfferResult(MerchantOffer offer, String failure) { }
     MerchantOffer offer(ItemStack contract, Villager villager) { return resolveOffer(contract, villager).offer(); }
@@ -359,15 +373,11 @@ final class Presets {
             v == null ? p.maxUses() : v.maxUses(),
             v == null ? p.xp() : v.xp(), v == null ? p.multiplier() : v.multiplier());
     }
-    ItemStack generate(String table, RandomSource random) {
-        Snapshot current = snapshot;
-        LootRules.Source source = current.sources().get(table);
-        // One independent chance per call; the chest modifier calls this twice.
-        if (source == null || random.nextDouble() >= source.chance()) return ItemStack.EMPTY;
+    ItemStack generate(Snapshot current, LootRules.Source source, RandomSource random) {
+        if (random.nextDouble() >= source.chance()) return ItemStack.EMPTY;
         return samplePreset(current, source, random).map(id -> contractFor(current, id)).orElse(ItemStack.EMPTY);
     }
-    ItemStack generateGeneral(RandomSource random) {
-        Snapshot current = snapshot;
+    ItemStack generateGeneral(Snapshot current, RandomSource random) {
         if (random.nextDouble() >= Writ.generalLootChance()) return ItemStack.EMPTY;
         var candidates = current.candidates().stream().filter(candidate -> {
             Preset preset = current.presets().get(ResourceLocation.tryParse(candidate.id()));
@@ -379,7 +389,7 @@ final class Presets {
     }
     Snapshot currentSnapshot() { return snapshot; }
     Optional<String> samplePreset(Snapshot current, LootRules.Source source, RandomSource random) {
-        return LootRules.select(current.candidates(), current.rarities(), source, bound -> uniform(random, bound));
+        return current.rolls().draws().get(source).pick(bound -> uniform(random, bound));
     }
     ItemStack contractFor(Snapshot current, String id) {
         ResourceLocation key = ResourceLocation.tryParse(id);

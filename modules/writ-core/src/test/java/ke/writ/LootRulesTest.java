@@ -113,4 +113,53 @@ class LootRulesTest {
         assertFalse(ObtainMode.diagnostics(ObtainMode.TRADE, List.of(unlock), global, List.of(fortress)).isEmpty(), "unlock restricted to another source is unreachable");
         assertTrue(ObtainMode.diagnostics(ObtainMode.TRADE, List.of(unlock), global, List.of(desert)).isEmpty());
     }
+    private static LootRules.Source declaration(String key, String mode, String weights) {
+        String chance = mode.equals("append") ? "" : ",'contract_drop_chance':0.25";
+        String json = "{'mode':'" + mode + "','pool_weights':{" + weights + "}" + chance + "}";
+        return SourceData.parse("x:loot/sources/" + key, "table",
+                com.google.gson.JsonParser.parseString(json).getAsJsonObject(), Set.of());
+    }
+
+    @Test void sharedWeightsUseOnlyActualContributorsOnce() {
+        var global = Map.of("writ:n", 3, "writ:r", 1, "writ:sr", 0);
+        var base = declaration("base", "base", "'r':0");
+        var a = declaration("a", "append", "'n':2147483647,'r':1,'sr':0");
+        var b = declaration("b", "append", "'n':2147483647,'sr':2");
+        var group = LootRules.validateSources(List.of(b, base, a), global.keySet(), Set.of("table"));
+        var roll = group.enabled().get("table");
+        assertEquals(roll, LootRules.validateSources(List.of(a, b, base), global.keySet(), Set.of("table")).enabled().get("table"));
+        assertEquals(0.25, roll.chance());
+        assertEquals(4294967297L, roll.weight("writ:n", global));
+        assertEquals(0, roll.weight("writ:r", global));
+        assertFalse(roll.accepts(new LootRules.Candidate("baseOnly", "writ:sr", 1, Set.of("x:base")), global));
+        var candidates = List.of(new LootRules.Candidate("both", "writ:n", 7, Set.of("x:a", "x:b")),
+                new LootRules.Candidate("any", "writ:n", 1), new LootRules.Candidate("veto", "writ:r", 2),
+                new LootRules.Candidate("zero", "writ:sr", 1, Set.of("x:a")),
+                new LootRules.Candidate("sr", "writ:sr", 5, Set.of("x:b")));
+        var bounds = new java.util.ArrayList<Long>();
+        assertEquals("both", LootRules.select(candidates, global, roll, n -> { bounds.add(n); return 1; }).orElseThrow());
+        assertEquals(List.of(4294967299L, 8L), bounds);
+        assertEquals("sr", LootRules.select(candidates, global, roll, n -> n - 1).orElseThrow());
+        assertFalse(LootRules.reachableAt(candidates.get(3), global, roll));
+        assertTrue(LootRules.select(candidates, Map.of(), roll, n -> fail("empty pool rolled")).isEmpty());
+    }
+
+    @Test void independentSurvivesMissingOrConflictingBase() {
+        var a = declaration("a", "append", "'n':1");
+        var bad = declaration("bad", "append", "'typo':1");
+        var i = declaration("i", "independent", "'n':2");
+        var z = declaration("z", "independent", "'n':3");
+        var x = declaration("x", "base", "");
+        var y = declaration("y", "base", "");
+        for (var inputs : List.of(List.of(a, z, i), List.of(y, a, z, x, i))) {
+            var group = LootRules.validateSources(inputs, Set.of("writ:n"), Set.of("table"));
+            assertTrue(group.enabled().isEmpty());
+            assertEquals(List.of(i, z), group.independent().get("table"));
+            assertTrue(group.errors().stream().anyMatch(e -> e.contains("no valid base")));
+        }
+        var group = LootRules.validateSources(List.of(x, bad, i), Set.of("writ:n"), Set.of("table"));
+        assertEquals(x, group.enabled().get("table"));
+        assertEquals(1, group.errors().size());
+        assertEquals(1, group.independentCount());
+    }
 }

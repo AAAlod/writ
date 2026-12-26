@@ -1,5 +1,6 @@
 {
   "writ.message.boss_dropped": "Inventaire plein. %s est à vos pieds.",
+  "writ.message.boss_rewards": "Récompenses du boss : %s contrats reçus, %s à vos pieds.",
   "writ.message.boss_reward": "Récompense du boss : %s",
   "writ.message.doll_bound": "Poupée liée à %1$s",
   "writ.tooltip.doll_legacy": "Ancienne liaison · Portée définie par le serveur",

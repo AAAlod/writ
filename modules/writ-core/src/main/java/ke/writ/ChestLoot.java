@@ -4,6 +4,8 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.RandomSource;
+import java.util.List;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
@@ -23,20 +25,26 @@ final class ChestLoot extends LootModifier {
     ChestLoot(LootItemCondition[] conditions) { super(conditions); }
     @Override protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> loot, LootContext context) {
         var id = context.getQueriedLootTableId();
-        if (id != null) {
-            for (int i = 0; i < ATTEMPTS; i++) {
-                ItemStack contract = Presets.INSTANCE.generate(id.toString(), context.getRandom());
-                if (!contract.isEmpty()) loot.add(contract);
-            }
-        }
-        if (isGeneralContainer(context)) {
-            for (int i = 0; i < ATTEMPTS; i++) {
-                ItemStack contract = Presets.INSTANCE.generateGeneral(context.getRandom());
-                if (!contract.isEmpty()) loot.add(contract);
-            }
-        }
+        if (id != null) roll(loot, Presets.INSTANCE.currentSnapshot(), id.toString(), isGeneralContainer(context), context.getRandom());
         return loot;
     }
+
+    static void roll(List<ItemStack> loot, Presets.Snapshot snapshot, String table, boolean general, RandomSource random) {
+        var base = snapshot.sources().get(table);
+        if (base != null) for (int i = 0; i < ATTEMPTS; i++) {
+            ItemStack stack = Presets.INSTANCE.generate(snapshot, base, random);
+            if (!stack.isEmpty()) loot.add(stack);
+        }
+        if (general) for (int i = 0; i < ATTEMPTS; i++) {
+            ItemStack stack = Presets.INSTANCE.generateGeneral(snapshot, random);
+            if (!stack.isEmpty()) loot.add(stack);
+        }
+        for (var source : snapshot.chests().independent().getOrDefault(table, List.of())) {
+            ItemStack stack = Presets.INSTANCE.generate(snapshot, source, random);
+            if (!stack.isEmpty()) loot.add(stack);
+        }
+    }
+
     static boolean isGeneralContainer(LootContext context) {
         var level = context.getLevel();
         var origin = context.getParamOrNull(LootContextParams.ORIGIN);

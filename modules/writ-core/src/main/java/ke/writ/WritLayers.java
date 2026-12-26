@@ -48,14 +48,6 @@ final class WritLayers {
 
     WritResources.Origin definitionFor(ResourceLocation resource) { return definitions.get(resource); }
 
-    LootRules.Source source(ResourceLocation resource, String target, double chance, JsonObject json) {
-        var original = PoolData.overrides(json);
-        var filtered = new TreeMap<>(original);
-        filtered.keySet().removeAll(skippedPools);
-        boolean inherit = PoolData.inheritGlobalWeights(json) && (original.isEmpty() || !filtered.isEmpty());
-        return new LootRules.Source(resource.toString(), target, chance, Map.copyOf(filtered), inherit);
-    }
-
     State state() {
         return new State(Map.copyOf(flags), Set.copyOf(unmet), Map.copyOf(definitions), List.copyOf(skipped), List.copyOf(errors));
     }

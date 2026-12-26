@@ -1,5 +1,6 @@
 package ke.writ;
 
+import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -22,31 +23,58 @@ final class BossDrops {
     public void death(LivingDeathEvent event) {
         LivingEntity entity = event.getEntity();
         if (entity.level().isClientSide || event.isCanceled() || !entity.level().getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) return;
-        var snapshot = Presets.INSTANCE.currentSnapshot();
+        settle(entity, Presets.INSTANCE.currentSnapshot());
+    }
+
+    private static void settle(LivingEntity entity, Presets.Snapshot snapshot) {
         var id = ForgeRegistries.ENTITY_TYPES.getKey(entity.getType());
-        var boss = id == null ? null : snapshot.bosses().get(id.toString());
-        if (boss == null || entity.getPersistentData().getBoolean(SETTLED)) return;
+        if (id == null || entity.getPersistentData().getBoolean(SETTLED)) return;
+        var base = snapshot.bosses().get(id.toString());
+        var independent = snapshot.entities().independent().getOrDefault(id.toString(), List.of());
+        if (base == null && independent.isEmpty()) return;
         entity.getPersistentData().putBoolean(SETTLED, true);
         var random = entity.getRandom();
-        if (random.nextDouble() >= boss.chance()) return;
+        // Preserve the original chance draw even when the player credit subsequently fails.
+        boolean shared = base != null && random.nextDouble() < base.chance();
         var credit = entity.getKillCredit();
         if (!(credit instanceof ServerPlayer player) || player instanceof FakePlayer || player.getServer() == null
                 || player.getServer().getPlayerList().getPlayer(player.getUUID()) != player) return;
-        ItemStack stack = Presets.INSTANCE.samplePreset(snapshot, boss, random)
-                .map(preset -> Presets.INSTANCE.contractFor(snapshot, preset)).orElse(ItemStack.EMPTY);
-        if (stack.isEmpty()) return;
-        Component name = stack.getHoverName();
-        if (player.getInventory().add(stack)) {
-            if (player.connection != null) {
-                player.displayClientMessage(Component.translatable("writ.message.boss_reward", name), true);
-                player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.35F, 1.5F);
+        var rewards = new Rewards();
+        if (shared) Presets.INSTANCE.samplePreset(snapshot, base, random)
+                .ifPresent(key -> rewards.deliver(player, Presets.INSTANCE.contractFor(snapshot, key)));
+        for (var source : independent) rewards.deliver(player, Presets.INSTANCE.generate(snapshot, source, random));
+        if (player.connection != null) rewards.notifyPlayer(player);
+    }
+
+    static final class Rewards {
+        private int received, dropped;
+        private Component name;
+
+        void deliver(ServerPlayer player, ItemStack stack) {
+            if (stack.isEmpty()) return;
+            var label = stack.getHoverName();
+            if (player.getInventory().add(stack)) {
+                received++;
+            } else {
+                if (stack.isEmpty()) return;
+                ItemEntity drop = player.drop(stack, false);
+                if (drop == null) return;
+                drop.getPersistentData().putLong(GLOW_UNTIL, drop.level().getGameTime() + 200);
+                drop.setGlowingTag(true);
+                dropped++;
             }
-        } else if (!stack.isEmpty()) {
-            ItemEntity drop = player.drop(stack, false);
-            if (drop == null) return;
-            drop.getPersistentData().putLong(GLOW_UNTIL, drop.level().getGameTime() + 200);
-            drop.setGlowingTag(true);
-            if (player.connection != null) player.displayClientMessage(Component.translatable("writ.message.boss_dropped", name), true);
+            name = label;
+        }
+
+        void notifyPlayer(ServerPlayer player) {
+            if (received + dropped == 0) return;
+            player.displayClientMessage(message(), true);
+            if (received > 0) player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.35F, 1.5F);
+        }
+
+        private Component message() {
+            if (received + dropped > 1) return Component.translatable("writ.message.boss_rewards", received, dropped);
+            return Component.translatable(received > 0 ? "writ.message.boss_reward" : "writ.message.boss_dropped", name);
         }
     }
 

@@ -19,7 +19,7 @@ final class ReloadStats {
         String chain = !modeReady ? "pending" : mode != ObtainMode.TRADE ? "not-applicable" :
                 ObtainMode.diagnostics(mode, unlocks, weights, all, generalUnlockReachable).isEmpty() ? "reachable" : "unreachable";
         return new Stats(pools.size(), disabled, presetCount, natural, presetCount - natural,
-                sources.stream().map(LootRules.Source::resourceId).distinct().count(), sourceFiles,
-                bosses.stream().map(LootRules.Source::resourceId).distinct().count(), bossFiles, chain);
+                sources.stream().flatMap(LootRules.Source::declarations).map(LootRules.Source::resourceId).distinct().count(), sourceFiles,
+                bosses.stream().flatMap(LootRules.Source::declarations).map(LootRules.Source::resourceId).distinct().count(), bossFiles, chain);
     }
 }
