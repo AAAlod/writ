@@ -9,7 +9,7 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -34,21 +34,26 @@ final class Presets {
         }
     }
     record Snapshot(Map<ResourceLocation, Preset> presets, Set<ResourceLocation> invalidPresets, Map<String, PoolData.Pool> pools,
-                    Map<String, LootRules.Source> sources, Map<String, LootRules.Source> bosses, List<LootRules.Candidate> candidates, ChaosSampler chaos, Set<ResourceLocation> selectorBlocked) {
+                    Map<String, LootRules.Source> sources, Map<String, LootRules.Source> bosses, List<LootRules.Candidate> candidates, ChaosSampler chaos, Set<ResourceLocation> selectorBlocked,
+                    Map<ResourceLocation, List<WritResources.Origin>> origins) {
         Map<String, Integer> rarities() { return poolWeights(pools); }
     }
-    private volatile Snapshot snapshot = new Snapshot(Map.of(), Set.of(), Map.of(), Map.of(), Map.of(), List.of(), new ChaosSampler(List.of()), Set.of());
+    private volatile Snapshot snapshot = new Snapshot(Map.of(), Set.of(), Map.of(), Map.of(), Map.of(), List.of(), new ChaosSampler(List.of()), Set.of(), Map.of());
     private ObtainMode mode = ObtainMode.TRADE;
     private boolean modeReady, resourcesReady;
-    private Presets() { }
+    Presets() { }
     net.minecraft.server.packs.resources.PreparableReloadListener reloadListener(net.minecraftforge.common.crafting.conditions.ICondition.IContext context) {
-        return new SimpleJsonResourceReloadListener(new Gson(), "writs") {
-            @Override protected void apply(Map<ResourceLocation, JsonElement> objects, ResourceManager manager, ProfilerFiller profiler) {
-                applySnapshot(objects, manager, context);
+        return new SimplePreparableReloadListener<WritResources.Prepared>() {
+            @Override protected WritResources.Prepared prepare(ResourceManager manager, ProfilerFiller profiler) {
+                return WritResources.prepare(manager);
+            }
+            @Override protected void apply(WritResources.Prepared resources, ResourceManager manager, ProfilerFiller profiler) {
+                applySnapshot(resources, manager, context);
             }
         };
     }
-    private synchronized void applySnapshot(Map<ResourceLocation, JsonElement> objects, ResourceManager manager, net.minecraftforge.common.crafting.conditions.ICondition.IContext reloadContext) {
+    private synchronized void applySnapshot(WritResources.Prepared resources, ResourceManager manager, net.minecraftforge.common.crafting.conditions.ICondition.IContext reloadContext) {
+        var objects = resources.winners();
         List<String> globalErrors = new ArrayList<>(), presetErrors = new ArrayList<>(), presetWarnings = new ArrayList<>(), sourceErrors = new ArrayList<>();
         Map<String, PoolData.Pool> pools = PoolData.load(objects, globalErrors);
         Map<String, Integer> rarities = poolWeights(pools);
@@ -124,8 +129,7 @@ final class Presets {
         var chaosWarnings = new ArrayList<String>();
         objects.keySet().stream().filter(id -> id.getPath().equals("chaos/config") && !id.getNamespace().equals(Writ.ID)).sorted().forEach(id -> chaosWarnings.add("ignored foreign config " + id));
         ChaosSampler chaos = buildChaos(objects.get(CHAOS_CONFIG), chaosWarnings, reloadContext);
-        snapshot = new Snapshot(Map.copyOf(loaded), Set.copyOf(invalidPresets), Map.copyOf(pools), enabled, enabledBosses, candidates, chaos, Set.copyOf(selectorBlocked));
-        resourcesReady = true;
+        var next = new Snapshot(Map.copyOf(loaded), Set.copyOf(invalidPresets), Map.copyOf(pools), enabled, enabledBosses, candidates, chaos, Set.copyOf(selectorBlocked), resources.origins());
         if (!globalErrors.isEmpty()) Writ.LOG.warn("Contract pool diagnostics: {}", globalErrors);
         if (pools.isEmpty()) Writ.LOG.error("Natural contract loot disabled: no valid pools");
         if (!presetErrors.isEmpty()) Writ.LOG.error("Discarded contract presets: {}", presetErrors);
@@ -136,7 +140,7 @@ final class Presets {
                 .flatMap(source -> source.overrides().entrySet().stream().filter(e -> e.getValue() > 0 && pools.containsKey(e.getKey()) && pools.get(e.getKey()).disabled()).map(e -> source.resourceId() + ": " + e.getKey()))
                 .distinct().sorted().toList();
         if (!disabledReferences.isEmpty()) Writ.LOG.warn("Positive weights reference disabled pools: {}", disabledReferences);
-        if (modeReady) logModeAndReachability(snapshot);
+        if (modeReady) logModeAndReachability(next);
         if (!chaosWarnings.isEmpty()) Writ.LOG.warn("Chaos config diagnostics: {}", chaosWarnings);
         var unlocks = unlockCandidates(loaded, candidates);
         boolean generalUnlock = modeReady && generalUnlockReachable(loaded, pools, unlocks, Writ.generalLootChance());
@@ -148,6 +152,8 @@ final class Presets {
         Writ.LOG.info("Chaos candidate pool sizes: payment={}, result={}", chaos.size(), chaos.resultSize());
         if (chaos.size() == 0 || chaos.resultSize() == 0) Writ.LOG.warn("Chaos candidate pool is empty; offers disabled");
         Writ.LOG.info("Loaded {} trade contract presets, {} loot sources and {} boss sources", loaded.size(), enabled.size(), enabledBosses.size());
+        snapshot = next;
+        resourcesReady = true;
     }
     synchronized void startMode(ObtainMode startMode) {
         if (modeReady && mode == startMode) return;
@@ -155,7 +161,7 @@ final class Presets {
         modeReady = true;
         if (resourcesReady) {
             Snapshot old = snapshot;
-            snapshot = new Snapshot(old.presets(), old.invalidPresets(), old.pools(), old.sources(), old.bosses(), candidates(old.presets(), old.pools(), mode, old.selectorBlocked()), old.chaos(), old.selectorBlocked());
+            snapshot = new Snapshot(old.presets(), old.invalidPresets(), old.pools(), old.sources(), old.bosses(), candidates(old.presets(), old.pools(), mode, old.selectorBlocked()), old.chaos(), old.selectorBlocked(), old.origins());
             logModeAndReachability(snapshot);
         }
     }
