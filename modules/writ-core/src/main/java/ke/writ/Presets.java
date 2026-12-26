@@ -107,21 +107,21 @@ final class Presets {
             if (path.startsWith("presets/")) {
                 ResourceLocation id = new ResourceLocation(resource.getNamespace(), path.substring("presets/".length()));
                 var origin = resolved.definitionFor(resource);
-                String location = id + " (" + origin.pack() + ", " + origin.file() + ")";
+                String location = id + " " + origin;
                 try {
                     JsonObject json = GsonHelper.convertToJsonObject(entry.getValue(), "preset");
                     Preset p = dynamicPreset(parseFiltered(json), json, reloadContext);
                     var unknownFields = PresetChecks.unknownFields(json);
                     if (!unknownFields.isEmpty()) presetWarnings.add(location + ": unrecognized fields (ignored): " + unknownFields);
                     try {
-                        VariantNet.validateChoiceBudget(p);
+                        resolved.bytes.put(id, VariantNet.validateChoiceBudget(p));
                     } catch (IllegalArgumentException | io.netty.handler.codec.EncoderException e) {
                         selectorBlocked.add(id);
                         presetWarnings.add(location + ": selector unavailable; distribution blocked (" + e.getMessage() + ")");
                     }
                     loaded.put(id, p);
-                    if (!pools.isEmpty() && !pools.containsKey(p.rarity()) && !resolved.skippedPools.contains(p.rarity())) presetWarnings.add(id + ": unknown pool " + p.rarity() + "; excluded from natural loot");
-                    if (p.modes().isEmpty()) presetWarnings.add(id + ": empty loot_modes; excluded from natural loot");
+                    if (!pools.isEmpty() && !pools.containsKey(p.rarity()) && !resolved.skippedPools.contains(p.rarity())) presetWarnings.add(location + ": unknown pool " + p.rarity() + "; excluded from natural loot");
+                    if (p.modes().isEmpty()) presetWarnings.add(location + ": empty loot_modes; excluded from natural loot");
                 } catch (RuntimeException e) { invalidPresets.add(id); presetErrors.add(location + ": " + e.getMessage()); }
             } else if (path.startsWith("loot/sources/")) {
                 List<String> tables = List.of();
@@ -163,8 +163,16 @@ final class Presets {
         if (!collisions.isEmpty()) Writ.LOG.warn("Contract source key diagnostics: {}", collisions);
         var chests = LootRules.validate(sources, pools.keySet(), knownTables, "loot table", rejected, sourceErrors);
         var entities = LootRules.validate(bosses, pools.keySet(), knownEntities, "entity", rejected, bossErrors);
+        if (!resolved.errors.isEmpty()) Writ.LOG.error("Writ layer errors: {}", resolved.errors);
+        resolved.errors.addAll(presetErrors);
+        resolved.warnings.addAll(presetWarnings);
+        resolved.warnings.addAll(collisions);
+        for (String issue : globalErrors) {
+            if (issue.startsWith("pool ") || issue.startsWith("per-pool")) resolved.warnings.add(issue);
+            else resolved.errors.add(issue);
+        }
+        if (pools.isEmpty()) resolved.errors.add("writ:loot/global: no valid pools");
         var layers = resolved.state();
-        if (!layers.errors().isEmpty()) Writ.LOG.error("Writ layer errors: {}", layers.errors());
         if (!layers.skipped().isEmpty()) Writ.LOG.info("Writ conditions skipped {} layers or variants", layers.skipped().size());
         List<LootRules.Candidate> candidates = candidates(loaded, pools, mode, selectorBlocked, layers);
         if (pools.isEmpty()) {
@@ -179,7 +187,6 @@ final class Presets {
         ChaosSampler chaos = buildChaos(config, chaosWarnings, reloadContext);
         var gifts = GiftData.load(resolved, manager, validProfessions(), Writ.heroGiftParameters());
         if (!gifts.errors().isEmpty()) Writ.LOG.warn("Invalid hero gift mappings: {}", gifts.errors());
-        var next = new Snapshot(Map.copyOf(loaded), Set.copyOf(invalidPresets), Map.copyOf(pools), chests, entities, candidates, chaos, Set.copyOf(selectorBlocked), resources.origins(), layers, gifts);
         if (!globalErrors.isEmpty()) Writ.LOG.warn("Contract pool diagnostics: {}", globalErrors);
         if (pools.isEmpty()) Writ.LOG.error("Natural contract loot disabled: no valid pools");
         if (!presetErrors.isEmpty()) Writ.LOG.error("Discarded contract presets: {}", presetErrors);
@@ -190,6 +197,14 @@ final class Presets {
                 .flatMap(source -> source.overrides().entrySet().stream().filter(e -> e.getValue() > 0 && pools.containsKey(e.getKey()) && pools.get(e.getKey()).disabled()).map(e -> source.resourceId() + ": " + e.getKey()))
                 .distinct().sorted().toList();
         if (!disabledReferences.isEmpty()) Writ.LOG.warn("Positive weights reference disabled pools: {}", disabledReferences);
+        resolved.warnings.addAll(disabledReferences.stream().map(ref -> "disabled pool " + ref).toList());
+        for (String warning : chaosWarnings) {
+            if (warning.startsWith("invalid chaos")) resolved.errors.add("writ:chaos/config: " + warning);
+            else resolved.warnings.add("writ:chaos/config: " + warning);
+        }
+        if (chaos.size() == 0 || chaos.resultSize() == 0) resolved.warnings.add("writ:chaos/config: empty candidate pool");
+        var next = new Snapshot(Map.copyOf(loaded), Set.copyOf(invalidPresets), Map.copyOf(pools), chests, entities,
+                candidates, chaos, Set.copyOf(selectorBlocked), resources.origins(), resolved.state(), gifts);
         if (modeReady) logModeAndReachability(next);
         if (!chaosWarnings.isEmpty()) Writ.LOG.warn("Chaos config diagnostics: {}", chaosWarnings);
         var unlocks = unlockCandidates(loaded, candidates);
@@ -240,7 +255,7 @@ final class Presets {
             return holders == null ? null : holders.stream().map(holder -> BuiltInRegistries.ITEM.getKey(holder.value()).toString()).toList();
         });
         warnings.addAll(pools.warnings());
-        return new ChaosSampler(pools.payment(), pools.result());
+        return new ChaosSampler(pools);
     }
     private static List<String> chaosEntries(JsonObject json, String key) {
         var values = new ArrayList<String>();
@@ -256,7 +271,7 @@ final class Presets {
                 (!e.getValue().dynamic() || e.getValue().defaultId() != null) && LootRules.naturallyEligible(mode, e.getValue().modes(), hasChaosResult(e.getValue())))
                 .map(e -> new LootRules.Candidate(e.getKey().toString(), e.getValue().rarity(), e.getValue().weight(), e.getValue().sources())).toList();
     }
-    private static boolean hasChaosResult(Preset p) {
+    static boolean hasChaosResult(Preset p) {
         return p.result().is(Writ.CHAOS.get()) || p.variants().stream().anyMatch(v -> v.result().is(Writ.CHAOS.get()));
     }
     static List<LootRules.Candidate> unlockCandidates(Map<ResourceLocation, Preset> presets, List<LootRules.Candidate> candidates) {
@@ -291,7 +306,7 @@ final class Presets {
         professions.remove(BuiltInRegistries.VILLAGER_PROFESSION.getKey(VillagerProfession.NITWIT));
         return Set.copyOf(professions);
     }
-    private static List<LootRules.Candidate> randomCandidates(Snapshot snapshot, Set<ResourceLocation> professions) {
+    static List<LootRules.Candidate> randomCandidates(Snapshot snapshot, Set<ResourceLocation> professions) {
         return snapshot.candidates().stream().filter(candidate -> {
             ResourceLocation id = ResourceLocation.tryParse(candidate.id());
             Preset p = id == null ? null : snapshot.presets().get(id);
@@ -303,7 +318,7 @@ final class Presets {
             return (p.generalLoot() && Writ.generalLootChance() > 0) || p.sources().isEmpty() || snapshot.rolls().reachableFromChests().contains(candidate.id());
         }).sorted(Comparator.comparing(LootRules.Candidate::id)).toList();
     }
-    private static boolean isWritResult(ItemStack result) {
+    static boolean isWritResult(ItemStack result) {
         return result.is(Writ.NORMAL.get()) || result.is(Writ.RANDOM.get()) || result.is(Writ.CHAOS.get());
     }
     private void logModeAndReachability(Snapshot current) {
@@ -433,7 +448,7 @@ final class Presets {
         }
         tag.put("display_snapshot", display);
     }
-    private static int selection(Preset p, CompoundTag tag) {
+    static int selection(Preset p, CompoundTag tag) {
         if (tag == null || !tag.contains("selected_variant")) return p.dynamic() ? -1 : 0;
         if (!tag.contains("selected_variant", 8)) return -1;
         String selected = tag.getString("selected_variant");

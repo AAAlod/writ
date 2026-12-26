@@ -15,8 +15,9 @@ final class WritLayers {
     }
 
     record State(Map<ResourceLocation, Flags> flags, Set<ResourceLocation> unmet,
-                 Map<ResourceLocation, WritResources.Origin> definitions, List<String> skipped, List<String> errors) {
-        static final State EMPTY = new State(Map.of(), Set.of(), Map.of(), List.of(), List.of());
+                 Map<ResourceLocation, WritResources.Origin> definitions, List<String> skipped, List<String> errors, Map<ResourceLocation, Map<String, WritResources.Origin>> decisions,
+                 Map<ResourceLocation, Integer> rawCounts, Map<ResourceLocation, Integer> bytes, List<String> warnings) {
+        static final State EMPTY = new State(Map.of(), Set.of(), Map.of(), List.of(), List.of(), Map.of(), Map.of(), Map.of(), List.of());
         Flags flagsFor(ResourceLocation id) { return flags.getOrDefault(id, Flags.DEFAULT); }
     }
 
@@ -27,6 +28,10 @@ final class WritLayers {
     final Set<ResourceLocation> skippedGifts = new HashSet<>();
     final Set<String> skippedPools = new HashSet<>();
     final List<String> errors = new ArrayList<>();
+    final List<String> warnings = new ArrayList<>();
+    final Map<ResourceLocation, Integer> bytes = new HashMap<>();
+    private final Map<ResourceLocation, Integer> rawCounts = new HashMap<>();
+    private final Map<ResourceLocation, Map<String, WritResources.Origin>> decisions = new HashMap<>();
     private final List<String> skipped = new ArrayList<>();
     private final Map<ResourceLocation, Flags> flags = new HashMap<>();
     private final Set<ResourceLocation> unmet = new HashSet<>();
@@ -52,7 +57,8 @@ final class WritLayers {
     WritResources.Origin definitionFor(ResourceLocation resource) { return definitions.get(resource); }
 
     State state() {
-        return new State(Map.copyOf(flags), Set.copyOf(unmet), Map.copyOf(definitions), List.copyOf(skipped), List.copyOf(errors));
+        return new State(Map.copyOf(flags), Set.copyOf(unmet), Map.copyOf(definitions), List.copyOf(skipped), List.copyOf(errors),
+                Map.copyOf(decisions), Map.copyOf(rawCounts), Map.copyOf(bytes), List.copyOf(warnings));
     }
 
     private static JsonObject read(WritResources.Layer layer) {
@@ -64,14 +70,14 @@ final class WritLayers {
     private boolean matches(JsonObject json, String location) {
         if (json.has("condition")) throw new IllegalArgumentException("condition -> conditions");
         if (!json.has("conditions")) return true;
-        boolean result = true;
+        String failed = null;
         // Parse every entry even if an earlier condition was false. Unknown types are errors.
         for (var entry : GsonHelper.getAsJsonArray(json, "conditions")) {
             var condition = CraftingHelper.getCondition(GsonHelper.convertToJsonObject(entry, "condition"));
-            result &= condition.test(context);
+            if (!condition.test(context) && failed == null) failed = condition.getID().toString();
         }
-        if (!result) skipped.add(location);
-        return result;
+        if (failed != null) skipped.add(location + " conditions=false " + failed);
+        return failed == null;
     }
 
     private void firstMatching(ResourceLocation resource, List<WritResources.Layer> stack) {
@@ -113,6 +119,7 @@ final class WritLayers {
     }
 
     private void preset(ResourceLocation resource, ResourceLocation id, List<WritResources.Layer> stack) {
+        var provenance = new HashMap<String, WritResources.Origin>();
         Boolean enabled = null, random = null, hard = null;
         JsonObject definition = null;
         boolean skippedDefinition = false;
@@ -127,7 +134,10 @@ final class WritLayers {
                     continue;
                 }
                 Boolean h = flag(json, "hard_disabled");
-                if (hard == null) hard = h;
+                if (hard == null && h != null) {
+                    hard = h;
+                    provenance.put("hard_disabled", layer.origin());
+                }
                 if (definition != null) {
                     if (!json.has("trade")) {
                         validateDeclaration(json);
@@ -137,14 +147,15 @@ final class WritLayers {
                     continue;
                 }
                 Boolean e = flag(json, "enabled"), r = flag(json, "random_writ");
-                if (enabled == null) enabled = e;
-                if (random == null) random = r;
+                if (enabled == null && e != null) { enabled = e; provenance.put("enabled", layer.origin()); }
+                if (random == null && r != null) { random = r; provenance.put("random_writ", layer.origin()); }
                 if (!json.has("trade")) {
                     validateDeclaration(json);
                     continue;
                 }
                 definitions.put(resource, layer.origin());
                 definition = filterVariants(json, layer.origin());
+                if (json.has("variants")) rawCounts.put(id, json.getAsJsonArray("variants").size());
             } catch (RuntimeException e) {
                 invalid.add(id);
                 errors.add(id + " " + layer.origin() + (definition == null ? ": " : " checking hard_disabled: ") + e.getMessage());
@@ -156,6 +167,7 @@ final class WritLayers {
             else errors.add(id + ": missing base definition " + stack.get(stack.size() - 1).origin());
             return;
         }
+        decisions.put(id, Map.copyOf(provenance));
         objects.put(resource, definition);
         flags.put(id, new Flags(!Boolean.FALSE.equals(enabled), !Boolean.FALSE.equals(random), Boolean.TRUE.equals(hard)));
     }

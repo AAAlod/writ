@@ -9,6 +9,15 @@ final class ReloadStats {
     record Stats(int pools, int disabled, int presets, int natural, int manualOnly,
                  long sourcesEnabled, int sourcesTotal, long bossesEnabled, int bossesTotal, String tradeChain) { }
 
+    static long files(Collection<LootRules.Source> rolls, LootRules.Mode mode) {
+        return rolls.stream().flatMap(LootRules.Source::declarations).filter(d -> d.mode() == mode)
+                .map(LootRules.Source::resourceId).distinct().count();
+    }
+
+    static int options(Presets.Preset p) {
+        return p.dynamic() && p.defaultId() == null ? 0 : 1 + p.variants().size();
+    }
+
     static Stats calculate(Map<String, PoolData.Pool> pools, int presetCount, List<LootRules.Candidate> candidates,
                            Collection<LootRules.Source> sources, int sourceFiles,
                            Collection<LootRules.Source> bosses, int bossFiles,

@@ -59,8 +59,7 @@ final class BossDrops {
                 if (stack.isEmpty()) return;
                 ItemEntity drop = player.drop(stack, false);
                 if (drop == null) return;
-                drop.getPersistentData().putLong(GLOW_UNTIL, drop.level().getGameTime() + 200);
-                drop.setGlowingTag(true);
+                glow(drop);
                 dropped++;
             }
             name = label;
@@ -79,6 +78,11 @@ final class BossDrops {
     }
 
     private static final String GLOW_UNTIL = "writ:boss_reward_glow_until";
+
+    static void glow(ItemEntity drop) {
+        drop.getPersistentData().putLong(GLOW_UNTIL, drop.level().getGameTime() + 200);
+        drop.setGlowingTag(true);
+    }
 
     static void expireGlow(ItemEntity drop, long now) {
         if (!drop.hasGlowingTag()) return;

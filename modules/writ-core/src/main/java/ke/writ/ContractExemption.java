@@ -67,6 +67,7 @@ final class ContractExemption {
     }
 
     static void registerCommands(RegisterCommandsEvent event) {
+        AdminCommands.register(event.getDispatcher());
         event.getDispatcher().register(Commands.literal(Writ.ID)
                 .then(Commands.literal("exemption").requires(source -> source.hasPermission(2))
                         .then(Commands.literal("clear")

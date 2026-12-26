@@ -32,7 +32,7 @@ final class VariantNet {
             new ResourceLocation(Writ.ID, "variants"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
     private static final int CHUNK_BYTES = 256 * 1024;
     private static final int CHUNK_HEADER_BYTES = 32;
-    private static final int MAX_BYTES = 8 * 1024 * 1024;
+    static final int MAX_BYTES = 8 * 1024 * 1024;
     private static final Map<ServerPlayer, Long> LAST = new WeakHashMap<>();
     private static final Map<ServerPlayer, Session> SESSIONS = new WeakHashMap<>();
     private static Consumer<Options> showOptions = ignored -> { };
@@ -245,16 +245,18 @@ final class VariantNet {
         if (player.connection != null) player.displayClientMessage(Component.translatable("writ.message." + key), true);
     }
 
-    static void validateChoiceBudget(Presets.Preset preset) {
+    static int validateChoiceBudget(Presets.Preset preset) {
         // Even a lone default can be sent to repair an obsolete selection.
-        if (!preset.dynamic() || preset.defaultId() != null) encodeChoices(preset, false);
+        return preset.dynamic() && preset.defaultId() == null ? 0 : encodeChoices(preset, false).sizeBytes();
     }
 
     private static String choiceId(Presets.Preset preset, Presets.Variant variant) {
         return variant == null ? (preset.dynamic() ? preset.defaultId() : "") : variant.id();
     }
 
-    private static List<byte[]> encodeChoices(Presets.Preset preset, boolean keepBytes) {
+    private record Encoding(List<byte[]> data, int sizeBytes) { }
+
+    private static Encoding encodeChoices(Presets.Preset preset, boolean keepBytes) {
         int total = preset.variants().size() + 1;
         if (total > VariantRules.MAX_OPTIONS) throw new IllegalArgumentException("Too many choices: " + total + " (maximum " + VariantRules.MAX_OPTIONS + ")");
         List<byte[]> encoded = keepBytes ? new ArrayList<>(total) : List.of();
@@ -283,12 +285,12 @@ final class VariantNet {
                 buf.release();
             }
         }
-        return encoded;
+        return new Encoding(encoded, totalBytes);
     }
 
     static List<OptionsPayload> encodeOptions(Session session) {
         Presets.Preset preset = session.preset();
-        List<byte[]> encoded = encodeChoices(preset, true);
+        List<byte[]> encoded = encodeChoices(preset, true).data();
         int total = encoded.size();
         String currentId = VariantRules.selected(session.original().getTag());
         int selected = 0;

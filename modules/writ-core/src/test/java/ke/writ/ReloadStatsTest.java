@@ -18,4 +18,12 @@ class ReloadStatsTest {
         assertEquals("reachable", ReloadStats.calculate(pools, 1, List.of(unlock), List.of(), 0, List.of(), 0, ObtainMode.TRADE, true, List.of(unlock), Map.of("a", 1), true).tradeChain());
         assertEquals("unreachable", ReloadStats.calculate(pools, 1, List.of(unlock), List.of(), 0, List.of(), 0, ObtainMode.TRADE, true, List.of(unlock), Map.of("a", 1), false).tradeChain());
     }
+    @Test void sourceTotalsUseDistinctFilesAndKeepModesSeparate() {
+        var a = new LootRules.Source("x:a", "x:first", 0, Map.of(), false, LootRules.Mode.APPEND, Map.of(), List.of());
+        var b = new LootRules.Source("x:b", "x:first", 1, Map.of(), true, LootRules.Mode.BASE, Map.of(), List.of(a));
+        var rolls = List.of(b, new LootRules.Source("x:b", "x:second", 1, Map.of()));
+        assertEquals(1, ReloadStats.files(rolls, LootRules.Mode.BASE));
+        assertEquals(1, ReloadStats.files(rolls, LootRules.Mode.APPEND));
+        assertEquals(0, ReloadStats.files(rolls, LootRules.Mode.INDEPENDENT));
+    }
 }
