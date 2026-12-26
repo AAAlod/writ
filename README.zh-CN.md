@@ -54,6 +54,25 @@
 
 混沌契约的主要获取途径由服务器设置决定：在地牢寻找“混沌契约解锁”来解锁村民交易，或用 9 张交易契约合成。两种模式下都可通过村庄英雄赠礼获得混沌契约。
 
+## 整合包作者入门
+
+把 [writ-basics](examples/writ-basics) 放进测试存档的 `datapacks` 目录，执行 `/reload`。其中 `data/example/writs/presets/apple.json` 定义了用一颗绿宝石换一个苹果的交易。
+
+```json
+{
+  "trade": {
+    "cost_a": "minecraft:emerald",
+    "result": "minecraft:apple"
+  }
+}
+```
+
+省略 `weight` 时，交易不会自然掉落或被随机契约抽中。用权限等级 2 执行 `/writ give @s example:apple` 测试发放，再用 `/writ inspect example:apple` 查看规则。
+
+若要投放，请设正权重并按需限制来源、职业和随机抽取。用 [writ-pause](examples/writ-pause) 暂停面包示例。详见[数据包参考](docs/datapacks.zh-CN.md)。
+
+可按模组安装条件加载交易，为首领增加独立奖励，或按职业调整村庄英雄赠礼。重载后用 `/writ stats errors` 排查数据包错误。
+
 ## 文档
 
 - 契约、工具、服务器设置和常见问题见[玩法指南](docs/gameplay.zh-CN.md)。

@@ -54,6 +54,25 @@ Writ has process-wide settings and per-world cooldown settings. See [Server sett
 
 The server selects the main acquisition route for chaos writs: unlock a villager trade through dungeon loot, or craft one from nine trade writs. Hero of the Village gifts are available in either mode.
 
+## For pack makers
+
+Copy [writ-basics](examples/writ-basics) into a test world's `datapacks` folder and run `/reload`. Its `data/example/writs/presets/apple.json` trades one emerald for one apple.
+
+```json
+{
+  "trade": {
+    "cost_a": "minecraft:emerald",
+    "result": "minecraft:apple"
+  }
+}
+```
+
+Omitting `weight` keeps this trade out of loot and Random Writ draws. With permission level 2, run `/writ give @s example:apple` to try it and `/writ inspect example:apple` to check its rules.
+
+For distribution, set a positive weight and choose source, profession and random draw restrictions. Try [writ-pause](examples/writ-pause) to pause the bread example. See the [datapack guide](docs/datapacks.md).
+
+Load trades only when a mod is installed, give bosses an extra reward roll or change Hero of the Village gifts by profession. Run `/writ stats errors` after reloading to diagnose a pack.
+
 ## Documentation
 
 - [Gameplay Guide](docs/gameplay.md) for writs, tools, server settings and troubleshooting.

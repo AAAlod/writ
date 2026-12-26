@@ -40,6 +40,14 @@ Writ has process-wide settings and per-world cooldown settings. File locations, 
 
 Datapacks can customize trades, tiers, chest and mob sources, tool drops and crafting recipes. The [Datapack Reference](https://github.com/AAAlod/writ/blob/integration-forge-1.20.1/docs/datapacks.md) explains the formats and includes examples.
 
+### For pack makers
+
+Copy [writ-basics](https://github.com/AAAlod/writ/tree/integration-forge-1.20.1/examples/writ-basics) into a test world's `datapacks` folder and run `/reload`. Its `data/example/writs/presets/apple.json` trades one emerald for one apple.
+
+Omitting `weight` keeps this trade out of loot and Random Writ draws. With permission level 2, run `/writ give @s example:apple` to try it and `/writ inspect example:apple` to check its rules.
+
+Load trades only when a mod is installed, give bosses an extra reward roll or change Hero of the Village gifts by profession. Run `/writ stats errors` after reloading to diagnose a pack.
+
 ## AI usage disclosure
 
 Writ is an AI-assisted project. AI coding assistants, including Claude Code, OpenAI Codex and DeepSeek Harness, were used for code generation and refactoring, drafting tests and documentation, and debugging.
@@ -98,6 +106,14 @@ Minecraft 1.20.1，Forge 47.4.10 或更高（低于 48）。**客户端和服务
 商契提供进程级设置和各存档独立的冷却设置。文件位置、默认值和从 1.0.0 升级的方法见[服务器设置](https://github.com/AAAlod/writ/blob/integration-forge-1.20.1/docs/gameplay.zh-CN.md#服务器设置)。
 
 数据包可以自定义交易、档位、箱子和生物来源，也可以修改工具掉落与配方。文件格式和示例见[数据包参考](https://github.com/AAAlod/writ/blob/integration-forge-1.20.1/docs/datapacks.zh-CN.md)。
+
+### 整合包作者入门
+
+把 [writ-basics](https://github.com/AAAlod/writ/tree/integration-forge-1.20.1/examples/writ-basics) 放进测试存档的 `datapacks` 目录，执行 `/reload`。其中 `data/example/writs/presets/apple.json` 定义了用一颗绿宝石换一个苹果的交易。
+
+省略 `weight` 时，交易不会自然掉落或被随机契约抽中。用权限等级 2 执行 `/writ give @s example:apple` 测试发放，再用 `/writ inspect example:apple` 查看规则。
+
+可按模组安装条件加载交易，为首领增加独立奖励，或按职业调整村庄英雄赠礼。重载后用 `/writ stats errors` 排查数据包错误。
 
 ## AI 使用说明
 
