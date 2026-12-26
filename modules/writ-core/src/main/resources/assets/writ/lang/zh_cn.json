@@ -44,6 +44,7 @@
   "writ.tooltip.details_hint": "按住Shift查看物品详情",
   "writ.tooltip.choice": "当前选择：%s（%s/%s）",
   "writ.tooltip.choice_hint": "看向空处按%1$s，为整组契约选择交易",
+  "writ.gui.variant.parameters": "交易次数 %s · 村民经验 %s · 价格倍率 %s",
   "writ.gui.selection": "选择交易",
   "writ.gui.search": "搜索交易",
   "writ.message.variant.saved": "已保存交易选项",

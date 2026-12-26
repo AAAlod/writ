@@ -20,6 +20,7 @@
   "writ.profession.any": "Qualquer profissão",
   "writ.tooltip.details_hint": "Segure Shift para ver detalhes do item",
   "writ.tooltip.choice": "Opção: %s (%s/%s)",
+  "writ.gui.variant.parameters": "Usos %s · Experiência do aldeão %s · Multiplicador de preço %s",
   "writ.gui.selection": "Escolher troca",
   "writ.gui.placeholder": "Buscar…",
   "writ.gui.no_matches": "Sem resultados",

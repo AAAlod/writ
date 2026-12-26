@@ -20,6 +20,7 @@
   "writ.profession.any": "Qualsiasi professione",
   "writ.tooltip.details_hint": "Tieni premuto Maiusc per i dettagli dell'oggetto",
   "writ.tooltip.choice": "Scelta: %s (%s/%s)",
+  "writ.gui.variant.parameters": "Utilizzi %s · Esperienza del villico %s · Moltiplicatore del prezzo %s",
   "writ.gui.selection": "Scegli uno scambio",
   "writ.gui.placeholder": "Cerca…",
   "writ.gui.no_matches": "Nessun risultato",

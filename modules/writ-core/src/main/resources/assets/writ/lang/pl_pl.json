@@ -20,6 +20,7 @@
   "writ.profession.any": "Dowolny zawód",
   "writ.tooltip.details_hint": "Przytrzymaj Shift, aby zobaczyć szczegóły przedmiotu",
   "writ.tooltip.choice": "Wybór: %s (%s/%s)",
+  "writ.gui.variant.parameters": "Użycia %s · Doświadczenie osadnika %s · Mnożnik ceny %s",
   "writ.gui.selection": "Wybierz ofertę",
   "writ.gui.placeholder": "Szukaj…",
   "writ.gui.no_matches": "Brak wyników",

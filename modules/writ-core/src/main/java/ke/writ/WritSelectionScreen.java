@@ -124,7 +124,7 @@ final class WritSelectionScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
 
         ItemStack hovered = ItemStack.EMPTY;
-        Component hoveredChoice = null;
+        VariantNet.Option hoveredChoice = null;
         int rowX = left + LIST_X;
         for (int row = 0; row < ROW_COUNT; row++) {
             rows[row].visible = scroll + row < matches.size();
@@ -142,16 +142,18 @@ final class WritSelectionScreen extends Screen {
 
             drawTrade(g, option, rowX + 3, y + 2, 20, 51, 0xffdfbf95);
             if (overRow) {
-                hoveredChoice = option.name();
+                hoveredChoice = option;
                 hovered = hoveredStack(option, mouseX - rowX - 3, mouseY - y - 2, 20, 51);
             }
         }
         if (hoveredChoice != null) {
             List<Component> tooltip = new ArrayList<>();
-            tooltip.add(hoveredChoice);
+            tooltip.add(hoveredChoice.name());
+            var parameters = hoveredChoice.parameterHint();
+            if (parameters != null) tooltip.add(parameters.copy().withStyle(net.minecraft.ChatFormatting.GRAY));
             if (!hovered.isEmpty()) {
                 List<Component> itemLines = getTooltipFromItem(minecraft, hovered);
-                int start = !itemLines.isEmpty() && itemLines.get(0).getString().equals(hoveredChoice.getString()) ? 1 : 0;
+                int start = !itemLines.isEmpty() && itemLines.get(0).getString().equals(hoveredChoice.name().getString()) ? 1 : 0;
                 tooltip.addAll(itemLines.subList(start, itemLines.size()));
             }
             g.renderTooltip(font, tooltip, hovered.getTooltipImage(), hovered, mouseX, mouseY);

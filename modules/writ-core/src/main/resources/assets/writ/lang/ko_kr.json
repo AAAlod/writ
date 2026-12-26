@@ -20,6 +20,7 @@
   "writ.profession.any": "모든 직업",
   "writ.tooltip.details_hint": "Shift를 누르고 있으면 아이템 정보 보기",
   "writ.tooltip.choice": "선택: %s (%s/%s)",
+  "writ.gui.variant.parameters": "거래 횟수 %s · 주민 경험치 %s · 가격 배율 %s",
   "writ.gui.selection": "거래 선택",
   "writ.gui.placeholder": "검색…",
   "writ.gui.no_matches": "검색 결과 없음",

@@ -167,4 +167,48 @@ public final class ChoiceCapacityGameTests {
         rejects(h, exact, "total byte budget");
         h.succeed();
     }
+    @GameTest(template = "empty")
+    public static void parameterHintRoundTrip(GameTestHelper h) throws IOException {
+        try (var packs = new LifecycleGameTests.Packs()) {
+            for (boolean different : List.of(false, true)) {
+                String variants = different
+                        ? "[{'id':'same'},{'id':'one','villager_xp':0},{'id':'all','max_uses':17,'villager_xp':4,'price_multiplier':0.25}]"
+                        : "[{'id':'same','max_uses':2,'villager_xp':1,'price_multiplier':0.05}]";
+                var snapshot = packs.load(trade(3).replaceFirst("[{]", "{'variants':" + variants + ","));
+                var p = snapshot.presets().get(ID);
+                var held = packs.presets.contractFor(snapshot, ID.toString());
+                var session = new VariantNet.Session(UUID.randomUUID(), 0, 0, held, held.copy(), snapshot, p, h.getLevel(), 0, null);
+                var packets = VariantNet.encodeOptions(session);
+                h.assertTrue(packets.size() == 1 && packets.get(0).bytes().length == snapshot.layers().bytes().get(ID), "hint budget");
+                var input = new FriendlyByteBuf(Unpooled.wrappedBuffer(packets.get(0).bytes()));
+                try {
+                    for (int i = 0; i <= p.variants().size(); i++) {
+                        var v = i == 0 ? null : p.variants().get(i - 1);
+                        var option = VariantNet.Option.decode(input);
+                        var hint = option.parameterHint();
+                        h.assertTrue((hint != null) == different && option.name().getString().equals(Presets.selectionName(p, v).getString()),
+                                "wrong hint visibility or changed search text");
+                        if (hint == null) continue;
+                        var args = ((net.minecraft.network.chat.contents.TranslatableContents) hint.getContents()).getArgs();
+                        var offer = Presets.offerFor(p, v);
+                        h.assertTrue(args.length == 3 && Integer.parseInt(args[0].toString()) == offer.getMaxUses()
+                                && Integer.parseInt(args[1].toString()) == offer.getXp()
+                                && Float.parseFloat(args[2].toString()) == offer.getPriceMultiplier(), "hint disagrees with offer");
+                    }
+                    h.assertFalse(input.isReadable(), "extra protocol fields");
+                } finally { input.release(); }
+            }
+            var dynamic = dynamic(2, 0);
+            var dummy = new ItemStack(Items.APPLE);
+            dummy.getOrCreateTag();
+            var session = new VariantNet.Session(UUID.randomUUID(), 0, 0, dummy, dummy, Presets.INSTANCE.currentSnapshot(),
+                    dynamic, h.getLevel(), 0, null);
+            var input = new FriendlyByteBuf(Unpooled.wrappedBuffer(VariantNet.encodeOptions(session).get(0).bytes()));
+            try {
+                h.assertTrue(VariantNet.Option.decode(input).parameterHint() == null
+                        && VariantNet.Option.decode(input).parameterHint() == null, "dynamic hint");
+            } finally { input.release(); }
+        }
+        h.succeed();
+    }
 }

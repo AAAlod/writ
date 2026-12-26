@@ -44,6 +44,7 @@
   "writ.tooltip.details_hint": "Maintenez Maj pour voir le détail de l'objet",
   "writ.tooltip.choice": "Choix : %s (%s/%s)",
   "writ.tooltip.choice_hint": "Visez le vide et utilisez (%1$s) pour choisir l’offre de toute la pile",
+  "writ.gui.variant.parameters": "Utilisations %s · Expérience du villageois %s · Multiplicateur %s",
   "writ.gui.selection": "Choisir une offre",
   "writ.gui.search": "Rechercher une offre",
   "writ.message.variant.saved": "Choix enregistré",

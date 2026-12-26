@@ -20,6 +20,7 @@
   "writ.profession.any": "Cualquier profesión",
   "writ.tooltip.details_hint": "Mantén presionado Mayús para ver los detalles del objeto",
   "writ.tooltip.choice": "Opción: %s (%s/%s)",
+  "writ.gui.variant.parameters": "Usos %s · Experiencia del aldeano %s · Multiplicador de precio %s",
   "writ.gui.selection": "Elegir intercambio",
   "writ.gui.placeholder": "Buscar…",
   "writ.gui.no_matches": "Sin resultados",

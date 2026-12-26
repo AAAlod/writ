@@ -20,6 +20,7 @@
   "writ.profession.any": "Jeder Beruf",
   "writ.tooltip.details_hint": "Umschalt gedrückt halten für Gegenstandsdetails",
   "writ.tooltip.choice": "Auswahl: %s (%s/%s)",
+  "writ.gui.variant.parameters": "Nutzungen %s · Dorfbewohner-EP %s · Preisfaktor %s",
   "writ.gui.selection": "Handel auswählen",
   "writ.gui.placeholder": "Suchen…",
   "writ.gui.no_matches": "Kein Treffer",

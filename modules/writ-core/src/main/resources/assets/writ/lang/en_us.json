@@ -44,6 +44,7 @@
   "writ.tooltip.details_hint": "Hold Shift for item details",
   "writ.tooltip.choice": "Choice: %s (%s/%s)",
   "writ.tooltip.choice_hint": "Use (%1$s) in the air to choose for the whole stack",
+  "writ.gui.variant.parameters": "Uses %s · Villager XP %s · Price multiplier %s",
   "writ.gui.selection": "Choose trade",
   "writ.gui.search": "Search trades",
   "writ.message.variant.saved": "Choice saved",

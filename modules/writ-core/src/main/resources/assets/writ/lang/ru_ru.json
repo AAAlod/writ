@@ -20,6 +20,7 @@
   "writ.profession.any": "Любая профессия",
   "writ.tooltip.details_hint": "Удерживайте Shift, чтобы увидеть подробности предмета",
   "writ.tooltip.choice": "Выбор: %s (%s/%s)",
+  "writ.gui.variant.parameters": "Использования %s · Опыт жителя %s · Множитель цены %s",
   "writ.gui.selection": "Выбрать сделку",
   "writ.gui.placeholder": "Поиск…",
   "writ.gui.no_matches": "Ничего не найдено",

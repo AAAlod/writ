@@ -16,6 +16,8 @@ import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -38,6 +40,13 @@ final class VariantNet {
     private static Consumer<Options> showOptions = ignored -> { };
 
     record Option(String id, Component name, ItemStack costA, ItemStack costB, ItemStack result) {
+        Component parameterHint() {
+            var hover = name.getStyle().getHoverEvent();
+            var text = hover == null ? null : hover.getValue(HoverEvent.Action.SHOW_TEXT);
+            return text != null && text.getContents() instanceof TranslatableContents contents
+                    && PARAMS.equals(contents.getKey()) ? text : null;
+        }
+
         void encode(FriendlyByteBuf buf) {
             buf.writeUtf(id);
             buf.writeComponent(name);
@@ -254,16 +263,30 @@ final class VariantNet {
         return variant == null ? (preset.dynamic() ? preset.defaultId() : "") : variant.id();
     }
 
+    // Carry display-only details in the existing name component. Old clients still read the
+    // same five fields and the same visible name. Only the server ever constructs an offer.
+    private static final String PARAMS = "writ.gui.variant.parameters";
+
+    private static Component optionName(Presets.Preset p, Presets.Variant v, boolean differing) {
+        var name = Presets.selectionName(p, v);
+        if (!differing) return name;
+        var hint = Component.translatable(PARAMS, v == null ? p.maxUses() : v.maxUses(),
+                v == null ? p.xp() : v.xp(), Float.toString(v == null ? p.multiplier() : v.multiplier()));
+        return name.copy().withStyle(style -> style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hint)));
+    }
+
     private record Encoding(List<byte[]> data, int sizeBytes) { }
 
     private static Encoding encodeChoices(Presets.Preset preset, boolean keepBytes) {
         int total = preset.variants().size() + 1;
         if (total > VariantRules.MAX_OPTIONS) throw new IllegalArgumentException("Too many choices: " + total + " (maximum " + VariantRules.MAX_OPTIONS + ")");
         List<byte[]> encoded = keepBytes ? new ArrayList<>(total) : List.of();
+        boolean differing = preset.variants().stream().anyMatch(v -> v.maxUses() != preset.maxUses()
+                || v.xp() != preset.xp() || v.multiplier() != preset.multiplier());
         int totalBytes = 0;
         for (int i = 0; i < total; i++) {
             Presets.Variant variant = i == 0 ? null : preset.variants().get(i - 1);
-            var option = new Option(choiceId(preset, variant), Presets.selectionName(preset, variant),
+            var option = new Option(choiceId(preset, variant), optionName(preset, variant, differing),
                     variant == null ? preset.costA() : variant.costA(),
                     variant == null ? preset.costB() : variant.costB(),
                     variant == null ? preset.result() : variant.result());

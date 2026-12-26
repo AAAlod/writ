@@ -20,6 +20,7 @@
   "writ.profession.any": "不限",
   "writ.tooltip.details_hint": "按住 Shift 檢視物品詳情",
   "writ.tooltip.choice": "目前選擇：%s（%s/%s）",
+  "writ.gui.variant.parameters": "交易次數 %s · 村民經驗 %s · 價格倍率 %s",
   "writ.gui.selection": "選擇交易",
   "writ.gui.placeholder": "搜尋…",
   "writ.gui.no_matches": "無相符結果",
