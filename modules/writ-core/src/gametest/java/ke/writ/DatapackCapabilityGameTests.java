@@ -116,8 +116,33 @@ public final class DatapackCapabilityGameTests {
                         h.assertFalse(writ.isEmpty(), "oversized preview must not invalidate the preset");
                         var villager = h.spawn(net.minecraft.world.entity.EntityType.VILLAGER, new net.minecraft.core.BlockPos(1, 1, 1));
                         h.assertTrue(Presets.INSTANCE.resolveOffer(writ, villager).offer() != null, "valid current trade cannot be signed");
-                        TestRestore.finish(h, () -> java.nio.file.Files.deleteIfExists(file),
-                                () -> h.assertFalse(Presets.INSTANCE.currentSnapshot().selectorBlocked().contains(id), "removed preset still marked oversized"), null);
+                        var player = VariantGameTests.serverPlayer(h);
+                        int slot = player.getInventory().selected;
+                        writ.getTag().putString("selected_variant", "removed");
+                        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, writ);
+                        var before = writ.copy();
+                        h.assertTrue(!snapshot.canDistribute(id) && VariantNet.prepare(player, slot, writ, null) == null
+                                && "variant.too_large".equals(Presets.INSTANCE.resolveOffer(writ, villager).failure()),
+                                "byte overflow offered an unavailable selector");
+                        java.nio.file.Files.writeString(file, ResourceLayerGameTests.trade(8));
+                        server.reloadResources(server.getPackRepository().getSelectedIds()).whenComplete((done, error) -> server.execute(() -> {
+                            try {
+                                if (error != null) throw new IllegalStateException(error);
+                                h.assertTrue(Presets.INSTANCE.currentSnapshot().canDistribute(id)
+                                        && net.minecraft.world.item.ItemStack.matches(writ, before)
+                                        && "variant_invalid".equals(Presets.INSTANCE.resolveOffer(writ, villager).failure()),
+                                        "recovery replaced the held selection or kept the distribution block");
+                                var session = VariantNet.prepare(player, slot, writ, null);
+                                h.assertTrue(session != null && VariantNet.encodeOptions(session).get(0).total() == 1
+                                        && VariantNet.apply(player, session, "") && !writ.getTag().contains("selected_variant")
+                                        && Presets.INSTANCE.offer(writ, villager).getResult().is(Items.APPLE)
+                                        && VariantNet.prepare(player, slot, writ, null) == null, "single default repair failed");
+                                TestRestore.finish(h, () -> java.nio.file.Files.deleteIfExists(file),
+                                        () -> h.assertFalse(Presets.INSTANCE.currentSnapshot().selectorBlocked().contains(id), "removed preset still marked oversized"), null);
+                            } catch (Throwable e) {
+                                TestRestore.finish(h, () -> java.nio.file.Files.deleteIfExists(file), () -> {}, e);
+                            }
+                        }));
                     } catch (Throwable e) {
                         TestRestore.finish(h, () -> java.nio.file.Files.deleteIfExists(file), () -> {}, e);
                     }

@@ -165,7 +165,7 @@ final class WritLayers {
     private JsonObject filterVariants(JsonObject json, WritResources.Origin origin) {
         if (!json.has("variants")) return json;
         JsonArray variants = GsonHelper.getAsJsonArray(json, "variants");
-        if (variants.size() > 64) throw new IllegalArgumentException("variants: maximum 64");
+        VariantRules.validateRaw(json);
         JsonObject result = new JsonObject();
         json.entrySet().forEach(entry -> result.add(entry.getKey(), entry.getValue()));
         JsonArray filtered = new JsonArray();
@@ -173,14 +173,10 @@ final class WritLayers {
             String path = "variants[" + i + "]";
             try {
                 var variant = GsonHelper.convertToJsonObject(variants.get(i), path);
-                if (matches(variant, origin + " " + path)) filtered.add(variant);
-                else {
-                    // Preserve original indices and ID uniqueness without inspecting optional content.
-                    JsonObject placeholder = new JsonObject();
-                    placeholder.add("id", variant.get("id"));
-                    placeholder.addProperty("enabled", false);
-                    filtered.add(placeholder);
-                }
+                // Raw nulls were rejected above. Keep indices without parsing skipped trade data.
+                if ((!variant.has("conditions") && !variant.has("condition"))
+                        || matches(variant, origin + " " + path)) filtered.add(variant);
+                else filtered.add(JsonNull.INSTANCE);
             } catch (RuntimeException e) {
                 throw new IllegalArgumentException(path + ".conditions: " + e.getMessage(), e);
             }

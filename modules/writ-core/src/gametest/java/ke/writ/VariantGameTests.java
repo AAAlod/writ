@@ -237,7 +237,7 @@ public final class VariantGameTests {
         try { Presets.parse(base); h.fail("non-array variants accepted"); return; } catch (RuntimeException expected) { }
         var many = new com.google.gson.JsonArray(); for (int i = 0; i < 65; i++) { var entry = new com.google.gson.JsonObject(); entry.addProperty("id", "v" + i); many.add(entry); }
         base.add("variants", many);
-        try { Presets.parse(base); h.fail("more than 64 variants accepted"); return; } catch (RuntimeException expected) { }
+        h.assertTrue(Presets.parse(base).variants().size() == 65, "old 64-variant limit still active");
         var tooLong = new com.google.gson.JsonArray(); var longId = new com.google.gson.JsonObject(); longId.addProperty("id", "x".repeat(129)); tooLong.add(longId); base.add("variants", tooLong);
         try { Presets.parse(base); h.fail("variant id longer than packet bound accepted"); return; } catch (RuntimeException expected) { }
         h.succeed();

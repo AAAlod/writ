@@ -23,7 +23,7 @@ public final class LifecycleGameTests {
     private static final String SKIP = "'conditions':[{'type':'forge:mod_loaded','modid':'missing_probe'}]";
     private static final String POOL = "{'kind':'rarity','weight':1,'label':'N'}";
 
-    private static final class Packs implements AutoCloseable {
+    static final class Packs implements AutoCloseable {
         final Presets presets = new Presets();
         final ResourceLayerGameTests.Fixture fixture;
         Packs() throws IOException {

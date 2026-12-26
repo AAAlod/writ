@@ -10,9 +10,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.UUID;
-import net.minecraftforge.registries.ForgeRegistries;
 
 final class WritSelectionScreen extends Screen {
     private static final ResourceLocation TEXTURE = new ResourceLocation("writ", "textures/gui/preview_trade_sheet.png");
@@ -71,32 +69,9 @@ final class WritSelectionScreen extends Screen {
     private int maxScroll(List<VariantNet.Option> items) { return Math.max(0, items.size() - ROW_COUNT); }
 
     private void filter(String text) {
-        String query = text.strip().toLowerCase(Locale.ROOT);
-        if (query.isEmpty()) {
-            matches = choices;
-        } else {
-            List<VariantNet.Option> results = new ArrayList<>();
-            for (var option : choices) {
-                if (contains(option.name().getString(), query) || contains(option.id(), query)
-                        || matchesItem(option.result(), query)
-                        || matchesItem(option.costA(), query) || matchesItem(option.costB(), query)) {
-                    results.add(option);
-                }
-            }
-            matches = results;
-        }
+        matches = VariantRules.filter(choices, text);
         scroll = VariantRules.filteredScroll(matches.indexOf(selected), matches.size(), ROW_COUNT);
         if (confirm != null) confirm.active = !matches.isEmpty();
-    }
-
-    private static boolean matchesItem(ItemStack stack, String query) {
-        if (stack.isEmpty()) return false;
-        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
-        return contains(stack.getHoverName().getString(), query) || (id != null && contains(id.toString(), query));
-    }
-
-    private static boolean contains(String value, String query) {
-        return value.toLowerCase(Locale.ROOT).contains(query);
     }
 
     private void finish(boolean cancel) {

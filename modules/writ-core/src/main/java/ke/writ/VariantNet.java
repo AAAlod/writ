@@ -33,7 +33,6 @@ final class VariantNet {
     private static final int CHUNK_BYTES = 256 * 1024;
     private static final int CHUNK_HEADER_BYTES = 32;
     private static final int MAX_BYTES = 8 * 1024 * 1024;
-    private static final int MAX_OPTIONS = 16384;
     private static final Map<ServerPlayer, Long> LAST = new WeakHashMap<>();
     private static final Map<ServerPlayer, Session> SESSIONS = new WeakHashMap<>();
     private static Consumer<Options> showOptions = ignored -> { };
@@ -55,7 +54,7 @@ final class VariantNet {
 
     record Options(UUID token, int offset, int total, int selected, List<Option> choices) { }
 
-    private record OptionsPayload(UUID token, int offset, int total, int selected, int count, byte[] bytes) {
+    record OptionsPayload(UUID token, int offset, int total, int selected, int count, byte[] bytes) {
         void encode(FriendlyByteBuf buf) {
             buf.writeUUID(token);
             buf.writeVarInt(offset);
@@ -69,9 +68,9 @@ final class VariantNet {
             UUID token = buf.readUUID();
             int offset = buf.readVarInt(), total = buf.readVarInt(), selected = buf.readVarInt();
             int count = buf.readVarInt();
-            if (total < 1 || total > MAX_OPTIONS || offset < 0 || offset >= total
+            if (total < 1 || total > VariantRules.MAX_OPTIONS || offset < 0 || offset >= total
                     || selected < 0 || selected >= total || count < 1 || count > total - offset
-                    || buf.readableBytes() > CHUNK_BYTES) {
+                    || buf.readableBytes() > CHUNK_BYTES - CHUNK_HEADER_BYTES) {
                 throw new IllegalArgumentException("Invalid Writ choices batch");
             }
             byte[] bytes = new byte[buf.readableBytes()];
@@ -247,7 +246,8 @@ final class VariantNet {
     }
 
     static void validateChoiceBudget(Presets.Preset preset) {
-        if (!preset.variants().isEmpty()) encodeChoices(preset, false);
+        // Even a lone default can be sent to repair an obsolete selection.
+        if (!preset.dynamic() || preset.defaultId() != null) encodeChoices(preset, false);
     }
 
     private static String choiceId(Presets.Preset preset, Presets.Variant variant) {
@@ -256,7 +256,7 @@ final class VariantNet {
 
     private static List<byte[]> encodeChoices(Presets.Preset preset, boolean keepBytes) {
         int total = preset.variants().size() + 1;
-        if (total > MAX_OPTIONS) throw new IllegalArgumentException("Too many choices (maximum " + MAX_OPTIONS + ")");
+        if (total > VariantRules.MAX_OPTIONS) throw new IllegalArgumentException("Too many choices: " + total + " (maximum " + VariantRules.MAX_OPTIONS + ")");
         List<byte[]> encoded = keepBytes ? new ArrayList<>(total) : List.of();
         int totalBytes = 0;
         for (int i = 0; i < total; i++) {
@@ -286,7 +286,7 @@ final class VariantNet {
         return encoded;
     }
 
-    private static List<OptionsPayload> encodeOptions(Session session) {
+    static List<OptionsPayload> encodeOptions(Session session) {
         Presets.Preset preset = session.preset();
         List<byte[]> encoded = encodeChoices(preset, true);
         int total = encoded.size();

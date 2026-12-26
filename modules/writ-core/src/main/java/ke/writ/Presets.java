@@ -101,14 +101,14 @@ final class Presets {
                 String location = id + " (" + origin.pack() + ", " + origin.file() + ")";
                 try {
                     JsonObject json = GsonHelper.convertToJsonObject(entry.getValue(), "preset");
-                    Preset p = dynamicPreset(parse(json), json, reloadContext);
+                    Preset p = dynamicPreset(parseFiltered(json), json, reloadContext);
                     var unknownFields = PresetChecks.unknownFields(json);
                     if (!unknownFields.isEmpty()) presetWarnings.add(location + ": unrecognized fields (ignored): " + unknownFields);
                     try {
                         VariantNet.validateChoiceBudget(p);
                     } catch (IllegalArgumentException | io.netty.handler.codec.EncoderException e) {
                         selectorBlocked.add(id);
-                        presetWarnings.add(id + ": selector unavailable; excluded from natural acquisition (" + e.getMessage() + ")");
+                        presetWarnings.add(location + ": selector unavailable; distribution blocked (" + e.getMessage() + ")");
                     }
                     loaded.put(id, p);
                     if (!validRarities.isEmpty() && !validRarities.containsKey(p.rarity()) && !resolved.skippedPools.contains(p.rarity())) presetWarnings.add(id + ": unknown pool " + p.rarity() + "; excluded from natural loot");
@@ -335,7 +335,8 @@ final class Presets {
         ResourceLocation profession = BuiltInRegistries.VILLAGER_PROFESSION.getKey(villager.getVillagerData().getProfession());
         if (!p.professions().isEmpty() && !p.professions().contains(profession)) return new OfferResult(null, "profession_mismatch");
         int selection = selection(p, tag);
-        if (selection < 0) return new OfferResult(null, "variant_invalid");
+        if (selection < 0) return new OfferResult(null,
+                current.selectorBlocked().contains(id) ? "variant.too_large" : "variant_invalid");
         Variant v = selection == 0 ? null : p.variants().get(selection - 1);
         if (!canIssueResult(current, v == null ? p.result() : v.result())) return new OfferResult(null, "result_blocked");
         return new OfferResult(offerFor(p, v), null);
@@ -498,6 +499,11 @@ final class Presets {
         return value;
     }
     static Preset parse(JsonObject json) {
+        VariantRules.validateRaw(json);
+        return parseFiltered(json);
+    }
+
+    private static Preset parseFiltered(JsonObject json) {
         PresetChecks.validateFields(json);
         String rarity = PoolData.presetPool(json);
         int weight = PresetChecks.integer(json, "weight", 0);
@@ -537,7 +543,6 @@ final class Presets {
     }
     private static Preset dynamicPreset(Preset p, JsonObject json, net.minecraftforge.common.crafting.conditions.ICondition.IContext context) {
         if (!json.has("dynamic_result")) return p;
-        if (!p.variants().isEmpty()) throw new IllegalArgumentException("dynamic_result cannot be combined with variants");
         JsonObject dynamic = GsonHelper.getAsJsonObject(json, "dynamic_result");
         ResourceLocation source = new ResourceLocation(GsonHelper.getAsString(dynamic, "tag"));
         ResourceLocation excluded = dynamic.has("exclude_tag") ? new ResourceLocation(requiredString(dynamic, "exclude_tag")) : null;
@@ -561,7 +566,7 @@ final class Presets {
         ItemStack first = items.isEmpty() ? p.result() : dynamicResult(items.get(0), p.result());
         String firstId = items.isEmpty() ? null : BuiltInRegistries.ITEM.getKey(items.get(0)).toString();
         List<Variant> variants = items.stream().skip(1).map(item -> new Variant(BuiltInRegistries.ITEM.getKey(item).toString(), null, null,
-                p.costA().copy(), p.costB().copy(), dynamicResult(item, p.result()), p.maxUses(), p.xp(), p.multiplier(), Set.of())).toList();
+                p.costA(), p.costB(), dynamicResult(item, p.result()), p.maxUses(), p.xp(), p.multiplier(), Set.of())).toList();
         return new Preset(p.costA(), p.costB(), first, p.maxUses(), p.xp(), p.multiplier(), p.professions(), p.rarity(), p.weight(), p.modes(),
                 p.displayName(), p.displayTranslationKey(), variants, p.sources(), p.defaultVariantLabel(), p.defaultVariantTranslationKey(), p.generalLoot(), true, firstId, p.explicitFields());
     }
@@ -586,14 +591,13 @@ final class Presets {
     private static List<Variant> parseVariants(JsonObject json, ItemStack a, ItemStack b, ItemStack result, int parentUses, int xp, float multiplier) {
         if (!json.has("variants")) return List.of();
         JsonArray entries = GsonHelper.getAsJsonArray(json, "variants");
-        if (entries.size() > 64) throw new IllegalArgumentException("variants: maximum 64");
-        List<Variant> values = new ArrayList<>(); Set<String> ids = new HashSet<>();
+        List<Variant> values = new ArrayList<>();
         for (int i = 0; i < entries.size(); i++) {
+            if (entries.get(i).isJsonNull()) continue; // condition skipped by WritLayers
             try {
-                JsonObject v = GsonHelper.convertToJsonObject(entries.get(i), "variant");
+                JsonObject v = entries.get(i).getAsJsonObject();
                 for (String key : v.keySet()) if (!Set.of("id", "label", "translation_key", "enabled", "conditions", "max_uses", "villager_xp", "price_multiplier", "trade").contains(key)) throw new IllegalArgumentException(key + ": unknown field");
-                String id = requiredString(v, "id");
-                if (id.length() > 128 || !id.matches("[a-z0-9_]+") || id.equals("default") || !ids.add(id)) throw new IllegalArgumentException("id: invalid or duplicate " + id);
+                String id = v.get("id").getAsString();
                 boolean enabled = true;
                 if (v.has("enabled")) {
                     JsonElement flag = v.get("enabled");
@@ -608,9 +612,11 @@ final class Presets {
                 PresetChecks.trade(uses, variantXp, variantMultiplier);
                 JsonObject trade = v.has("trade") ? GsonHelper.getAsJsonObject(v, "trade") : new JsonObject();
                 for (String field : trade.keySet()) if (!Set.of("cost_a", "cost_b", "result").contains(field)) throw new IllegalArgumentException("trade." + field + ": unknown field");
-                ItemStack va = trade.has("cost_a") ? slot(trade, "cost_a") : a.copy();
-                ItemStack vb = trade.has("cost_b") ? (trade.get("cost_b").isJsonNull() ? ItemStack.EMPTY : slot(trade, "cost_b")) : b.copy();
-                ItemStack vr = trade.has("result") ? slot(trade, "result") : result.copy();
+                // Inherited stacks are read-only templates. Copy at offer creation, not up to
+                // 65,536 times here for a single large NBT payload.
+                ItemStack va = trade.has("cost_a") ? slot(trade, "cost_a") : a;
+                ItemStack vb = trade.has("cost_b") ? (trade.get("cost_b").isJsonNull() ? ItemStack.EMPTY : slot(trade, "cost_b")) : b;
+                ItemStack vr = trade.has("result") ? slot(trade, "result") : result;
                 if (enabled) values.add(new Variant(id, label, key, va, vb, vr, uses, variantXp, variantMultiplier, PresetChecks.explicitFields(v)));
             } catch (RuntimeException e) { throw new IllegalArgumentException("variants[" + i + "]." + e.getMessage(), e); }
         }
