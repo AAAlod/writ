@@ -99,7 +99,7 @@ Start with only `writ-basics`. Hold the issued writ in your main hand before ins
 ## Layers and lifecycle
 
 - Presets, pools, chest and boss sources, gifts and explicit variants accept Forge `"conditions":[{"type":"forge:mod_loaded","modid":"examplemod"}]`. All must match. Unmet conditions skip a layer or option. Invalid conditions block fallback for that ID. Weights for conditionally skipped pools are removed. Misspelled pools remain errors.
-- Read from highest priority to the first full definition. Definitions replace whole objects. A preset flag layer contains at least one boolean among `enabled`, `hard_disabled`, `random_writ` plus optional conditions. Normal flags reset to true at a new definition. The highest explicit hard flag wins across definitions, default false. Unreadable layers encountered while resolving it freeze the ID.
+- Read from highest priority to the first full definition. Definitions replace whole objects. A preset flag layer contains at least one boolean among `enabled`, `hard_disabled`, `random_writ` plus optional conditions. A full definition ignores lower `enabled` and `random_writ` values. Both default to `true` unless set here or in a higher flag layer. The highest explicit hard flag wins across definitions, default false. Unreadable layers encountered while resolving it freeze the ID.
 - `hard_disabled: true` also blocks signing and reselection until cleared or overridden with false. Signed offers remain intact. A new signature that would issue a specific blocked trade writ fails without consuming the input. `random_writ: false` opts out of random draws. True still requires eligibility.
 - At most 16,384 effective choices including the default and 8 MiB encoded total. Each option must fit a 256 KiB chunk including its header. Overflow blocks distribution and reselection. Existing valid choices can sign. Repair stale choices by selecting again after recovery. Hover to compare differing parameters. Reopen the selector after reload.
 
@@ -143,7 +143,7 @@ Suppose the bottom pack defines a trade, the middle pack supplies only `{"enable
 
 ## Administration
 
-Permission level 2. Queries are read-only. Append `page 2` to page through lists of ten. Give issues 1–64 per player, default 1. Overflow drops at their feet. Use `variant <id>` for reserved names.
+Permission level 2. Queries are read-only. Lists show ten entries per page. Append `page 2` to a list query. The bare `/writ stats` summary has no pages. Give issues 1–64 per player, default 1. Overflow drops at their feet.
 
 ```text
 /writ inspect <preset> [variant_id]
@@ -151,7 +151,12 @@ Permission level 2. Queries are read-only. Append `page 2` to page through lists
 /writ inspect <chaos|pool|source|boss|gift|table|entity> <id>
 /writ stats [presets|variants|pools|sources|gifts|chaos|errors|warnings|skipped]
 /writ give <targets> <preset> [variant_id|variant <variant_id>] [count <n>]
+/writ exemption clear <target>
 ```
+
+- Bare preset, pool, source and boss IDs use `writ:`. Gift professions, chaos items, loot tables and entities default to `minecraft:`.
+- Only `give` uses `variant <id>` for choices named `count` or `variant`. For a choice named `page`, use `/writ inspect <preset> page`. Append `page 2` for its second page.
+- `exemption clear` removes protection from one living entity.
 
 | Question | Command |
 |---|---|
@@ -175,6 +180,7 @@ A datapack can customize trades, loot and tools.
 - Add, change or retire **presets**: the trades that trade writs carry;
 - Add, change or disable **pools**: the tiers and other groups that presets belong to;
 - Add or change **chest sources** and **boss sources**: where writs drop and with which pools;
+- Set **Hero of the Village gifts** by profession;
 - Restrict which items **chaos writs** can draw.
 - Override [tool drops and recipes](#tool-customization).
 
@@ -212,6 +218,7 @@ The file path determines each object's ID:
 | `data/example/writs/loot/pools/mythic.json` | pool `example:mythic` |
 | `data/example/writs/loot/sources/plains_houses.json` | source key `example:plains_houses` |
 | `data/example/writs/loot/bosses/evoker.json` | source key `example:evoker` |
+| `data/minecraft/writs/hero_gifts/farmer.json` | gift mapping for `minecraft:farmer` |
 
 Wherever a pool ID or source key is written in JSON without a namespace, it means the `writ` namespace. For example, `"r"` means `writ:r` and `"simple_dungeon"` means `writ:simple_dungeon`. Item, entity, profession and loot table IDs without a namespace mean `minecraft`, as usual.
 
@@ -233,7 +240,8 @@ Minecraft 1.20.1 uses data pack format `15`:
 Writ follows the normal Minecraft datapack rules:
 
 - Full definitions replace lower ones at the same path. See above for conditions and preset flags. Recipes replace whole recipes.
-- Writ's built-in data lives in the `writ` namespace, for example `data/writ/writs/presets/glass.json`. To change a built-in file, copy it to the same path in your pack and edit the copy. A pack in the world's `datapacks` folder normally has priority over mod data. You can check and change the order with `/datapack list` and `/datapack enable`.
+- Built-in preset data lives in the `writ` namespace, for example `data/writ/writs/presets/glass.json`. To change a built-in file, copy it to the same path in your pack and edit the copy. A pack in the world's `datapacks` folder normally has priority over mod data. You can check and change the order with `/datapack list` and `/datapack enable`.
+- Gift mappings use the profession namespace. Override a vanilla profession under `data/minecraft/writs/hero_gifts/`.
 - To add new content, use your own namespace.
 
 You cannot delete a built-in file through a datapack, but you can disable its natural distribution:
@@ -243,14 +251,17 @@ You cannot delete a built-in file through a datapack, but you can disable its na
 | Stop a built-in preset from dropping | Set its `weight` to `0`. |
 | Turn off a built-in chest or boss source | Set its `contract_drop_chance` to `0`. |
 | Remove a whole tier from natural and random selection | Add `"disabled": true` to the pool file. |
+| Pause new distribution but keep valid old writs usable | Add a higher layer with `{"enabled":false}`. |
+| Also block signing and reselection | Use `{"hard_disabled":true}`. Signed offers remain. |
 
-These overrides do not invalidate existing writs with valid presets and choices, or remove signed trades. A zero source chance affects that source only; a zero preset weight or disabled pool also excludes its presets from random writ draws.
+All these overrides preserve signed trades. Only `hard_disabled: true` blocks signing an otherwise valid existing writ. Setting a base chance to zero stops its shared rolls, including appended contributions. Independent rolls keep their own chances. Zero preset weight or a disabled pool also excludes affected presets from random draws.
 
 ### Reload behavior
 
 Writ rebuilds all of its data at world load and on every `/reload`. A reload has these effects:
 
 - Pools, presets, sources, profession gift mappings and chaos configuration update together.
+- Reload invalidates open selectors. Reopen before confirming.
 - **Existing trade writs immediately use the new definitions.** The trade a villager receives is always resolved from the current preset.
 - Reloading does **not** refresh existing writ previews. They show the stored snapshot, which can be updated when a choice is confirmed.
 - Reloading does not rewrite trades already added to villagers.
@@ -315,6 +326,7 @@ File: `data/<namespace>/writs/loot/pools/<name>.json`
 - An invalid pool file is discarded and reported.
 - Presets that name a missing pool still load, but they are excluded from natural drops. A warning is logged.
 - A source whose `pool_weights` names a missing pool is disabled. A disabled pool still counts as a known pool, so a source that weights it stays enabled. The disabled pool is simply never selected, and a warning is logged when a positive weight points to it.
+- A pool skipped by conditions is different from a missing ID. Its weight is removed. If all explicitly listed pools are skipped, global weights do not take over.
 - If no valid pool exists at all, natural writ drops are switched off entirely.
 
 ## Presets
@@ -336,7 +348,7 @@ File: `data/<namespace>/writs/presets/<path>.json`, with ID `<namespace>:<path>`
 | `random_writ` | boolean | no | `true` | `false` excludes random draws. `true` still requires eligibility. |
 | `conditions` | array | no | none | All Forge conditions must pass. Otherwise try the next lower layer. |
 | `weight` | integer ≥ 0 | no | `0` | Weight within the pool. `0` means the preset never drops naturally. |
-| `trade` | object | yes | — | The trade. See [Trade object](#trade-object). |
+| `trade` | object | full definitions only | — | The trade. See [Trade object](#trade-object). |
 | `allowed_professions` | array of profession IDs | no | any profession | Professions that can sign the writ. Every ID must be a registered villager profession. An empty array also means any profession. |
 | `sources` | array of source keys | no | any source | Permitted specific chest and boss sources; general Overworld loot is controlled independently by `general_loot`. See [Source restrictions](#source-restrictions). If present, the array must be non-empty, contain only strings and contain no duplicates. |
 | `loot_modes` | array of `"TRADE"` / `"CRAFT_9"` | no | both | Obtain modes in which the preset drops naturally. An empty array means it never drops naturally, and a warning is logged. |
@@ -350,7 +362,7 @@ File: `data/<namespace>/writs/presets/<path>.json`, with ID `<namespace>:<path>`
 
 ### Dynamic result choices
 
-`dynamic_result.tag` is the required item tag ID (without `#`), and `exclude_tag` is an optional item tag ID to exclude in addition to `#writ:contract_exclusions`. Every explicitly named tag must exist: a missing `tag` or `exclude_tag` invalidates the preset, while an empty candidate list prevents natural and random selection.
+`dynamic_result.tag` is the required item tag ID (without `#`), and `exclude_tag` is an optional item tag ID to exclude in addition to `#writ:contract_exclusions`. Every explicitly named tag must exist: a missing `tag` or `exclude_tag` invalidates the preset. If filtering leaves no choices, the preset stays loaded but drops, random draws, `/writ give`, signing and reselection stop. Restore a valid candidate and reload. Signed offers remain.
 
 For example, to draw logs while honoring the log-specific exclusion tag, add this field to a preset:
 
@@ -363,7 +375,7 @@ For example, to draw logs while honoring the log-specific exclusion tag, add thi
 }
 ```
 
-Choices are deduplicated and sorted by item ID, with the first item becoming the default. Each choice inherits the template result's count and NBT, costs and `max_uses`. Items whose maximum stack size is smaller than the template result's `count` are filtered out; authors should ensure any inherited NBT makes sense for all matching items. Dynamic choices cannot be combined with nonempty explicit `variants`.
+Choices are deduplicated and sorted by item ID, with the first item becoming the default. Each choice inherits the template result's count and NBT, costs and `max_uses`, `villager_xp` and `price_multiplier`. Items whose maximum stack size is smaller than the template result's `count` are filtered out; authors should ensure any inherited NBT makes sense for all matching items. Dynamic choices cannot be combined with nonempty explicit `variants`.
 
 The built-in exclusion tags (`#writ:contract_exclusions`, `#writ:log_contract_exclusions` and `#writ:sapling_contract_exclusions`) are ordinary item tags that are empty by default. Datapacks can merge, nest or `replace` them—for example, to exclude valuable logs from `writ:log_supply` and offer them in a separate preset. If a saved choice on an unsigned writ is later removed or excluded, use the writ in the air to confirm a remaining choice (or restore an eligible item in data if none remain). Reloading these tags does not rewrite existing signed trades.
 
@@ -386,6 +398,8 @@ A complete non-wood example is in [`examples/ingot-writ`](../examples/ingot-writ
 
 ### Item stacks
 
+`"minecraft:emerald"` means one emerald without NBT. Use an object for a different count or custom NBT.
+
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `item` | item ID | yes | A registered item. Air is not allowed. |
@@ -407,7 +421,7 @@ A complete non-wood example is in [`examples/ingot-writ`](../examples/ingot-writ
 }
 ```
 
-When any item in the trade has NBT, the writ stores the full item for its tooltip. Players can then hold Shift to read enchantments, potion effects or container contents.
+When any item in the trade has NBT, the writ stores the full item for its tooltip. Players can then hold Shift to read the result item's enchantments, potion effects or container contents.
 
 ### Container payments
 
@@ -427,19 +441,20 @@ A datapack cannot ship language files. Always provide `display_name` as a readab
 
 A preset can drop naturally only if all of these hold:
 
-- distribution is allowed and the selector fits its budget.
-
+- `enabled` is true, `hard_disabled` is false and the selector fits its budget;
 - its pool exists and is not disabled;
 - its `weight` is greater than 0;
 - its `loot_modes` contains the server's current obtain mode;
 - In `CRAFT_9` mode, neither the base trade nor any enabled choice may give `writ:chaos_writ` if the preset is to drop naturally.
-- A dynamic preset has at least one valid choice, and the selector data fits its synchronization limits.
+- A dynamic preset needs at least one valid choice.
 
 Zero weight still allows manual distribution. See above for hard disables, stale choices and overflow.
 
 ### Invalid presets
 
 If a defined field is invalid, or a variant contains an invalid or unrecognized field, the whole preset is discarded and the error is logged. Writs that carry the ID of a discarded preset are refused with "The trade on this writ is misconfigured on this server". Writs for IDs that do not exist at all are refused with "This server doesn't know the trade on this writ".
+
+Check `/writ inspect hand` before replacing the file. A flag layer alone has no base definition (`preset_missing`). If all definitions fail their conditions (`preset_conditions`), check mod dependencies. For `preset_disabled`, check the effective `hard_disabled` flag. For `variant.no_choices`, restore an eligible item. For `result_blocked`, check whether the **output** writ can currently be issued.
 
 Recognized misspellings and misplaced fields invalidate the preset. For example, correct `weigth` to `weight` and move `trade.weight` to the top level. Use `enabled: false` to pause a preset. Other unrecognized extension metadata, such as a top-level `extension_metadata`, produces a warning and is ignored. Unknown fields in variants and their `trade` objects are errors.
 
@@ -451,7 +466,7 @@ Variants turn one preset into an ordered list of choices. Players browse and con
 
 | Field | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `id` | string | yes | — | Lowercase letters, digits and `_`, at most 128 characters. Must not be `default` and must be unique within the preset, disabled variants included. |
+| `id` | string | yes | — | Lowercase letters, digits and `_`, at most 128 characters. Must not be `default` and must be unique within the preset, including disabled and conditionally skipped variants. |
 | `label` | non-empty string | no | none | Plain-text name of the choice. |
 | `translation_key` | non-empty string | no | none | Language key for the choice. If the client has no such key, `label` is used, then `id`. |
 | `enabled` | boolean | no | `true` | `false` hides the variant. It is still validated. |
@@ -463,10 +478,10 @@ Variants turn one preset into an ordered list of choices. Players browse and con
 Other rules:
 
 - Up to 65,536 raw variants. Disabled and skipped entries count and must still have unique IDs.
-- The selector supports up to 16,384 available choices and 8 MiB of encoded preview data per preset. When a preset exceeds the selector budget, reload logs its ID and excludes it from natural drops and random draws. Writs with a valid current choice can still be signed.
+- Up to 16,384 choices including the default and 8 MiB encoded total. Each choice must fit a 256 KiB chunk including its header. Overflow blocks drops, random draws, `/writ give` and reselection. Valid old choices can still be signed.
 - Any field not listed above is an error, both in the variant and in its `trade` object.
 - Replacing a slot resets omitted count to one and clears inherited NBT.
-- A preset whose result is `writ:chaos_writ` cannot have variants.
+- A `writ:chaos_writ` base result cannot have active variants. Disabled variants still validate items. Unmet conditions skip item checks. Malformed conditions invalidate the preset.
 - If a choice has neither a translation key nor a label, it is named after its result item.
 
 ### Inheritance
@@ -477,7 +492,7 @@ Other rules:
 | `cost_b` | Inherited unless given in `trade`. `"cost_b": null` removes the second payment. |
 | `max_uses` | Inherited unless given. |
 | `villager_xp`, `price_multiplier` | Override separately on the variant itself. Omitted values inherit. |
-| `pool`, `weight`, `sources`, `allowed_professions`, `loot_modes`, display name | Always the preset's values. Variants do not change what drops or who can sign. |
+| `pool`, `weight`, `sources`, `allowed_professions`, `loot_modes`, `general_loot`, `enabled`, `hard_disabled`, `random_writ`, display name | Always the preset's values. Variants do not change what drops or who can sign. |
 
 ### Example
 
@@ -516,7 +531,7 @@ Other rules:
 A writ remembers its choice by the variant `id`:
 
 - **Reordering** variants is safe.
-- **Removing, disabling or renaming** a variant makes writs that selected it invalid. Applying such a writ is refused with "This writ's choice is no longer offered". To recover it, use the writ in the air and confirm an available choice in the selector.
+- Removing, disabling, renaming or conditionally skipping the selected variant invalidates that choice. Use the writ in the air to choose again. If the selector also exceeds capacity, fix the size first (`variant.too_large`).
 - If all explicit variants are removed, an older writ with a stale choice can still open the selector and confirm the base trade to clear that choice.
 - Natural drops select the first option. Admin give can select a variant.
 
@@ -581,13 +596,16 @@ File: `data/<namespace>/writs/loot/sources/<name>.json`
 | `loot_table` | loot table ID | one of the two | — | A single loot table. |
 | `loot_tables` | array of loot table IDs | one of the two | — | Several loot tables that share the settings of this file. The array must be non-empty and contain no duplicates. |
 | `contract_drop_chance` | number from 0 to 1 | required except append | — | Chance of each attempt. |
-| `pool_weights` | object: pool ID → integer ≥ 0 | no | `{}` | Per-pool weights at this source. Keys may omit the `writ` namespace. Every key must name an existing pool. |
+| `pool_weights` | object: pool ID → integer ≥ 0 | no | `{}` | Per-pool weights at this source. Keys may omit the `writ` namespace. Unknown IDs invalidate the source. Pools skipped by conditions are filtered out. |
 | `inherit_global_weights` | boolean | no | true for base only | Whether unlisted pools use their global weight. |
 
 Exactly one of `loot_table` and `loot_tables` must be present.
 
+For an extra roll, save this as `data/example/writs/loot/sources/library_bonus.json`. Omitting `mode` would create a second base and disable shared rolls on both tables.
+
 ```json
 {
+  "mode": "independent",
   "loot_tables": [
     "minecraft:chests/stronghold_library",
     "minecraft:chests/stronghold_corridor"
@@ -597,6 +615,8 @@ Exactly one of `loot_table` and `loot_tables` must be present.
   "pool_weights": { "r": 40, "sr": 40, "ssr": 20 }
 }
 ```
+
+To **replace** the built-in base instead, copy `data/writ/writs/loot/sources/stronghold.json` to the same path in your pack. For example, to change only the chance to 10%, edit `contract_drop_chance` to `0.1` and keep all three tables, including `minecraft:chests/stronghold_crossing`.
 
 #### The two attempts
 
@@ -653,7 +673,7 @@ Behavior:
 
 Set `"general_loot": true` on a preset to opt it into general Overworld container loot (defaults to `false` for compatibility). The general pool ignores `sources`; for example, a preset with `sources: ["writ:end_city"]` and `general_loot: true` can appear both in End City loot and general Overworld loot. To restrict natural acquisition to general Overworld loot, set `"sources": ["writ:general"]` (a virtual source key used in preset `sources` filters, not a source file).
 
-Each recognized Overworld chest, barrel or chest minecart makes two general attempts at `general_loot_chance` in `config/writ-common.toml` (default `0.25`). Setting it to `0` disables general attempts. Presets restricted to `writ:general` also leave the random writ candidate pool, assuming no other qualifying source. General loot rolls only `rarity` pools, using global pool weights and preset weights.
+Each recognized Overworld chest, barrel or chest minecart makes two general attempts at `general_loot_chance` in `config/writ-common.toml` (default `0.25`). Setting it to `0` disables general attempts. At that setting, presets restricted to `writ:general` also leave the random writ candidate pool, assuming no other qualifying source. General loot rolls only `rarity` pools, using global pool weights and preset weights.
 
 General loot approximates chest, barrel and chest-minecart detection from the dimension and loot context: modded containers may be missed, and non-container loot generated at a container's position can occasionally be matched.
 
@@ -669,13 +689,15 @@ Use `data/<profession namespace>/writs/hero_gifts/<profession path>.json` for a 
 | `chaos_percent` | 0–100, decimals allowed. Inherits the global chaos rate, initially 2. |
 | `conditions` | Optional Forge condition array. Unmet conditions allow a lower mapping. |
 
+Unknown fields invalidate a mapping. Even with `enabled: false`, any supplied tables must exist.
+
 The server reads `hero_gifts` in `writ-common.toml` at startup. Global disable or invalid global rates prevent replacement. If inherited and explicit rates total more than 100, the profession keeps its original gift. One draw assigns the chaos interval first, then random. The remainder or an unavailable outcome keeps the original gift. Random writs are unbound, so any eligible profession can supply candidates. After editing the farmer example, run `/reload` and `/writ inspect gift minecraft:farmer`.
 
 ## Chaos configuration
 
 File: `data/writ/writs/chaos/config.json`
 
-Only this exact path in the `writ` namespace is read. Files at `chaos/config.json` in other namespaces are ignored with a warning. To change the configuration, override this file in your datapack. The built-in file excludes the resonance device from both pools:
+Only this exact path in the `writ` namespace is read. Files at `chaos/config.json` in other namespaces are ignored with a warning. To change the configuration, override this file in your datapack. The built-in file excludes the Resonance Focus from both pools:
 
 ```json
 {
@@ -695,7 +717,7 @@ Each entry is a string: an item ID such as `"minecraft:bedrock"`, or an item tag
 
 ### How the lists are built
 
-The payment and result lists are each built in three steps:
+The payment and result lists are each built in four steps:
 
 1. Start from the allow list if one is given. Otherwise start from every registered item, including items from other mods.
 2. Remove the fixed **hard-deny** items. These are always removed and cannot be re-allowed: `minecraft:air`, `minecraft:command_block`, `minecraft:chain_command_block`, `minecraft:repeating_command_block`, `minecraft:command_block_minecart`, `minecraft:structure_block`, `minecraft:structure_void`, `minecraft:jigsaw`, `writ:trade_writ`, `writ:random_writ` and `writ:chaos_writ`.
@@ -715,6 +737,7 @@ Each chaos trade then draws one payment and one result, uniformly and independen
 ```json
 {
   "exclude": [
+    "writ:resonance_device",
     "minecraft:bedrock",
     "minecraft:barrier",
     "minecraft:light",
@@ -730,6 +753,8 @@ Each chaos trade then draws one payment and one result, uniformly and independen
 ```
 
 In this example, payments are always logs, wool or an emerald. Results can be any item except the excluded and hard-denied ones.
+
+Replacing the file also replaces its exclusions. Keep `writ:resonance_device` to preserve the default. For additive changes, use the shared or side-specific exclusion tags above.
 
 ## Tool customization
 
@@ -748,6 +773,8 @@ Set `effects` on the item stack's NBT. For example, this command gives a focus t
 | `amplifier` | Optional NBT integer from 0 to 127. The default is 0 (level I). |
 
 An absent or empty `effects` list uses Writ Exemption. A nonempty list replaces the default exemption behavior. It applies effects in order on use and removes them on sneak-use, regardless of who originally applied those ordinary status effects. The focus validates the whole list before applying any effect. Execution is not transactional: a target rejecting one effect does not roll back the other effects that succeeded. A successful change starts the shared per-player cooldown. Duplicate IDs, unknown keys inside an entry, unregistered effects and invalid field types or values cause the whole list to be rejected with a configuration message.
+
+Write `amplifier` as an NBT integer, for example `0`. The byte `0b` is rejected.
 
 ### Tool loot modifiers
 
@@ -794,6 +821,8 @@ The [Gameplay Guide](gameplay.md#lightning-tools) lists the default ingredients.
 ## Server configuration
 
 Some behavior is set in `config/writ-common.toml` rather than in data: the per-villager limits, the chaos writ obtain mode, the uses, experience and price multiplier of chaos trades, and Hero of the Village gift replacement. The file is read only at game or dedicated server process startup. Every option, its default and range, migration from 1.0.0 and backup recovery are described in [Server settings](gameplay.md#server-settings).
+
+The same file controls `general_loot_chance` and `stitched_doll.max_follow_distance`. Gift percentages are defaults for professions without overrides.
 
 The [gameplay guide](gameplay.md#per-world-cooldowns) also covers per-world cooldowns for the Resonance Focus and Enlightenment Crystal.
 
@@ -903,6 +932,12 @@ Problems are logged under these headings:
 
 | Log heading | Meaning |
 |---|---|
+| `Writ layer errors` | Broken layers or missing base definitions. |
+| `Writ conditions skipped` | Skipped layers and choices. |
+| `Contract source key diagnostics` | Conflicting or reserved source keys. |
+| `Invalid hero gift mappings` | Invalid profession mappings. |
+| `Chaos candidate pool sizes` | Payment and result counts. |
+| `Contract rolls by target` | Shared and independent roll counts. |
 | `Discarded contract presets` | Invalid presets, with the reason for each. |
 | `Contract preset diagnostics` | Presets that loaded but cannot drop naturally (unknown pool, empty `loot_modes`). |
 | `Contract pool diagnostics` | Invalid pool files. |
@@ -935,7 +970,7 @@ A writ created this way has no stored preview. Its tooltip says "No preview avai
 | A custom preset appears in vanilla structures | Check both fields: omitting `sources` allows every specific source weighting its pool, while `general_loot: true` independently allows general drops. Restrict the appropriate field. |
 | Missing structure drops | Check base conflicts, chance and candidate weights. |
 | A source is "unknown loot table" | Check the spelling and namespace. The table must exist as a data file. |
-| Writs are refused as "misconfigured" | The preset failed validation. See `Discarded contract presets`. |
+| Writs are refused as "misconfigured" | The preset failed validation. See `Discarded contract presets` and `Writ layer errors`. |
 | Writs are refused as "doesn't know the trade" | No preset with that ID is loaded. Check the path and namespace, and that the pack is enabled. |
 | The tooltip shows old values | Tooltips are stored when a writ is generated. The villager still receives the current definition. |
 | Chaos writs are refused | Check `Chaos config diagnostics`. Malformed config or an empty allow list empties the lists. |

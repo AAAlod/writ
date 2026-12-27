@@ -99,8 +99,8 @@
 ## 分层与生命周期
 
 - 预设、池、箱子、首领、赠礼及显式变体支持 Forge `"conditions":[{"type":"forge:mod_loaded","modid":"examplemod"}]`。全部满足才参与。条件不满足跳过该层或选项，条件格式错误阻止该 ID 回退。池因条件跳过时剔除对应权重，不能把池名拼错当作跳过。
-- 从高到低找最近的完整定义，字段不跨定义拼接。预设纯状态层至少指定一个布尔值 `enabled`、`hard_disabled`、`random_writ`，另可带条件。普通开关在完整定义处重置为 true，硬禁用跨完整定义取最高显式值，默认 false。查找硬禁用时遇到无法解析的层也会冻结该 ID。
-- `hard_disabled: true` 另阻止旧契约签约与重选，显式 false 可解除。已签入村民的报价不变。新签约若会发放已禁止分发的指定普通契约，拒绝签约并保留原件。`random_writ: false` 仅退出随机抽取，true 仍要满足候选规则。
+- 从高到低找最近的完整定义，字段不跨定义拼接。预设纯状态层至少指定一个布尔值 `enabled`、`hard_disabled`、`random_writ`，另可带条件。完整定义不继承低层的 `enabled` 和 `random_writ`。两者默认均为 `true`，可由该定义或更高的纯状态层指定。硬禁用跨完整定义取最高显式值，默认 false。查找硬禁用时遇到无法解析的层也会冻结该 ID。
+- `hard_disabled: true` 另阻止旧契约签约与重选，移除生效的禁用层或显式设为 `false` 可解除。已签入村民的报价不变。新签约若会发放已禁止分发的指定交易契约，拒绝签约并保留原件。`random_writ: false` 仅退出随机抽取，true 仍要满足候选规则。
 - 有效选项含默认项最多 16,384 个，编码总量最多 8 MiB，单项必须放入一个 256 KiB 分片（含包头）。超限停止发放和重选，仍有效的旧选择可签。失效选择须修复后主动重选。参数不同时悬停比较各项，重载后重新打开界面。
 
 ### 同一预设在不同状态下能做什么
@@ -143,7 +143,7 @@
 
 ## 管理命令
 
-权限等级 2。查询只读，列表每页十项，末尾可加 `page 2`。发放数量每人 1–64，默认 1，背包溢出掉在脚边。保留名称用 `variant <id>` 明示。
+权限等级 2。查询只读，列表每页十项，列表查询末尾可加 `page 2`。无参 `/writ stats` 汇总不分页。发放数量每人 1–64，默认 1，溢出物品掉在脚边。
 
 ```text
 /writ inspect <preset> [variant_id]
@@ -151,7 +151,12 @@
 /writ inspect <chaos|pool|source|boss|gift|table|entity> <id>
 /writ stats [presets|variants|pools|sources|gifts|chaos|errors|warnings|skipped]
 /writ give <targets> <preset> [variant_id|variant <variant_id>] [count <n>]
+/writ exemption clear <target>
 ```
+
+- 预设、池、箱子来源和首领来源的裸 ID 默认使用 `writ:`。赠礼职业、混沌物品、战利品表和实体默认使用 `minecraft:`。
+- 只有 `give` 用 `variant <id>` 明示名为 `count` 或 `variant` 的选项。若选项名为 `page`，用 `/writ inspect <preset> page` 查看，末尾再加 `page 2` 可看第二页。
+- `exemption clear` 解除单个生物的契约豁免。
 
 | 要查什么 | 命令 |
 |---|---|
@@ -175,6 +180,7 @@
 - 添加、修改 **预设**（交易契约记载的交易），或让内置预设不再掉落；
 - 添加、修改或禁用 **池**（预设所属的档位和其他分组）；
 - 添加或修改 **箱子来源** 和 **首领来源**（契约从哪里掉落、使用哪些池）；
+- 按职业调整**村庄英雄赠礼**；
 - 限制 **混沌契约** 可以抽到哪些物品；
 - 覆盖[工具掉落与配方](#工具自定义)。
 
@@ -212,6 +218,7 @@ data/<namespace>/writs/
 | `data/example/writs/loot/pools/mythic.json` | 池 `example:mythic` |
 | `data/example/writs/loot/sources/plains_houses.json` | 来源键 `example:plains_houses` |
 | `data/example/writs/loot/bosses/evoker.json` | 来源键 `example:evoker` |
+| `data/minecraft/writs/hero_gifts/farmer.json` | 赠礼职业 `minecraft:farmer` |
 
 在 JSON 中，凡是不带命名空间的池 ID 或来源键，都表示 `writ` 命名空间。例如 `"r"` 表示 `writ:r`，`"simple_dungeon"` 表示 `writ:simple_dungeon`。物品、实体、职业和战利品表 ID 不带命名空间时，照常表示 `minecraft`。
 
@@ -233,7 +240,8 @@ Minecraft 1.20.1 使用数据包格式 `15`：
 商契遵循 Minecraft 的常规数据包规则：
 
 - 同路径完整定义按优先级替换，预设状态及条件见上文。配方整体替换。
-- 商契的内置数据位于 `writ` 命名空间，例如 `data/writ/writs/presets/glass.json`。要修改内置文件，把它复制到自己数据包中的相同路径再编辑。存档 `datapacks` 文件夹中的数据包通常比模组数据优先级更高；可以用 `/datapack list` 和 `/datapack enable` 查看和调整顺序。
+- 商契的内置预设位于 `writ` 命名空间，例如 `data/writ/writs/presets/glass.json`。要修改内置文件，把它复制到自己数据包中的相同路径再编辑。存档 `datapacks` 文件夹中的数据包通常比模组数据优先级更高；可以用 `/datapack list` 和 `/datapack enable` 查看和调整顺序。
+- 赠礼映射使用职业所属的命名空间。覆盖原版职业时请放在 `data/minecraft/writs/hero_gifts/` 下。
 - 添加新内容时，请使用自己的命名空间。
 
 数据包不能直接删除内置文件，但可以关闭其自然掉落：
@@ -243,14 +251,17 @@ Minecraft 1.20.1 使用数据包格式 `15`：
 | 让某个内置预设不再掉落 | 把它的 `weight` 设为 `0`。 |
 | 关闭某个内置箱子来源或首领来源 | 把它的 `contract_drop_chance` 设为 `0`。 |
 | 让整个档位退出自然掉落与随机抽取 | 在池文件中加入 `"disabled": true`。 |
+| 暂停新发放，保留有效旧契约的使用能力 | 在高层写 `{"enabled":false}`。 |
+| 同时阻止签约和重选 | 写 `{"hard_disabled":true}`，已签交易保留。 |
 
-这些覆盖方式不会使预设和选项仍然有效的旧契约失效，也不会删除已经签入的交易。来源概率为 0 只关闭该来源；预设权重为 0 或池被禁用，则相应预设也会退出随机抽取。
+以上方式均保留已签交易。只有 `hard_disabled: true` 会阻止原本有效的旧契约签约。基础来源概率为零时，整个共享抽取停止，包括追加贡献。独立来源仍按各自概率抽取。预设权重为零或池被禁用时，相关预设也会退出随机抽取。
 
 ### 重载行为
 
 商契在加载存档时以及每次执行 `/reload` 时重建全部数据。重载会产生以下效果：
 
 - 池、预设、来源、职业赠礼映射和混沌配置一起更新。
+- 重载会使已打开的选择器会话失效，请重新打开后再确认。
 - **已有的交易契约会立即使用新定义。** 村民得到的交易始终按当前预设解析。
 - 重载**不会**刷新已有契约的交易预览；提示框仍使用保存的快照，确认选项时可以刷新。
 - 重载不会改写已经追加到村民身上的交易。
@@ -315,6 +326,7 @@ Minecraft 1.20.1 使用数据包格式 `15`：
 - 无效的池文件会被丢弃并报告。
 - 指定了不存在的池的预设仍会加载，但不参与自然掉落，并记录警告。
 - 来源的 `pool_weights` 中引用了不存在的池时，该来源会被禁用。禁用的池仍算已知的池，因此给它设置权重的来源仍保持启用；只是这个池永远不会被抽中，并且当有正权重指向它时会记录警告。
+- 因条件不满足而跳过的池不算引用错误，只剔除相应权重。若显式列出的池全部被跳过，不会回退到全局权重。
 - 如果一个有效的池都没有，自然掉落会完全关闭。
 
 ## 预设
@@ -336,7 +348,7 @@ Minecraft 1.20.1 使用数据包格式 `15`：
 | `random_writ` | 布尔值 | 否 | `true` | `false` 排除随机抽取。`true` 仍须满足候选条件。 |
 | `conditions` | 数组 | 否 | 无 | Forge 条件全部满足才采用该层，否则继续查找下层。 |
 | `weight` | 整数 ≥ 0 | 否 | `0` | 在池内的权重。`0` 表示永远不会自然掉落。 |
-| `trade` | 对象 | 是 | — | 交易内容，见[交易对象](#交易对象)。 |
+| `trade` | 对象 | 仅完整定义必填 | — | 交易内容，见[交易对象](#交易对象)。 |
 | `allowed_professions` | 职业 ID 数组 | 否 | 不限职业 | 可以签订此契约的职业。每个 ID 都必须是已注册的村民职业。空数组同样表示不限职业。 |
 | `sources` | 来源键数组 | 否 | 任意来源 | 允许掉落此预设的特定箱子和首领来源；主世界通用掉落独立由 `general_loot` 控制。见[来源限制](#来源限制)。如果提供，数组必须非空、只含字符串且没有重复项。 |
 | `loot_modes` | `"TRADE"` / `"CRAFT_9"` 组成的数组 | 否 | 两者 | 在哪些获取模式下自然掉落。空数组表示永远不会自然掉落，并记录警告。 |
@@ -350,7 +362,7 @@ Minecraft 1.20.1 使用数据包格式 `15`：
 
 ### 动态产出选项
 
-`dynamic_result.tag` 是必填的物品 Tag ID（不带 `#`）；`exclude_tag` 可选，用于在公共 `#writ:contract_exclusions` 之外再指定一个排除 Tag。显式指定的 Tag 都必须存在：指定的 `tag` 或 `exclude_tag` 不存在时预设无效；若标签存在但筛选后候选为空，则该预设仅不参与自然掉落与随机抽取。
+`dynamic_result.tag` 是必填的物品 Tag ID（不带 `#`）；`exclude_tag` 可选，用于在公共 `#writ:contract_exclusions` 之外再指定一个排除 Tag。显式指定的 Tag 都必须存在：指定的 `tag` 或 `exclude_tag` 不存在时预设无效。若筛选后候选为空，预设仍会加载，但自然掉落、随机抽取、`/writ give`、签约和重选全部停止。恢复有效候选并重载即可。已签交易保留。
 
 例如，在预设中添加以下字段，即可从原木标签取候选，并应用原木专用排除标签：
 
@@ -363,7 +375,7 @@ Minecraft 1.20.1 使用数据包格式 `15`：
 }
 ```
 
-候选去重后按物品 ID 排序，第一项为默认选项。每项继承模板结果的数量与 NBT、支付物及 `max_uses`；最大堆叠数不足模板产出 `count` 的物品会被过滤，作者需确认继承的 NBT 对各候选物品均有意义。动态选项不能与非空的显式 `variants` 混用。
+候选去重后按物品 ID 排序，第一项为默认选项。每项继承模板结果的数量与 NBT、支付物及 `max_uses`、`villager_xp`、`price_multiplier`；最大堆叠数不足模板产出 `count` 的物品会被过滤，作者需确认继承的 NBT 对各候选物品均有意义。动态选项不能与非空的显式 `variants` 混用。
 
 内置的排除标签（`#writ:contract_exclusions`、`#writ:log_contract_exclusions` 和 `#writ:sapling_contract_exclusions`）都是标准数据包物品 Tag，默认空，可通过合并、嵌套或 `replace` 修改——例如把珍贵原木从 `writ:log_supply` 排除，再单独做成不同定价的预设。如果未签约契约已选中的物品被移除或排除，对空打开选择器确认其余可用选项即可；若候选全部消失，需先在数据包中恢复可用物品。重载这些标签不会改写已签入村民的交易。
 
@@ -386,6 +398,8 @@ Minecraft 1.20.1 使用数据包格式 `15`：
 
 ### 物品堆叠
 
+`"minecraft:emerald"` 表示一颗无 NBT 的绿宝石。指定数量或 NBT 时使用对象。
+
 | 字段 | 类型 | 必需 | 说明 |
 |---|---|---|---|
 | `item` | 物品 ID | 是 | 已注册的物品，不能是空气。 |
@@ -407,7 +421,7 @@ Minecraft 1.20.1 使用数据包格式 `15`：
 }
 ```
 
-交易中任一物品带有 NBT 时，契约会为提示框保存完整物品。玩家可以按住 Shift 查看附魔、药水效果或容器内容物。
+交易中任一物品带有 NBT 时，契约会为提示框保存完整物品。玩家可以按住 Shift 查看产出物品的附魔、药水效果或容器内容物。
 
 ### 容器支付
 
@@ -427,19 +441,20 @@ Minecraft 1.20.1 使用数据包格式 `15`：
 
 预设只有同时满足以下条件，才能自然掉落：
 
-- 允许分发且未超限。
-
+- `enabled` 为真，`hard_disabled` 为假，且选择器未超限；
 - 它的池存在且未被禁用；
 - 它的 `weight` 大于 0；
 - 它的 `loot_modes` 包含服务器当前的获取模式；
 - 在 `CRAFT_9` 模式下，基础交易或任一启用选项产出 `writ:chaos_writ` 的预设无法自然掉落；
-- 动态预设至少有一个有效选项，且选择器数据未超过同步上限。
+- 动态预设至少有一个有效选项。
 
 零权重预设仍可手动发放。硬禁用、选项失效和超限的处理见上文。
 
 ### 无效预设
 
 只要预设的已定义字段无效，或任一变体含有无效或未知字段，整个预设都会被丢弃并记录错误。记载了被丢弃预设 ID 的契约会被拒绝，提示“此契约记载的交易在服务器上配置有误”。记载了根本不存在的 ID 的契约会被拒绝，提示“服务器上没有此契约记载的交易”。
+
+替换文件前先查 `/writ inspect hand`。只有状态层而无基础定义时提示缺失（`preset_missing`）。所有定义都因条件跳过时检查模组依赖（`preset_conditions`）。彻底禁用时检查生效的 `hard_disabled`（`preset_disabled`）。动态候选为空时恢复合规物品（`variant.no_choices`）。若提示 `result_blocked`，检查交易**产出**的契约当前能否发放。
 
 已识别的误拼和错位字段会使整份预设失效。例如，将 `weigth` 改为 `weight`，将 `trade.weight` 移到顶层。预设要暂停发放应写 `enabled: false`。其他未识别的扩展元数据（如预设顶层的 `extension_metadata`）会警告并忽略。变体及其 `trade` 对象中的未知字段会报错。
 
@@ -451,7 +466,7 @@ Minecraft 1.20.1 使用数据包格式 `15`：
 
 | 字段 | 类型 | 必需 | 默认值 | 说明 |
 |---|---|---|---|---|
-| `id` | 字符串 | 是 | — | 只能使用小写字母、数字和 `_`，最多 128 个字符。不能是 `default`，并且在预设内（包括已禁用的变体）必须唯一。 |
+| `id` | 字符串 | 是 | — | 只能使用小写字母、数字和 `_`，最多 128 个字符。不能是 `default`，并且在预设内（包括禁用及因条件跳过的变体）必须唯一。 |
 | `label` | 非空字符串 | 否 | 无 | 选项的纯文本名称。 |
 | `translation_key` | 非空字符串 | 否 | 无 | 选项的语言键。客户端没有该键时，依次使用 `label`、`id`。 |
 | `enabled` | 布尔值 | 否 | `true` | 为 `false` 时隐藏此变体，但仍会校验。 |
@@ -463,10 +478,10 @@ Minecraft 1.20.1 使用数据包格式 `15`：
 其他规则：
 
 - 最多 65,536 个原始变体，禁用及条件跳过项仍计数并检查 ID 唯一性。
-- 每个预设的选择器最多同步 16,384 个可用选项和 8 MiB 编码预览数据。选择器超限时，重载日志会记录预设 ID，并把该预设排除出自然掉落和随机抽取。当前选项仍有效的契约可以继续签约。
+- 含默认项最多 16,384 个选项，编码总量最多 8 MiB。单项必须放入一个含包头的 256 KiB 分片。超限停止自然掉落、随机抽取、`/writ give` 和重选。已有的有效选择仍可签约。
 - 变体及其 `trade` 对象中出现上表以外的字段都会报错。
 - 替换整个物品槽，省略数量时为 1，不继承旧 NBT。
-- 产出为 `writ:chaos_writ` 的预设不能有变体。
+- 基础产出为 `writ:chaos_writ` 时不能有生效的变体。禁用变体仍校验物品，条件不满足则跳过物品校验。条件格式错误会使整份预设失效。
 - 选项既没有语言键也没有标签时，以其产出物品命名。
 
 ### 继承
@@ -477,7 +492,7 @@ Minecraft 1.20.1 使用数据包格式 `15`：
 | `cost_b` | 未在 `trade` 中给出时继承。`"cost_b": null` 会移除第二支付物。 |
 | `max_uses` | 未给出时继承。 |
 | `villager_xp`、`price_multiplier` | 变体顶层分别覆盖，省略则继承。 |
-| `pool`、`weight`、`sources`、`allowed_professions`、`loot_modes`、显示名称 | 始终使用预设的值。变体不会改变掉落位置，也不会改变谁能签约。 |
+| `pool`、`weight`、`sources`、`allowed_professions`、`loot_modes`、`general_loot`、`enabled`、`hard_disabled`、`random_writ`、显示名称 | 始终使用预设的值。变体不会改变掉落位置，也不会改变谁能签约。 |
 
 ### 示例
 
@@ -516,7 +531,7 @@ Minecraft 1.20.1 使用数据包格式 `15`：
 契约通过变体的 `id` 记住所选选项：
 
 - **调整变体顺序** 是安全的。
-- **删除、禁用或重命名** 变体，会使选中它的契约失效。对村民使用这类契约时会被拒绝，提示“此契约的选择已失效”；对空使用契约，在选择器中确认仍可用的选项，即可恢复。
+- 已选变体被删除、禁用、重命名或因条件跳过时，原选择失效。对空使用契约重新选择。若同时超限，须先解决容量问题（`variant.too_large`）。
 - 如果预设的显式变体全部被移除，带有失效选项的旧契约仍可打开选择器。确认基础交易会清除旧选项。
 - 自然生成默认选中首项，管理命令可以指定变体。
 
@@ -581,13 +596,16 @@ Minecraft 1.20.1 使用数据包格式 `15`：
 | `loot_table` | 战利品表 ID | 二选一 | — | 单个战利品表。 |
 | `loot_tables` | 战利品表 ID 数组 | 二选一 | — | 共用本文件设置的多个战利品表。数组必须非空且没有重复项。 |
 | `contract_drop_chance` | 0 到 1 之间的数字 | 除 append 外必填 | — | 每次尝试的概率。 |
-| `pool_weights` | 对象：池 ID → 整数 ≥ 0 | 否 | `{}` | 此来源中各池的权重。键可以省略 `writ` 命名空间，每个键都必须是已存在的池。 |
+| `pool_weights` | 对象：池 ID → 整数 ≥ 0 | 否 | `{}` | 此来源中各池的权重。键可以省略 `writ` 命名空间，未知池会使来源失效，因条件跳过的池只剔除权重。 |
 | `inherit_global_weights` | 布尔值 | 否 | 仅 base 为 true | 未列出的池是否使用其全局权重。 |
 
 `loot_table` 和 `loot_tables` 必须有且只有一个。
 
+若要额外抽取一次，把下例保存为 `data/example/writs/loot/sources/library_bonus.json`。省略 `mode` 会造成基础来源冲突，使两张表的共享抽取失效。
+
 ```json
 {
+  "mode": "independent",
   "loot_tables": [
     "minecraft:chests/stronghold_library",
     "minecraft:chests/stronghold_corridor"
@@ -597,6 +615,8 @@ Minecraft 1.20.1 使用数据包格式 `15`：
   "pool_weights": { "r": 40, "sr": 40, "ssr": 20 }
 }
 ```
+
+若要**替换**内置基础来源，将 `data/writ/writs/loot/sources/stronghold.json` 复制到数据包相同路径。例如只调整概率至 10% 时，将 `contract_drop_chance` 改为 `0.1`，保留包括 `minecraft:chests/stronghold_crossing` 在内的三张表。
 
 #### 两次尝试
 
@@ -653,7 +673,7 @@ Minecraft 1.20.1 使用数据包格式 `15`：
 
 预设设置 `"general_loot": true` 后会加入主世界容器的通用掉落池（默认 `false`，以免自动扩大旧数据包的掉落范围）。通用掉落不检查 `sources`。例如，`sources` 为 `["writ:end_city"]` 且 `general_loot` 为 `true` 的预设既可能出现在末地城专属掉落中，也可能出现在主世界通用掉落中。若希望自然掉落仅来自通用池，可设置 `"sources": ["writ:general"]`（该虚拟来源键用于预设的 `sources` 筛选，不对应具体的来源文件）。
 
-每个可识别的主世界箱子、木桶和箱子矿车会进行两次通用尝试，单次概率由 `config/writ-common.toml` 中的 `general_loot_chance` 控制（默认 `0.25`）。设为 `0` 时关闭通用掉落。若预设的 `sources` 仅包含 `writ:general` 且没有其他符合条件的来源，它也会退出随机契约候选。通用池只使用 `rarity` 类型的池，按全局池权重和预设权重抽取。
+每个可识别的主世界箱子、木桶和箱子矿车会进行两次通用尝试，单次概率由 `config/writ-common.toml` 中的 `general_loot_chance` 控制（默认 `0.25`）。设为 `0` 时关闭通用掉落。此时若预设的 `sources` 仅包含 `writ:general` 且没有其他符合条件的来源，它也会退出随机契约候选。通用池只使用 `rarity` 类型的池，按全局池权重和预设权重抽取。
 
 通用掉落依据维度与战利品上下文近似识别箱子、木桶和箱子矿车：部分模组容器可能无法识别，而在容器位置触发的非容器战利品生成也可能被误判。
 
@@ -668,6 +688,8 @@ Minecraft 1.20.1 使用数据包格式 `15`：
 | `random_percent` | 0–100，可用小数。缺省继承全局随机比例，出厂值 8。 |
 | `chaos_percent` | 0–100，可用小数。缺省继承全局混沌比例，出厂值 2。 |
 | `conditions` | 可选 Forge 条件数组，未满足时查找下层映射。 |
+
+未知字段会使映射失效。即使 `enabled: false`，显式提供的战利品表也必须存在。
 
 `writ-common.toml` 的 `hero_gifts` 在启动时读取。全局关闭或全局比例无效时，职业映射不能开启替换。继承后总和超过 100 时，该职业保留原礼物。一次抽取先分配混沌区间，再分配随机区间，剩余区间或命中不可用类型时保留原礼物。随机契约不绑定赠礼职业，任何有效职业有候选即可。修改映射后执行 `/reload` 和 `/writ inspect gift minecraft:farmer` 检查农民示例。
 
@@ -695,7 +717,7 @@ Minecraft 1.20.1 使用数据包格式 `15`：
 
 ### 列表的构建方式
 
-支付物列表和产出列表分别按以下三步构建：
+支付物列表和产出列表分别按以下四步构建：
 
 1. 有允许列表时从允许列表开始；否则从所有已注册物品开始，包括其他模组的物品。
 2. 移除固定的 **硬性禁止** 物品。这些物品总是被移除，无法重新允许：`minecraft:air`、`minecraft:command_block`、`minecraft:chain_command_block`、`minecraft:repeating_command_block`、`minecraft:command_block_minecart`、`minecraft:structure_block`、`minecraft:structure_void`、`minecraft:jigsaw`、`writ:trade_writ`、`writ:random_writ` 和 `writ:chaos_writ`。
@@ -715,6 +737,7 @@ Minecraft 1.20.1 使用数据包格式 `15`：
 ```json
 {
   "exclude": [
+    "writ:resonance_device",
     "minecraft:bedrock",
     "minecraft:barrier",
     "minecraft:light",
@@ -730,6 +753,8 @@ Minecraft 1.20.1 使用数据包格式 `15`：
 ```
 
 在这个示例中，支付物总是原木、羊毛或绿宝石；产出可以是除被排除物品和硬性禁止物品之外的任何物品。
+
+覆盖文件会替换原排除列表。保留 `writ:resonance_device` 才能沿用默认的法器排除规则。只想追加限制时，可使用前述双向或单向排除标签。
 
 ## 工具自定义
 
@@ -748,6 +773,8 @@ Minecraft 1.20.1 使用数据包格式 `15`：
 | `amplifier` | 可选，取值为 0 至 127 的 NBT 整数。默认 0，表示 I 级。 |
 
 缺少 `effects` 或列表为空时，法器使用默认的契约豁免。非空列表会替代默认契约豁免行为，按顺序施加其中的状态效果；潜行使用会移除这些状态效果，不论最初由谁施加。执行前会校验整个列表，但实际效果并非事务式执行：若目标拒绝某一项效果，其他已成功的效果不会回滚。至少一项效果成功施加或移除时，开始计算玩家共享冷却。遇到重复 ID、条目内未知字段、未注册的效果或不合法的类型和值时，法器会拒绝整份列表并提示配置问题。
+
+`amplifier` 使用 NBT 整数，如 `0`。字节值 `0b` 会被拒绝。
 
 ### 工具掉落修改器
 
@@ -794,6 +821,8 @@ Forge 按数据包优先级合并 `data/forge/loot_modifiers/global_loot_modifie
 ## 服务器配置
 
 有些行为不由数据决定，而是写在 `config/writ-common.toml` 中：每位村民的签约上限、混沌契约的获取模式、混沌交易的可交易次数、村民经验和价格乘数，以及村庄英雄礼物的替换。该文件只在游戏或专用服务器进程启动时读取。各选项的默认值与范围、从 1.0.0 迁移的方法以及备份恢复，统一见玩法指南的[服务器设置](gameplay.zh-CN.md#服务器设置)。
+
+同一文件还控制 `general_loot_chance` 和 `stitched_doll.max_follow_distance`。赠礼比例是未单独覆盖时的默认值。
 
 共鸣法器与点化晶石的存档级冷却见[存档冷却设置](gameplay.zh-CN.md#存档冷却设置)。
 
@@ -903,6 +932,12 @@ Contract reload: pools=6 (disabled=0), presets=… (natural=…, manual-only=…
 
 | 日志标题 | 含义 |
 |---|---|
+| `Writ layer errors` | 损坏的层或缺少基础定义。 |
+| `Writ conditions skipped` | 条件跳过的层和选项数量。 |
+| `Contract source key diagnostics` | 来源键冲突或使用保留键。 |
+| `Invalid hero gift mappings` | 职业赠礼映射错误。 |
+| `Chaos candidate pool sizes` | 支付与产出候选数。 |
+| `Contract rolls by target` | 共享和独立抽取统计。 |
 | `Discarded contract presets` | 无效的预设及各自的原因。 |
 | `Contract preset diagnostics` | 已加载但无法自然掉落的预设（未知的池、空的 `loot_modes`）。 |
 | `Contract pool diagnostics` | 无效的池文件。 |
@@ -935,7 +970,7 @@ Contract reload: pools=6 (disabled=0), presets=… (natural=…, manual-only=…
 | 自定义预设出现在原版结构中 | 检查两个字段：省略 `sources` 会允许所有为该池设置正权重的特定来源；`general_loot: true` 则独立启用通用掉落。按需要限制对应字段。 |
 | 结构不再掉落 | 检查 base 冲突、概率和候选权重。 |
 | 来源报告“unknown loot table” | 检查拼写和命名空间，战利品表必须以数据文件形式存在。 |
-| 契约被拒绝，提示“配置有误” | 预设未通过校验，见 `Discarded contract presets`。 |
+| 契约被拒绝，提示“配置有误” | 预设未通过校验，见 `Discarded contract presets` 和 `Writ layer errors`。 |
 | 契约被拒绝，提示“没有此契约记载的交易” | 没有加载该 ID 的预设。检查路径、命名空间以及数据包是否已启用。 |
 | 提示框显示旧数值 | 提示框内容在契约生成时保存。村民得到的仍是当前定义。 |
 | 混沌契约被拒绝 | 查看 `Chaos config diagnostics`。格式错误的配置或空的允许列表会使列表为空。 |
