@@ -1,4 +1,4 @@
-**Writ** turns villager trading into something you discover. Trade writs appear in loot containers and as boss drops. Each one carries a trade, such as a smelting service, a stack of rare materials or a piece of named enchanted gear. Hand the writ to a villager, the villager signs, and the new trade is saved with the villager and restocks like its other trades.
+**Writ** turns villager trading into something you discover. Trade writs appear in loot containers and as boss drops. Each one carries a trade, such as a smelting service, a stack of rare materials or a piece of high-end enchanted gear. Hand the writ to a villager, the villager signs, and the new trade is saved with the villager and restocks like its other trades.
 
 Instead of breaking and replacing job site blocks until the right book shows up, you explore, collect writs and decide which villager learns what.
 
@@ -38,7 +38,7 @@ Minecraft 1.20.1 with Forge 47.4.10 or newer (below 48). Install the same Writ v
 
 Writ has process-wide settings and per-world cooldown settings. File locations, defaults and migration from 1.0.0 are covered in [Server settings](https://github.com/AAAlod/writ/blob/integration-forge-1.20.1/docs/gameplay.md#server-settings).
 
-Datapacks can customize trades, tiers, chest and mob sources, tool drops and crafting recipes. The [Datapack Reference](https://github.com/AAAlod/writ/blob/integration-forge-1.20.1/docs/datapacks.md) explains the formats and includes examples.
+Datapacks can customize trades, tiers, chest and mob sources, chaos payment and result exclusions, tool drops and crafting recipes. The [Datapack Reference](https://github.com/AAAlod/writ/blob/integration-forge-1.20.1/docs/datapacks.md) explains the formats and includes examples.
 
 ### For pack makers
 
@@ -65,7 +65,7 @@ Writ is an AI-assisted project. AI coding assistants, including Claude Code, Ope
 
 # 商契（Writ）
 
-**商契**让村民的新交易要靠探索来获得。交易契约可从战利品容器和首领掉落中获得，每张都写着一项具体交易：帮你熔炼矿石、出售一批稀有材料、卖一件命名附魔装备……把契约交给村民签下，新交易便会随村民保存，和原版交易一样补货。
+**商契**让村民的新交易要靠探索来获得。交易契约可从战利品容器和首领掉落中获得，每张都写着一项具体交易：帮你熔炼矿石、出售一批稀有材料、卖一件高级附魔装备……把契约交给村民签下，新交易便会随村民保存，和原版交易一样补货。
 
 出门探索、收集契约，再决定让哪位村民学会什么交易。
 
@@ -105,7 +105,7 @@ Minecraft 1.20.1，Forge 47.4.10 或更高（低于 48）。**客户端和服务
 
 商契提供进程级设置和各存档独立的冷却设置。文件位置、默认值和从 1.0.0 升级的方法见[服务器设置](https://github.com/AAAlod/writ/blob/integration-forge-1.20.1/docs/gameplay.zh-CN.md#服务器设置)。
 
-数据包可以自定义交易、档位、箱子和生物来源，也可以修改工具掉落与配方。文件格式和示例见[数据包参考](https://github.com/AAAlod/writ/blob/integration-forge-1.20.1/docs/datapacks.zh-CN.md)。
+数据包可以自定义交易、档位、箱子和生物来源，可分别排除混沌支付物和产出物，也可以修改工具掉落与配方。文件格式和示例见[数据包参考](https://github.com/AAAlod/writ/blob/integration-forge-1.20.1/docs/datapacks.zh-CN.md)。
 
 ### 整合包作者入门
 

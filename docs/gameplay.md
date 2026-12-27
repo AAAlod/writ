@@ -34,7 +34,7 @@ This guide covers finding and using writs and tools in survival, plus the server
 
 A trade writ tells you exactly what you will get. A random writ draws from regular trades that suit the villager, if any are available. A chaos writ is a gamble on a much broader item pool.
 
-All three items appear in the **Writ** creative tab. The trade writ there is *blank*: it carries no trade and cannot be applied. Trade writs with trades come from loot, boss kills or server commands.
+All three items appear in the **Writ** creative tab. The trade writ there is *blank*: it carries no trade and can be used for crafting but cannot be signed. Trade writs with trades come from loot, boss kills or server commands.
 
 ## Getting writs
 
@@ -50,7 +50,7 @@ Each structure favors certain tiers and kinds of trades: a desert pyramid leans 
 
 When a supported Overworld loot chest, barrel or chest minecart generates its loot, it also gets **two independent attempts** to add a general writ, each with a **25%** chance by default. A structure chest can yield writs from both pools, and duplicate writs are possible.
 
-This pool includes **Log Supply**, **Sapling Supply** and **Saplings for Logs**. The first two offer items from the server's log and sapling tags, including compatible modded items. Saplings for Logs uses explicit sapling-to-log pairs.
+Among the many everyday trades in this pool are **Log Supply**, **Sapling Supply** and **Saplings for Logs**. The first two offer items from the server's log and sapling tags, including compatible modded items. Saplings for Logs uses explicit sapling-to-log pairs.
 
 ### Bosses
 
@@ -106,6 +106,7 @@ Added trades are saved with the villager and restock under the usual vanilla rul
 | Not a nitwit | "Nitwits don't trade" |
 | Villager has at least 1 point of trading XP | "This villager is still learning the ropes. Trade with them first." |
 | Not currently in a trade session | "This villager is busy with another customer" |
+| No Writ Exemption | "This villager is exempt from writs" |
 
 To meet the trading XP requirement, complete one ordinary trade with an employed villager or use an Enlightenment Crystal to give it trading XP. Trading XP locks the villager's profession.
 
@@ -127,7 +128,7 @@ All three limits apply simultaneously. For example, 8 trade/random writs plus 2 
 
 ### When a villager refuses
 
-If signing is refused, the writ offered for signing is kept. A random writ that has already turned into a trade writ stays in that form even if signing later fails (see [Random writs](#random-writs)). For eligibility, profession and limit problems the villager shakes its head and the reason appears above your hotbar. Other problems, such as a trade the server no longer knows, are reported with a message only. See [Common problems](#common-problems).
+If signing is refused, the writ offered for signing is kept. A random writ that has already turned into a trade writ stays in that form even if signing later fails (see [Random writs](#random-writs)). A busy villager only shows a message. For age, profession, experience, exemption and limit problems the villager shakes its head and the reason appears above your hotbar. Other problems, such as a trade the server no longer knows, are reported with a message only. See [Common problems](#common-problems).
 
 ## Reading a trade writ
 
@@ -138,7 +139,9 @@ A trade writ is named after its trade, for example *Trade Writ: Ore Smelting*, a
 - **The trade**, as *payment (+ second payment) → result*.
 - The **current choice**, if the writ offers [choices](#choices).
 
-By default only this core information is shown, with one hint line when there is more. Hold **Shift** to also see enchantments, potion effects or container contents of the result, a usage line, the choice controls, and a line of flavor text. Blank and error lines are always visible. Random and chaos writs show a one-line summary, and Shift adds how to use them.
+Writs with multiple choices also show a short control hint without Shift. Hold **Shift** to also see enchantments, potion effects or container contents of the result, a usage line, detailed choice controls, and a line of flavor text. Blank and error lines are always visible. Random and chaos writs show a one-line summary, and Shift adds how to use them.
+
+**Elytra Reinforcement** consumes your original elytra. Its enchantments and custom attributes are lost.
 
 The tooltip shows the stored trade preview, which can be refreshed by confirming a choice. Signing uses the server's current definition, so data changes can make the preview out of date. The displayed quantities are base trade values: actual prices follow vanilla demand and reputation rules.
 
@@ -154,7 +157,7 @@ The table shows built-in tiers. Packs can customize pool colors. Existing writs 
 | R | Rare | Green | Larger supplies and processing services, such as smelting ore or curing concrete. |
 | SR | Superior | Aqua | Enchanted books, potions, armor trims, filled supply kits, single enchanted tools. |
 | SSR | Precious | Light purple | Rare materials and high-end enchanted gear: Mending, Heart of the Sea, netherite templates. |
-| UR | Legendary | Gold | End-game items: Nether Star, Totem of Undying, Enchanted Golden Apple, top-tier named gear. |
+| UR | Legendary | Gold | End-game items: Nether Star, Totem of Undying, Enchanted Golden Apple, high-end enchanted gear. |
 
 Higher tiers are generally rarer and come mostly from dangerous structures and bosses. In the built-in trades, higher tiers tend to allow fewer uses before restocking (many SSR and UR trades allow only one or two) and grant more villager trading XP per trade. These values are defined per trade, not automatically by tier.
 
@@ -211,7 +214,7 @@ A witch has a 1% chance to drop an unbound Stitched Doll (Looting does not chang
 
 - **Binding:** Sneak-right-click an adult villager with an unbound doll. If the held stack contains more than one doll, an empty inventory slot is needed for the bound doll; a single doll binds in place. Bound dolls do not stack. Hold Shift to see the target ID. Newly bound dolls also show the name, profession and maximum range recorded at binding. Trying to bind a baby villager consumes one unbound doll in Survival and plays a happy sound, while Creative mode plays only the feedback.
 - **Following:** Hold a bound doll to guide its villager back within three blocks.
-- **Move order:** Right-click once while holding the bound doll and looking into empty space to send the villager to your current foot position, not the block under your crosshair. Holding the button does not keep updating the destination. Step aside if needed to make room. Normal interactions such as opening doors and trading take priority. Once the villager arrives, it resumes following if you are still holding the doll. If another player already issued an active move order for that villager, wait until it finishes before clicking again.
+- **Move order:** Without sneaking, hold the bound doll and right-click once (aim at open air to avoid other interactions) to send the villager to your current foot position, not the block under your crosshair. Holding the button does not keep updating the destination. Step aside if needed to make room. Normal interactions such as opening doors and trading take priority. Once the villager arrives, it resumes following if you are still holding the doll. If another player already issued an active move order for that villager, wait until it finishes before clicking again.
 - **Feedback and protection:** The villager glows while guided and stops when you put the doll away. Writ Exemption blocks both binding and following.
 
 ### Resonance Focus
@@ -263,9 +266,10 @@ The built-in content changes between versions, so this section gives examples ra
 
 ### Kinds of trades
 
-- **Supplies:** a fixed amount of a useful item for emeralds, such as bookshelves, rails, ender pearls or golden carrots.
+- **Supplies:** buy items such as bookshelves, rails and ender pearls with emeralds. Some trades also need materials. The base price for eight golden carrots is two emeralds and 64 gold nuggets.
 - **Processing services:** bring raw materials and a few emeralds, and the villager returns the processed form: raw iron to iron ingots, concrete powder to concrete, logs to stripped logs, sand to glass.
-- **Supply kits:** pay emeralds and an **empty** shulker box, receive a filled one, such as the Engineer's Kit with redstone components or the Expedition Kit.
+- **Supply kits:** pay emeralds or diamonds and an **empty** shulker box, receive a filled one, such as the Engineer's Kit with redstone components or the Expedition Kit.
+  Concrete and terracotta kits cost 16 diamonds each, glazed terracotta costs 24. Each also requires an empty shulker box.
 - **Enchanted gear and books:** tools, weapons and armor with fixed enchantments, plus enchanted books.
 - **Rare materials:** items that are normally hard to farm, such as Echo Shards, Nether Stars, Totems of Undying, Sniffer Eggs and Hearts of the Sea.
 
@@ -366,10 +370,12 @@ Writ 1.0.0 used a per-world `serverconfig/writ-server.toml` (and `defaultconfigs
 Writ leaves the file untouched on a normal start. It writes the file only when:
 
 - the file does not exist yet (it is created with defaults);
-- a value is missing or out of range (it is corrected and saved);
+- a regular setting outside the exceptions below is missing or out of range (it is corrected and saved);
 - a newer Writ version changes the file format. The previous file is kept as `writ-common.toml.bak` first.
 
 Edits that only change comments are never overwritten.
+
+**Gift settings are protected.** If `[hero_gifts]` has the wrong structure, `enabled` is not a boolean, or either rate is not an integer from 0 to 100, Writ leaves the file unchanged and disables gift replacement. Two valid rates totaling more than 100 also disable replacement. Check the log, correct the file and restart the game or dedicated server process. Reloading datapacks alone will not apply the fix.
 
 ### Backups and recovery
 
@@ -440,6 +446,8 @@ A vanilla `/give` command that only sets the preset ID may leave the preview emp
 
 - A pause stops new distribution. Valid existing writs still allow signing and reselection. A hard disable blocks both. Villagers keep signed trades in either case.
 - If the choice list or preview data exceeds the limit, a valid current choice can still be signed. Before you can reselect, an administrator must reduce the list or preview size and reload.
+- If loading conditions are unmet, ask the administrator to check dependencies. If no eligible items remain, restore the tag entries or adjust exclusions.
+- If the trade would issue a blocked writ, check the output preset. If the writ or options changed while the selector was open, reopen it and confirm again.
 
 **How can an administrator check?**
 
@@ -459,6 +467,8 @@ See [Backups and recovery](#backups-and-recovery).
 
 **My Stitched Doll won't bind or guide its villager.**
 For binding, sneak-right-click an adult villager with an unbound doll; a stack of multiple dolls needs an empty inventory slot. Baby villagers take a doll only in Survival. Writ Exemption prevents binding and guiding. For guiding, the bound villager must also be loaded, in the same dimension and within `max_follow_distance`.
+
+Wait until the villager finishes trading, wakes up or leaves its vehicle. Panic, hiding, raids and disabled AI can interrupt movement. Try a nearby destination with a clear path.
 
 **I can't remove Writ Exemption with a Resonance Focus.**
 Sneak-use only removes exemptions applied by you. If another player applied it, ask them to remove it or have an operator run `/writ exemption clear <target>`.
