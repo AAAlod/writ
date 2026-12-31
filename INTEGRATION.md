@@ -57,8 +57,8 @@ python "<INTEGRATION_REPO>/scripts/sync-modules.py" --module writ-core . (git re
 
 - **模组入口与创造栏**：子库负责行为逻辑、独立默认值和最小接入接口；总库负责统一模组入口与玩家可见接线。总库在同一个 `@Mod` 入口初始化核心、法器与晶石模块，读取服务端配置并调用 `ResonanceModule.setDefaultCooldownTicks`，通过 Forge 的 `BuildCreativeModeTabContentsEvent` 将法器及晶石工具加入 `writ:writs`。各子库仍保留各自的独立构建能力。
 - **晶石、雷击与契约豁免联动**：总库使用晶石快照中的 Access Transformer 编译并打包，独立开发外壳及测试素材留在来源库。雷击工具会为自己生成的闪电标记来源；总库在工具交互前检查目标的契约豁免，并在 Forge 逐实体雷击事件中跳过受保护的波及目标（点化晶石与自然闪电沿用原有规则）。
-- **多语言合并与校验**：新增玩家可见文本时，须在所属模块同步维护 `en_us`、`zh_cn`、`fr_fr` 的键与占位参数。总库构建会合并三语片段，并通过发布校验检查覆盖范围；writ-core 其余语种的既有翻译随 JAR 一并打包，缺失键回退至英文。
-  宿主覆写 `writ.resonance.tooltip.default_effect` 以说明集成后的默认效果。`LangCoverageTest` 检查十三种语言的选择器与数据包管理等指定词条，三种主语言另做键集一致性检查。
+- **多语言合并与校验**：核心的十三种语言由 `LangCoverageTest` 校验完整键集、非空文本及占位参数，并保留选择器与数据包管理等专项检查。法器、晶石及宿主提供 `en_us`、`zh_cn`、`fr_fr` 三语片段，其他语言的这些词条回退至英文。
+  宿主提供 `writ.message.lightning_blocked_by_exemption` 说明工具雷击被拦截，且只允许覆写法器的 `writ.resonance.tooltip.default_effect`。构建时检查键冲突，发布校验核对 JAR 中的各语言内容。
 - **数据包与全局战利品列表**：总库的数据包资源维护集成后的默认策略。当前总库在 `integration/src/main/resources/data/writ/writs/chaos/config.json` 中默认将共鸣法器排除出混沌池（整合包可通过数据包覆盖同一路径放行），核心独立构建仍使用其自身配置。共鸣法器的配方与配方书进度由总库维护于 `integration/src/main/resources/data/writ/`；宿主资源与模块资源发生路径冲突时构建会失败。全局战利品修改器列表在保留核心已有条目的前提下合并各模块条目。
   `integrated-modules.gradle` 对 `integration/src/main/resources` 中的数据资源按路径白名单打包。新增其他路径时同步检查 `include`、资源合并逻辑及发行 JAR 清单。
 - **配置与冷却状态**：冷却由服务端执行，客户端提示读取 Forge 登录时同步的服务端配置；调整影响提示的设置后需同时验证服务端实际拦截与客户端显示，并在修改配置后重启存档或服务器。点化冷却通过 `EnlightenmentCooldownSync` 单独同步。停服时，法器模块清理交互与冷却记录，晶石模块清理点化和雷击状态，核心模块清理选择器会话及布偶输入状态，避免跨存档残留。

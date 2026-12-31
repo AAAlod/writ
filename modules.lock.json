@@ -1,12 +1,12 @@
 {
   "modules": {
     "crystal-tools": {
-      "commit": "d14b179e751c8ff31a3506ca41e573d4ed071d15",
+      "commit": "cdb86b39ce2d6b072515677b16e4815eace8ca76",
       "files": {
         "src/main/java/ke/writ/crystal/CrystalToolsIds.java": "f2213ec605ff60549e4ba66cdda88abe30d0c035eb65c2df9964142d4aebe1ea",
         "src/main/java/ke/writ/crystal/CrystalToolsModule.java": "ddc28a106ba1b7cb0ffba31d1fcf1d420705bb8d1f3285348d236020873802fc",
         "src/main/java/ke/writ/crystal/client/EnlightenmentCooldownClient.java": "64f05f43505b8525b4b3cfb0e5fd080feb3b946c99280c01e7b14aff8c03d194",
-        "src/main/java/ke/writ/crystal/config/CrystalToolsConfig.java": "6a41e017c7d026197de00edb3cfc50ca044be97a4f0e16276b58dead52ceb333",
+        "src/main/java/ke/writ/crystal/config/CrystalToolsConfig.java": "89e24657b226c45f5ece0af3a3d5829dc38f7eed023f6261df603c5c01e97289",
         "src/main/java/ke/writ/crystal/cooldown/CooldownTracker.java": "f954783377979cff374c0483a01f81afed8a51cd58884a3f581b6f965e235a6f",
         "src/main/java/ke/writ/crystal/crafting/ChannelingBookIngredient.java": "afea34b82271c270d807f684250969b64ba8d738c7fe313916fb887c9d66d779",
         "src/main/java/ke/writ/crystal/enlightenment/EnlightenmentCooldownSync.java": "2c78a1f184a59be0493da239179c930ede093ccda0f1710c818891c7f111ade9",
@@ -45,38 +45,38 @@
         "src/main/resources/data/writ/recipes/lightning_staff.json": "41f6fd19a14bf33465b70630724ebe0458fc0bd9498c0aa8ca1d29671cee0675",
         "src/main/resources/data/writ/recipes/lightning_staff_direct.json": "05bd1dd5a91cd57dd05fd0ac73066fd01b7e226fc66b0ecbdd1c96cd94e572af"
       },
-      "tree": "56a04ba101024186f8c6ff736e8977049dfd157f"
+      "tree": "a77baee02b0c557c7ec2c3a4c7b8e981c1daaf53"
     },
     "resonance-device": {
-      "commit": "aa47666ef051109818234b28a10545490b46070a",
+      "commit": "edfd7076981cb67da895a79fcbe94700cd99ef25",
       "files": {
         "src/main/java/ke/writ/resonance/EffectResult.java": "b0c963b04d09e41bcc4b5feab817a0e9752228416ab54aaf56fd0c1200c2d7cb",
         "src/main/java/ke/writ/resonance/Operation.java": "2f51968743e9754c4dc0ff00ce1744e5e894de6be3dd584cd4fefc6b89a21317",
         "src/main/java/ke/writ/resonance/ResonanceEffect.java": "87fcd2789eb0bd4300da54c184214682d608929285c9b13910b4b9e1d20c3b56",
         "src/main/java/ke/writ/resonance/ResonanceModule.java": "9d5dbcf102c3499577acf98ead37e48f906e88a257d80cafd782fe81ce0b9159",
         "src/main/java/ke/writ/resonance/internal/DeviceData.java": "4d9ee87af6aabd26631994c46843e9e46840558166ba661a273f0fd4f999a3ff",
-        "src/main/java/ke/writ/resonance/internal/DeviceInteraction.java": "3afc8ce010f689cfdc8ecb6f55240b7e99e5e6595efed5273dbde16a38ebffe1",
+        "src/main/java/ke/writ/resonance/internal/DeviceInteraction.java": "839039d61f30ac73e5b120d0943f58c6d3dd80ccfb7b5ca878ead965e1f46541",
         "src/main/java/ke/writ/resonance/internal/DeviceTooltip.java": "3de71ddb4f800afc65cb92929077f91e017092e67e3748a038d36b29a221969a",
         "src/main/java/ke/writ/resonance/internal/EffectFormat.java": "77f1359d97a9e3af286141112f3588045c80c21e2fc369d621767ad01af88c8a",
         "src/main/java/ke/writ/resonance/internal/EffectSpec.java": "aaf37d1a4bd29ab345a8bcd405df0880aa893dd03d451fa6bd36b93c8a3956fa",
         "src/main/java/ke/writ/resonance/internal/EffectsParser.java": "8369f7065648f0f63b42dfd0a7a0dc2b9801518cc6decaacd1cf653c908d9c9c",
         "src/main/java/ke/writ/resonance/internal/Frequency.java": "7ecfa1bbe5d72d63976ca56983e70b66b609396bb112a758a77c6270f95893a5",
-        "src/main/java/ke/writ/resonance/internal/MessageKeys.java": "59fc549120dcc031b5d800368a96f042facf26e3be6be07b99f02ea520572b23",
+        "src/main/java/ke/writ/resonance/internal/MessageKeys.java": "9ee50731377fdb87cc3f9d757663fbd1f12db2a1e93a76f3350a36970f06f5c1",
         "src/main/java/ke/writ/resonance/internal/ModuleRuntime.java": "a9e33977aea645fa816184bca99999e3a232d21f548a2e24fe3f39b7957475be",
         "src/main/java/ke/writ/resonance/internal/ParsedEffects.java": "06ab1ab16e36ca53863378bbe8f5d305ec0578a41761ea10fd6a35a1b1009030",
         "src/main/java/ke/writ/resonance/internal/ResolvedEffects.java": "930f53db1fcd24862ba4335b8c2e857e4f7cfa66459d6d6f39c1daf729789e4a",
         "src/main/java/ke/writ/resonance/internal/ResonanceItems.java": "85642fcae969cab0659ceb79052a55b5b2ab858da163bbbc94b18acceb95758d",
         "src/main/java/ke/writ/resonance/item/ResonanceDeviceItem.java": "7d2b4c160800594e668285200f655fcdc3fdaafdefb0ad3e5fdbbd5e729b8a4f",
-        "src/main/resources/assets/writ/lang/en_us.json": "4c5a21e040904c0bc93a6af19d286838c8b131a23e97e24e52c744765aa799ba",
-        "src/main/resources/assets/writ/lang/fr_fr.json": "7f1905e783df823b8335ae6ccb07c7ffd1eb9496d869467183dafa53f9e5e029",
-        "src/main/resources/assets/writ/lang/zh_cn.json": "bc5962aba3f3bef25e0df4c159b393bd9f87b3047b4110c254e2e281e5b19748",
+        "src/main/resources/assets/writ/lang/en_us.json": "68ccb417021f5addb3b815fb264c57f84d981c8f56afadacbbf329b1b76a3e65",
+        "src/main/resources/assets/writ/lang/fr_fr.json": "479e99d4b717102684f5f118c32a3d9aff1a6263924b93d9c4ec984bc7ff67ed",
+        "src/main/resources/assets/writ/lang/zh_cn.json": "d9b760c4b44aa7af599303f9e7d1d1d03f0f57bc684aa71fb10a1268a86d51a5",
         "src/main/resources/assets/writ/models/item/resonance_device.json": "4f0a947f12644140339112e3f1ef32f587b7fe7347376252ffa9205fb1c3d32d",
         "src/main/resources/assets/writ/textures/item/resonance_device.png": "a84bc20f36a2f40ea0fb5fbb414f06f803bbd9c3aaa379779f1a0d49f8e10a05"
       },
-      "tree": "33689663d91f07a9405240b8ca1cb4bf58c3f4a3"
+      "tree": "2edb9d56c3333fbfe507eed5d716202e5344cd7c"
     },
     "writ-core": {
-      "commit": "c95208f09c9050189af71b11aaeab3e7822df4f8",
+      "commit": "57b68f9bfd9b85a4d7ff361568ec37e89113029c",
       "files": {
         "src/gametest/datapack/data/probe/loot_tables/chests/isolated.json": "fab62d482f0f009c21599a01f03ed2fe600495a112759cbbba4783b8f75a0218",
         "src/gametest/datapack/data/probe/tags/items/chaos_items.json": "227c128f55bac2c3c2fb8ce420fee3805ea2ba5a1f1953f5568394515efdc927",
@@ -180,7 +180,7 @@
         "src/main/java/ke/writ/VariantNet.java": "edbaa1a707345bce4435556542744506ed115e7591a1b09b8d0c4dcffa03e343",
         "src/main/java/ke/writ/VariantPacket.java": "dcf049a74b2e6d43a284476e3cb2a8467c8cd06a6c62a3a3d548014979cd0d9e",
         "src/main/java/ke/writ/VariantRules.java": "a6f3f21dfe495aa0deafb1ecb96782034489be5b98fb3c1aa7674a720eb0952d",
-        "src/main/java/ke/writ/Writ.java": "e2ac3f1e19dc99ef147fa07cbc7e1ae8a4bf8017f22e2e0b62d2230fc0d813ec",
+        "src/main/java/ke/writ/Writ.java": "cffbfdb5b32697ce556043b95fb36908ef845bf01a04a6a5a9b01b0a9de42dd6",
         "src/main/java/ke/writ/WritInventory.java": "de519bbdf4f830b27cb4729df039d0545c5951655a5a6401b9be47f66bdefa29",
         "src/main/java/ke/writ/WritItem.java": "3f8cd8a7956922ea29313c3fa11c87c50564469c96c63ad1c060f5d4f836317e",
         "src/main/java/ke/writ/WritLayers.java": "a4dd244736335c1c44bed3248f8aaaacce39c03882d4f16c2bef3b18563411fc",
@@ -188,19 +188,19 @@
         "src/main/java/ke/writ/WritSelectionScreen.java": "bceae32f57b69aa8b1d13645c6c1b8ad7856f7a1c38d5f3e113e834fedb7d0cf",
         "src/main/resources/META-INF/coremods.json": "9c33c33cac5326f4ab651b67b54fe566691f4620defbf14fec574fb6e49872f0",
         "src/main/resources/META-INF/mods.toml": "420bdc02675295a19b5f531d05fa624f494c303eb59326fd870536d8421de0d5",
-        "src/main/resources/assets/writ/lang/de_de.json": "b881bcafd684e711c472253d6c2e5746cc04e3a7a56f292e73d4cf5a9c99aef2",
-        "src/main/resources/assets/writ/lang/en_us.json": "2d88818bbe8835217dcd08c3da09b11f2e7a4301916aae490d39fea17478164b",
-        "src/main/resources/assets/writ/lang/es_es.json": "2bff418b95da55086290236fdae664c2e03323ce8a894d957f4b180a1ccf54af",
-        "src/main/resources/assets/writ/lang/es_mx.json": "f0a5726924dde7e0d7996cf6d52237a515ca2a17e7502ebfca8381cd7683e5ae",
-        "src/main/resources/assets/writ/lang/fr_fr.json": "8887c07f381a5c2613a423797c58b667669b6f72ca15ba5a113ecd5ab57e0de3",
-        "src/main/resources/assets/writ/lang/it_it.json": "5fd74067f777208284bbb4c9e27e77260cbb9e0ee019bf1f56ccec531d92dec5",
-        "src/main/resources/assets/writ/lang/ja_jp.json": "17f82c1ea6d14d12919d22752e963fceead5219becec4921988cdff9c69077e6",
-        "src/main/resources/assets/writ/lang/ko_kr.json": "48376e201a5fbf2345fe516743f3707b4984d3c533af3125f97ca6c287507a15",
-        "src/main/resources/assets/writ/lang/pl_pl.json": "37ffbd83a102a034abf09f868381c8c37253fff2ba65ac603dc0abaa2c12495d",
-        "src/main/resources/assets/writ/lang/pt_br.json": "1434a8497557e36a0beaebd53f7ac1c6a1893fd60244b153a68d2cad378a3624",
-        "src/main/resources/assets/writ/lang/ru_ru.json": "213133a78b16a21b170210d64561c1bb217ebc041f319e9671a6a91eeb108dbc",
-        "src/main/resources/assets/writ/lang/zh_cn.json": "0ef8acd2da139fba32f0f61eb057bf4abea2b5e3373ea2c4a152736b365a69e0",
-        "src/main/resources/assets/writ/lang/zh_tw.json": "7a67d7d5d118e8e0b5a4567a2735a60d907f14c80b87d40b8f665cfc91bb890a",
+        "src/main/resources/assets/writ/lang/de_de.json": "ec09c1d0c9acce1480bc88fc2867d13a73dfac1912e2bd843039b92f600c84a2",
+        "src/main/resources/assets/writ/lang/en_us.json": "32fa48c97aeb41e0100c5f0d02f49faeeccc8e42cf1016e4d9e4fecf21cc3fb4",
+        "src/main/resources/assets/writ/lang/es_es.json": "bc0f38402838d0bce950195ea08bc00281a95b4cd479ad41ca1a1cca887fbe8e",
+        "src/main/resources/assets/writ/lang/es_mx.json": "6e4ce659e46d445344ef6aac116312a64a4e96863e9bdb4707ae1a6651664096",
+        "src/main/resources/assets/writ/lang/fr_fr.json": "faf49c8b76edca3e337db9d8918e216193a405b33c855c3efbf83c0414eb7fb6",
+        "src/main/resources/assets/writ/lang/it_it.json": "e048a3812b690539d2c43e078ede9f5a56e6f9f202496a8207f7fb1d91c2b632",
+        "src/main/resources/assets/writ/lang/ja_jp.json": "756a4ae6c7722aeec5b9f55475bc96621a46280958296f0c0c08625d00e6cc5a",
+        "src/main/resources/assets/writ/lang/ko_kr.json": "6dcc031c3535bed21244b92dd8822428b354930b525a8f84b9bf02867489c066",
+        "src/main/resources/assets/writ/lang/pl_pl.json": "459c07ce1c7afe827fa848f745301df6c71904711dc512be1fcfed3165cc290c",
+        "src/main/resources/assets/writ/lang/pt_br.json": "196379543b91079872d8b1514871cc6c5c112efaa4bd06278d2542f7dccbd929",
+        "src/main/resources/assets/writ/lang/ru_ru.json": "b4bbe19708f092e8bd50694c83fd8863e6a6d165179f7f1b1873f021e809b220",
+        "src/main/resources/assets/writ/lang/zh_cn.json": "eb6e4ecad349532a46dccaaf59de216f72c74b23b180d425b6ca4523331b0b95",
+        "src/main/resources/assets/writ/lang/zh_tw.json": "09eeba3679015cda18d081614e7ccf071080f8cefde0a0792009d8aa64d2f516",
         "src/main/resources/assets/writ/models/item/chaos_writ.json": "2e89373283862bd4cdeb1de7225d40e35b138e3c945f337f7a46c3dd1fbb9cb9",
         "src/main/resources/assets/writ/models/item/random_writ.json": "6031014389edd4662d5bbb50f74283bb172a99da4d9491394ad8a91cc7d37b02",
         "src/main/resources/assets/writ/models/item/stitched_doll.json": "d6c8e6ca10bd7ef2caac5a631bf18c644086eb71a5c2edbcdcd97e3fb3c9d2c3",
@@ -525,7 +525,7 @@
         "src/test/java/ke/writ/ConfigFileTest.java": "e06f2adc8414fdd24f5cf50b2ffa26b7fc2f3fe17d1a77314367efbf6c347fc4",
         "src/test/java/ke/writ/HeroGiftsTest.java": "586421bc58b9605f461219f535ab46ad403bffd56c21f966aab07f50b965b24c",
         "src/test/java/ke/writ/ItemNbtTest.java": "da932ac4585af9586e66707eacfdd3475ca64ae2230f6a4781973be25fa1f5fd",
-        "src/test/java/ke/writ/LangCoverageTest.java": "623621ea5a03e8e03bf98c62293a2b70fa152c8aa12b3323a11c12c84fe3f00f",
+        "src/test/java/ke/writ/LangCoverageTest.java": "34ad3c986769518f69446d2e6a4b15c67a7056fb87ee356895133a9beb2ffe57",
         "src/test/java/ke/writ/LootRulesTest.java": "80163664f0721f04f42cfdb9b83f2c597dfa9bd23b2ef4d13ba163e0acff5f52",
         "src/test/java/ke/writ/PoolDataTest.java": "1f012083d9bf7ca6cdd9e4e4f25ee764fb7f466f6c59a526b66819db89659ae4",
         "src/test/java/ke/writ/PresetFieldDiagnosticsTest.java": "3689c1f0758c0b8100fcee0653abac2f5cccf2bffcc27c15ee83b604614e8fef",
@@ -541,7 +541,7 @@
         "src/test/resources/migration/mason-premerge.json": "0ebe61c223fe41f70d96a702f7013332b9c8e47a6f06b7ab8212f4e12f4045f4",
         "src/test/resources/migration/trade-system-before.json": "05511aa397798891c71e8d78b9051fffa1247a502913490740bfcc0cd9894690"
       },
-      "tree": "01fa864745b28d8465ef705603cb32c033299f7f"
+      "tree": "ddf5df697f4b72ace2394d59371434fee1b2ae35"
     }
   },
   "schema": 1

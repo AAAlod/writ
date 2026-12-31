@@ -42,6 +42,9 @@ public final class MessageKeys {
     /** Feedback when no effect could be applied to the target. */
     public static final String EFFECT_UNAVAILABLE = "writ.resonance.effect_unavailable";
 
+    /** No explicit effect was removed, including when the target had none of them. */
+    public static final String REMOVAL_FAILED = "writ.resonance.removal_failed";
+
     private MessageKeys() {
     }
 }

@@ -15,6 +15,7 @@ def crystalResources = new File(crystal, 'src/main/resources')
 def crystalLanguages = new File(crystalResources, 'assets/writ/lang')
 def hostLanguages = file('integration/src/main/resources/assets/writ/lang')
 def hostDefaultEffectKey = 'writ.resonance.tooltip.default_effect'
+def hostLightningKey = 'writ.message.lightning_blocked_by_exemption'
 def chaosConfigPath = 'data/writ/writs/chaos/config.json'
 def globalLootPath = 'data/forge/loot_modifiers/global_loot_modifiers.json'
 def crystalGlobalLoot = new File(crystalResources, globalLootPath)
@@ -68,10 +69,12 @@ tasks.named('processResources') {
             def conflicts = coreKeys.keySet().intersect(deviceKeys.keySet()) +
                     (coreKeys.keySet() + deviceKeys.keySet()).intersect(crystalKeys.keySet())
             if (conflicts) throw new GradleException("Duplicate translation keys in ${fragment.name}: ${conflicts}")
-            // Writ names the default effect it provides. All other translations come from their owning modules.
+            // The host owns the lightning refusal and overrides only the default effect tooltip.
             def hostKeys = parser.parse(new File(hostLanguages, fragment.name), 'UTF-8')
-            if (hostKeys.keySet() != ([hostDefaultEffectKey] as Set) || !deviceKeys.containsKey(hostDefaultEffectKey)) {
-                throw new GradleException("Expected only the host default-effect override for ${fragment.name}")
+            if (hostKeys.keySet() != ([hostDefaultEffectKey, hostLightningKey] as Set) ||
+                    !deviceKeys.containsKey(hostDefaultEffectKey) ||
+                    [coreKeys, deviceKeys, crystalKeys].any { it.containsKey(hostLightningKey) }) {
+                throw new GradleException("Invalid or conflicting host translations for ${fragment.name}")
             }
             destination.setText(JsonOutput.prettyPrint(JsonOutput.toJson(coreKeys + deviceKeys + crystalKeys + hostKeys)) + '\n', 'UTF-8')
         }

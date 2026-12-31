@@ -15,7 +15,7 @@ final class ResonanceHostConfig {
 
     static {
         var builder = new ForgeConfigSpec.Builder();
-        COOLDOWN = builder.comment("Ticks between effective uses of the resonance device by the same player.",
+        COOLDOWN = builder.comment("Ticks between successful uses of the Resonance Focus by the same player in this world.",
                         "20 ticks = 1 second; 0 disables the cooldown. Restart the world or server after editing.")
                 .defineInRange("cooldown_ticks", DEFAULT_COOLDOWN_TICKS, 0, MAX_COOLDOWN_TICKS);
         SPEC = builder.build();

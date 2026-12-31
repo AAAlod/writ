@@ -20,7 +20,8 @@ class LangCoverageTest {
     static final Path LANG = TestSourcePaths.projectFile("src/main/resources/assets/writ/lang"),
             DATA = TestSourcePaths.projectFile("src/main/resources/data/writ/writs"),
             JAVA = TestSourcePaths.projectFile("src/main/java/ke/writ");
-    static final List<String> LANGUAGES = List.of("en_us", "zh_cn", "fr_fr");
+    static final List<String> LANGUAGES = List.of("en_us", "zh_cn", "fr_fr", "de_de", "es_es", "es_mx",
+            "it_it", "ja_jp", "ko_kr", "pl_pl", "pt_br", "ru_ru", "zh_tw");
     /** The vanilla 1.20.1 keys the shipped data borrows, checked against the client's en_us.json; the client translates them into every language. */
     static final Set<String> VANILLA_KEYS = Set.of(
             "instrument.minecraft.admire_goat_horn", "instrument.minecraft.call_goat_horn", "instrument.minecraft.dream_goat_horn",
@@ -100,7 +101,8 @@ class LangCoverageTest {
     @Test void noLanguageIsLeftUntranslated() {
         // Format-only keys and proper nouns are legitimately identical; everything else must differ from English.
         Set<String> shared = Set.of("writ.trade.count", "writ.trade.plus", "writ.trade.arrow", "writ.trade.list_separator");
-        for (String code : List.of("zh_cn", "fr_fr")) {
+        for (String code : LANGUAGES) {
+            if (code.equals("en_us")) continue;
             long same = lang.get(code).entrySet().stream().filter(e -> !shared.contains(e.getKey()) && e.getValue().equals(lang.get("en_us").get(e.getKey()))).count();
             assertTrue(same <= 12, code + " repeats English for " + same + " keys");
         }

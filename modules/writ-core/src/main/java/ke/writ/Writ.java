@@ -87,16 +87,21 @@ public final class Writ {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
         b.comment("Internal configuration schema version. Do not edit; used by Writ's recovery logic.")
                 .defineInRange("schema_version", CONFIG_SCHEMA_VERSION, 0, Integer.MAX_VALUE);
-        GENERAL_LOOT_CHANCE = b.comment("Chance per general overworld chest writ attempt; two attempts per eligible container.")
+        GENERAL_LOOT_CHANCE = b.comment("Two general writ rolls per eligible Overworld chest, barrel or chest minecart.",
+                        "Chance per roll. Set to 0 to disable these rolls.",
+                        "Read at game or dedicated server process startup. Restart the process to apply changes.")
                 .defineInRange("general_loot_chance", 0.25, 0.0, 1.0);
         NORMAL_LIMIT = b.comment("Maximum trade and random writs one villager can accept together. 0 disables both.",
-                        "Checked each time a writ is used; lowering it never removes trades already added.")
+                        "Read at game or dedicated server process startup. The server checks the limit on each use.",
+                        "Lowering it never removes trades already added.")
                 .defineInRange("max_normal_added_per_villager", 8, 0, 1000000);
         CHAOS_LIMIT = b.comment("Maximum chaos writs one villager can accept. 0 disables chaos writs.",
-                        "Checked each time a writ is used; lowering it never removes trades already added.")
+                        "Read at game or dedicated server process startup. The server checks the limit on each use.",
+                        "Lowering it never removes trades already added.")
                 .defineInRange("max_chaos_added_per_villager", 3, 0, 1000000);
         TOTAL_LIMIT = b.comment("Maximum trade, random and chaos writs combined that one villager can accept; applies on top of the two limits above.",
-                        "Trade and random writs share normalAppliedCount; chaos writs use chaosAppliedCount.")
+                        "Trade and random writs share normalAppliedCount; chaos writs use chaosAppliedCount.",
+                        "Read at game or dedicated server process startup. The server checks the limit on each use.")
                 .defineInRange("max_total_added_per_villager", 10, 0, 2000000);
         b.push("chaos_writ");
         OBTAIN_MODE = b.comment("How chaos writs are obtained:",
@@ -115,12 +120,13 @@ public final class Writ {
         b.pop();
         b.push("hero_gifts");
         HERO_GIFTS_ENABLED = b.comment(
-                "Whether village hero gifts can be replaced by writs.",
-                "Read at game or dedicated server process startup; existing worlds keep their behaviour until restart.")
+                "Set to false to disable all writ replacements for village hero gifts, including profession overrides.",
+                "Profession data inherits each omitted percentage from the global settings below.",
+                "All hero_gifts settings are read at game or dedicated server process startup. Restart to apply changes.")
             .define("enabled", true);
         HERO_GIFTS_RANDOM = b.comment(
                 "Chance (0-100) that a hero gift becomes one random writ.",
-                "random_percent + chaos_percent must not exceed 100; otherwise hero gift replacement is disabled.")
+                "If the global random_percent + chaos_percent exceeds 100, replacements stop for all professions.")
             .defineInRange("random_percent", 8, 0, 100);
         HERO_GIFTS_CHAOS = b.comment(
                 "Chance (0-100) that a hero gift becomes one chaos writ.",

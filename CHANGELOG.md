@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.4.1
+
+### Gameplay
+
+- Villagers keep their signing counts through zombification and curing. Writ Exemption follows the same creature through one-to-one conversions, with the original owner and expiry time. Offspring and creatures created by splitting do not inherit it.
+- Stitched Dolls stay bound through conversions. Guidance pauses while the target is no longer a villager. Fixed a case where a cured villager would stop responding to its doll after chunk tracking changed.
+- Players and villagers must both be alive to sign a writ. A refused attempt explains why.
+- Random Writs check for space before drawing if any possible result needs a selector. A full inventory still works when every result can be signed directly.
+- Fixed lost boss rewards when a player gets credit for a kill after dying. Messages distinguish rewards added to inventory, dropped on the ground and left unconfirmed. Death messages go to chat and identify drops at the death site.
+- A successful datapack reload closes open selectors and prompts players to reopen them. Players keep any trade writs they already drew.
+
+### Configuration and datapacks
+
+- Writ can continue startup if `writ-common.toml` is damaged. It checks both backups, preserves the original before replacing it and avoids saving duplicate copies of the same damaged file.
+- Writ leaves unreadable, unrecognized and newer configurations untouched. If the best available backup has invalid hero gift settings, Writ uses its other settings in memory with gift replacement off. The log identifies the settings source and any recovery failure.
+- New config files explain general loot rolls, profession gift overrides, startup settings and per-world cooldowns. Changes to comments alone do not trigger a rewrite of an existing Writ common config.
+- Building the chaos item pools takes less work on large registries. Selection rules and datapack formats are unchanged. Writ 1.4.0 packs work without edits.
+
+### Languages and feedback
+
+- Filled the remaining gaps in ten core translations. All thirteen core languages now cover the same keys. Improved signing tips, capacity warnings and command feedback.
+- The Resonance Focus distinguishes failed applications from failed removals. The Lightning Crystal and Lightning Staff now explain when Writ Exemption blocks a strike.
+
 ## 1.4.0
 
 ### Gameplay

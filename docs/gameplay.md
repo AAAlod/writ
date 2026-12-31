@@ -57,6 +57,7 @@ Among the many everyday trades in this pool are **Log Supply**, **Sapling Supply
 Killing the Elder Guardian, Ender Dragon, Warden or Wither has a 30% chance (with the built-in data) to award a trade writ to the player credited with the kill:
 
 - The player sees the writ’s name and hears a sound when it enters their inventory. If the inventory is full, the writ drops at their feet and glows for 10 seconds. If another mod intercepts a drop, Writ reports any unconfirmed rewards separately and logs the details. It does not issue replacements automatically, to avoid duplicates.
+- If you get credit for the kill while dead, check chat. With `keepInventory` off, rewards drop where you died. If you keep your inventory, Writ fills available space first and drops any excess there. The message lists unconfirmed deliveries separately.
 - With the built-in data, each boss awards at most one writ. Datapacks can add rewards through independent sources.
 - Only a real, online player can receive it. Kills credited to "fake players" from automation mods award nothing.
 - Nothing is awarded when the `doMobLoot` game rule is `false`.
@@ -88,6 +89,8 @@ The server's obtain mode selects the main route to new chaos writs. Hero gifts w
 After a switch to `CRAFT_9`, existing unlock writs still work and villagers that already learned the chaos writ trade keep it. Unlock writs simply stop appearing in new natural loot. Custom presets can also depend on the mode through `loot_modes`.
 
 ## Using a writ on a villager
+
+You and the villager must both be alive. If either has died, the server explains why signing was refused and leaves the writ unused.
 
 Hold the writ and use it on a villager (right-click by default). If the villager accepts:
 
@@ -218,7 +221,7 @@ A witch has a 1% chance to drop an unbound Stitched Doll (Looting does not chang
 - **Following:** Hold a bound doll to guide its villager back within three blocks.
 - **Move order:** Without sneaking, hold the bound doll and right-click once (aim at open air to avoid other interactions) to send the villager to your current foot position, not the block under your crosshair. Holding the button does not keep updating the destination. Step aside if needed to make room. Normal interactions such as opening doors and trading take priority. Once the villager arrives, it resumes following if you are still holding the doll. If another player already issued an active move order for that villager, wait until it finishes before clicking again.
 - **Feedback and protection:** The villager glows while guided and stops when you put the doll away. Writ Exemption blocks both binding and following.
-- A doll stays bound to the same individual if the villager becomes a zombie villager or a witch. Guidance resumes once the target is a villager again and meets the usual conditions.
+- A doll stays bound to the same individual if the villager becomes a zombie villager or a witch. Guidance resumes once the target is a villager again and meets the usual conditions. The doll does not load chunks. If the server stops tracking the villager, guidance can resume once the villager is active nearby again.
 
 ### Resonance Focus
 
@@ -236,7 +239,7 @@ One-to-one conversions preserve the owner and expiration time of Writ Exemption.
 
 Sneak-use the focus to remove an exemption you applied. Exemptions are tied to your player identity, not the item. If you lose the focus, bind a replacement and sneak-use it to remove your exemption. Server operators can clear an exemption with `/writ exemption clear <target>`, where the target must resolve to one living entity (for example, `/writ exemption clear @e[type=minecraft:villager,sort=nearest,limit=1]`).
 
-Successfully applying or removing an effect starts a cooldown shared by all of that player's focuses. The item overlay shows the remaining time (5 seconds by default; see [Per-world cooldowns](#per-world-cooldowns)). It is excluded from chaos trades by default. Modpack authors can [configure custom effects](datapacks.md#resonance-focus-effects) or edit the [chaos rules](datapacks.md#chaos-configuration).
+Successfully applying or removing an effect starts a cooldown shared by all of that player's focuses. For custom effects, a message tells you if nothing could be applied or removed. Even one successful effect starts the cooldown. The item overlay shows the remaining time (5 seconds by default; see [Per-world cooldowns](#per-world-cooldowns)). It is excluded from chaos trades by default. Modpack authors can [configure custom effects](datapacks.md#resonance-focus-effects) or edit the [chaos rules](datapacks.md#chaos-configuration).
 
 *Also available in [French](resonance.fr-FR.md).*
 
@@ -253,7 +256,7 @@ A converted nitwit must still take a profession and gain trading XP before it ca
 
 ### Lightning tools
 
-Right-click a creature within normal interaction reach to strike it with lightning. Armor stands retain their normal interaction. The strike targets that creature and can trigger vanilla transformations, such as turning a villager into a witch. Writ Exemption blocks a tool strike on a protected creature, while natural lightning follows vanilla rules.
+Right-click a creature within normal interaction reach to strike it with lightning. Armor stands retain their normal interaction. The strike targets that creature and can trigger vanilla transformations, such as turning a villager into a witch. Writ Exemption blocks a tool strike on a protected creature, while natural lightning follows vanilla rules. If you target a protected creature directly, a message above the hotbar explains the refusal. Neither tool starts its cooldown for that attempt.
 
 The **Lightning Crystal** deals 2 points (one heart) of base direct backlash damage to the user; the **Lightning Staff** avoids this direct backlash. Both share a fixed 100-tick cooldown (5 seconds at normal tick rate) per player, shown by an overlay on both items. This cooldown is not configurable.
 
@@ -384,14 +387,16 @@ Edits to comments alone do not trigger a rewrite if the file still contains reco
 
 ### Backups and recovery
 
-If `writ-common.toml` has a problem, Writ logs the settings source and continues startup. Recovery uses a usable `.bak` first, then `.bak.tmp`, then defaults. Both backup files are preserved during recovery.
+If `writ-common.toml` is missing or damaged, Writ logs the source of its settings and continues startup. It checks `.bak` and then `.bak.tmp` for a usable configuration. If neither qualifies, it checks them in the same order for a backup with invalid hero gift settings. Writ uses just one source and keeps both backups intact.
+
+If the only usable settings come from a backup with invalid hero gift settings, Writ uses the other settings in memory, disables gift replacement and leaves all files untouched. If no settings can be recovered and either backup is unreadable, unrecognized or too new, Writ also leaves all files untouched and uses defaults in memory. Otherwise the following rules apply.
 
 | Situation | What Writ does | What to do |
 |---|---|---|
-| Empty file, only whitespace or comments, or invalid TOML | Saves the original as `writ-common.toml.broken` with a numeric suffix if needed, then rebuilds the main file | Check the log and recovered settings, especially signing limits |
+| Empty file, only whitespace or comments, or invalid TOML | Preserves the original as `writ-common.toml.broken` before rebuilding from a backup or defaults. Reuses an independent, byte-identical copy if available, otherwise adds a numeric suffix as needed | Check the log and recovered settings, especially signing limits |
 | Missing main file with a usable backup | Restores the main file from the backup | Check the restored settings |
 | Valid TOML with no recognized Writ settings, a newer schema, or an unreadable main file | Leaves the file intact and uses a compatible backup or defaults in memory | Check file ownership, version and permissions |
-| Missing main file with no usable backup | Uses defaults in memory if a backup is incompatible or unrecognized. Otherwise creates a default file | Check backups and logs |
+| Missing main file and only missing or damaged backups | Creates a default file | Check backups and logs |
 | Unable to preserve the original or save the main file | Keeps the original and uses recovered settings in memory | Check permissions and disk space, then restart |
 
 `writ-common.toml.bak.tmp` is an interrupted backup. If the main config is usable, Writ can promote a usable staged backup when `.bak` is absent, discard an identical duplicate, or preserve a different staged backup as `.bak.tmp.orphan` (with a numeric suffix if needed). It never overwrites an existing valid backup with a different staged file; if the existing backup is unusable or recovery cannot be resolved, check the log before moving any files.

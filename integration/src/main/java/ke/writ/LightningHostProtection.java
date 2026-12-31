@@ -27,7 +27,7 @@ final class LightningHostProtection {
                 || !ContractExemption.isActive(target)) {
             return;
         }
-        player.displayClientMessage(Component.translatable("writ.effect.contract_exemption.already_protected"), true);
+        player.displayClientMessage(Component.translatable("writ.message.lightning_blocked_by_exemption"), true);
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
     }

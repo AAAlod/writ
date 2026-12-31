@@ -14,5 +14,6 @@
   "writ.resonance.owner_invalid": "这件共鸣法器的拥有者数据已损坏，无法使用。",
   "writ.resonance.no_default_effect": "这件共鸣法器未配置默认效果。",
   "writ.resonance.config_error": "共鸣法器效果配置错误：%s",
-  "writ.resonance.effect_unavailable": "该效果无法作用于该目标。"
+  "writ.resonance.effect_unavailable": "未能对该目标施加任何效果。",
+  "writ.resonance.removal_failed": "未能从该目标身上移除任何效果。"
 }

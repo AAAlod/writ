@@ -1,3 +1,4 @@
 {
-  "writ.resonance.tooltip.default_effect": "Effet par défaut : exemption de contrat"
+  "writ.resonance.tooltip.default_effect": "Effet par défaut : exemption de contrat",
+  "writ.message.lightning_blocked_by_exemption": "L'exemption de contrat protège cette cible contre la foudre de cet outil."
 }

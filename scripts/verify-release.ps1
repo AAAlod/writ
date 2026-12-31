@@ -98,6 +98,10 @@ try {
             $reader = [System.IO.StreamReader]::new($entry.Open())
             try { $actual = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
             $expected = [System.IO.File]::ReadAllText($file.FullName) | ConvertFrom-Json
+            if ($file.BaseName -notin @('en_us', 'zh_cn', 'fr_fr') -and
+                @($actual.PSObject.Properties).Count -ne @($expected.PSObject.Properties).Count) {
+                throw "Unexpected entries overriding English fallback in $path"
+            }
             foreach ($property in $expected.PSObject.Properties) {
                 if ($actual.($property.Name) -cne $property.Value) { throw "Changed core translation $($property.Name) in $path" }
             }
@@ -138,10 +142,13 @@ try {
             }
             $defaultEffectKey = 'writ.resonance.tooltip.default_effect'
             $hostFragment = Join-Path $root "integration/src/main/resources/$languagePath"
-            $expectedTooltip = ([System.IO.File]::ReadAllText($hostFragment) | ConvertFrom-Json).$defaultEffectKey
-            if ([string]::IsNullOrWhiteSpace($expectedTooltip) -or
-                $translations.$defaultEffectKey -cne $expectedTooltip) {
-                throw "Missing Writ default-effect tooltip in $languagePath."
+            $hostTranslations = [System.IO.File]::ReadAllText($hostFragment) | ConvertFrom-Json
+            foreach ($key in @($defaultEffectKey, 'writ.message.lightning_blocked_by_exemption')) {
+                $expectedText = $hostTranslations.$key
+                if ([string]::IsNullOrWhiteSpace($expectedText) -or $expectedText.Contains('%') -or
+                    $translations.$key -cne $expectedText) {
+                    throw "Invalid host translation '$key' in $languagePath."
+                }
             }
             $deviceFragment = [System.IO.File]::ReadAllText((Join-Path $deviceResources $languagePath)) | ConvertFrom-Json
             foreach ($english in $englishDevice.PSObject.Properties) {

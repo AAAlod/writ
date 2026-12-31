@@ -1,3 +1,4 @@
 {
-  "writ.resonance.tooltip.default_effect": "默认效果：契约豁免"
+  "writ.resonance.tooltip.default_effect": "默认效果：契约豁免",
+  "writ.message.lightning_blocked_by_exemption": "目标的契约豁免阻止了这次雷击。"
 }

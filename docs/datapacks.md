@@ -4,7 +4,7 @@
 
 This reference is for datapack and modpack authors. It covers trade data formats, loot rolls, validation and tool customization. See the [Gameplay Guide](gameplay.md) for how these features work in play.
 
-> **For Writ 1.4.0.** Servers on the previous release can use the [1.3.1 datapack reference](https://github.com/AAAlod/writ/blob/v1.3.1/docs/datapacks.md).
+> **For Writ 1.4.1.** Writ 1.4.0 datapacks work without changes. Servers still on 1.3.1 can use the [1.3.1 datapack reference](https://github.com/AAAlod/writ/blob/v1.3.1/docs/datapacks.md).
 
 ## Contents
 
@@ -261,7 +261,7 @@ All these overrides preserve signed trades. Only `hard_disabled: true` blocks si
 Writ rebuilds all of its data at world load and on every `/reload`. A reload has these effects:
 
 - Pools, presets, sources, profession gift mappings and chaos configuration update together.
-- Reload invalidates open selectors. Reopen before confirming.
+- A successful server datapack reload closes open selectors and prompts players to reopen them. Players keep any trade writs they already drew. On older clients, close the old screen manually before reopening it.
 - **Existing trade writs immediately use the new definitions.** The trade a villager receives is always resolved from the current preset.
 - Reloading does **not** refresh existing writ previews. They show the stored snapshot, which can be updated when a choice is confirmed.
 - Reloading does not rewrite trades already added to villagers.

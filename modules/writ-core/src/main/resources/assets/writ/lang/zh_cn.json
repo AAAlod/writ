@@ -318,7 +318,7 @@
   "writ.command.invalid_choice": "选项已失效",
   "writ.command.no_history": "快照未记录次数、村民经验和价格倍率，无法比较历史值。",
   "writ.command.bad_choice": "变体 %s 不可用。动态选项请写完整 ID，保留字请用 %s。",
-  "writ.command.partial": "%s 实际发放 %s 张，计划 %s 张。",
+  "writ.command.partial": "已向 %s 发放 %s 张契约，计划发放 %s 张。",
   "writ.command.failed": "向 %s 发放时中断，重试前请核对背包。",
   "writ.command.given": "%s · %s，每人 %s 张。成功 %s 人，失败 %s 人。入包 %s 张，掉落 %s 张。",
   "writ.command.fields": "定义字段校验失败 %s",

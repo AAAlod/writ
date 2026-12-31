@@ -19,12 +19,12 @@ public final class CrystalToolsConfig {
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
         builder.comment(
-                        "Enlightenment crystal tuning.",
+                        "Enlightenment Crystal cooldowns for this world. Restart the world or server after editing.",
                         "All values are server ticks (20 ticks = 1 second).",
                         "0 disables the cooldown of that action.")
                 .push("enlightenment_crystal");
         EXPERIENCE_COOLDOWN_TICKS = builder
-                .comment("Cooldown for granting one villager trade experience, in ticks.")
+                .comment("Cooldown after granting a villager 1 point of trading XP, in ticks.")
                 .defineInRange("experience_cooldown_ticks", DEFAULT_EXPERIENCE_COOLDOWN_TICKS, 0, Integer.MAX_VALUE);
         CONVERSION_COOLDOWN_TICKS = builder
                 .comment("Cooldown for converting a nitwit into an unemployed villager, in ticks.")

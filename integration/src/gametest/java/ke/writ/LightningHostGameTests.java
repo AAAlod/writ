@@ -89,7 +89,7 @@ public final class LightningHostGameTests {
 
     @GameTest(template = "empty")
     public static void exemptionBlocksDirectLightningButAllowsEnlightenment(GameTestHelper helper) {
-        var caster = CrystalHostGameTests.testPlayer(helper);
+        var caster = new SigningGameTests.Recorder(helper, false);
         var trainer = CrystalHostGameTests.testPlayer(helper);
         var villager = protectedVillager(helper, caster, new BlockPos(3, 1, 2));
         standCaster(helper, caster, new BlockPos(2, 1, 2));
@@ -99,6 +99,8 @@ public final class LightningHostGameTests {
 
         helper.assertTrue(caster.interactOn(villager, InteractionHand.MAIN_HAND).consumesAction(),
                 "the host should consume a refused lightning click");
+        helper.assertTrue(caster.messages.equals(List.of("writ.message.lightning_blocked_by_exemption")),
+                "the action bar must explain why the tool strike was blocked");
         helper.assertTrue(villager.isAlive() && !villager.isOnFire() && !isCoolingDown(caster),
                 "a refused precise strike must not touch the villager or start cooldown");
         trainer.interactOn(villager, InteractionHand.MAIN_HAND);
@@ -116,7 +118,7 @@ public final class LightningHostGameTests {
 
     @GameTest(template = "empty")
     public static void exemptionBlocksToolLightningSplashButAllowsNaturalLightning(GameTestHelper helper) {
-        var caster = CrystalHostGameTests.testPlayer(helper);
+        var caster = new SigningGameTests.Recorder(helper, false);
         standCaster(helper, caster, new BlockPos(2, 1, 2));
         var villager = protectedVillager(helper, caster, new BlockPos(4, 1, 2));
         var targetPos = new BlockPos(3, 1, 2);
@@ -127,6 +129,8 @@ public final class LightningHostGameTests {
         LightningModeSelector.setMode(caster.getUUID(), LightningMode.REAL);
         try {
             caster.interactOn(villager, InteractionHand.MAIN_HAND);
+            helper.assertTrue(caster.messages.equals(List.of("writ.message.lightning_blocked_by_exemption")),
+                    "the action bar must explain why the tool strike was blocked");
             helper.assertFalse(isCoolingDown(caster), "a refused real strike must not start cooldown");
             caster.interactOn(creeper, InteractionHand.MAIN_HAND);
         } finally {

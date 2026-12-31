@@ -202,7 +202,8 @@ public final class DeviceInteraction {
             }
         }
         if (!changed) {
-            send(player, Component.translatable(MessageKeys.EFFECT_UNAVAILABLE));
+            send(player, Component.translatable(operation == Operation.REMOVE
+                    ? MessageKeys.REMOVAL_FAILED : MessageKeys.EFFECT_UNAVAILABLE));
             return false;
         }
         return true;

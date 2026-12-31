@@ -1,3 +1,4 @@
 {
-  "writ.resonance.tooltip.default_effect": "Default effect: Writ Exemption"
+  "writ.resonance.tooltip.default_effect": "Default effect: Writ Exemption",
+  "writ.message.lightning_blocked_by_exemption": "Writ Exemption blocked the lightning strike on this target."
 }
