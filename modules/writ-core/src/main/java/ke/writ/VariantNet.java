@@ -32,6 +32,14 @@ final class VariantNet {
     private static final String PROTOCOL = "3";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(Writ.ID, "variants"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
+    // A separate optional channel keeps the v3 selection protocol usable with earlier clients.
+    private static final SimpleChannel CLOSE = NetworkRegistry.newSimpleChannel(
+            ResourceLocation.parse("writ:variant_close"), () -> "1", VariantNet::compatible, VariantNet::compatible);
+
+    private static boolean compatible(String version) {
+        return "1".equals(version) || NetworkRegistry.ABSENT.version().equals(version);
+    }
+
     private static final int CHUNK_BYTES = 256 * 1024;
     private static final int CHUNK_HEADER_BYTES = 32;
     static final int MAX_BYTES = 8 * 1024 * 1024;
@@ -41,12 +49,27 @@ final class VariantNet {
         SESSIONS.clear();
     }
 
+    static void closeStaleSessions(Presets.Snapshot current) {
+        Map.copyOf(SESSIONS).forEach((player, session) -> {
+            if (session.snapshot() == current || !SESSIONS.remove(player, session) || player.connection == null) return;
+            var connection = player.connection.connection;
+            if (connection.isMemoryConnection() || connection.channel() != null && CLOSE.isRemotePresent(connection)) {
+                CLOSE.send(PacketDistributor.PLAYER.with(() -> player), new Close(session.token()));
+            } else {
+                message(player, "variant.stale");
+            }
+        });
+    }
+
     static void logout(ServerPlayer player) {
         SESSIONS.remove(player);
         LAST.remove(player);
     }
 
     private static Consumer<Options> showOptions = ignored -> { };
+    private static Consumer<UUID> closeOptions = ignored -> { };
+
+    record Close(UUID token) { }
 
     record Option(String id, Component name, ItemStack costA, ItemStack costB, ItemStack result) {
         Component parameterHint() {
@@ -127,6 +150,10 @@ final class VariantNet {
                    long expires, UUID villager) { }
 
     static void register() {
+        CLOSE.messageBuilder(Close.class, 0, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((close, buf) -> buf.writeUUID(close.token()))
+                .decoder(buf -> new Close(buf.readUUID()))
+                .consumerMainThread((close, context) -> closeOptions.accept(close.token())).add();
         CHANNEL.messageBuilder(VariantPacket.class, 0, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(VariantPacket::encode).decoder(VariantPacket::decode)
                 .consumerMainThread((request, context) -> {
@@ -146,8 +173,9 @@ final class VariantNet {
                 }).add();
     }
 
-    static void installClient(Consumer<Options> handler) {
+    static void installClient(Consumer<Options> handler, Consumer<UUID> close) {
         showOptions = handler;
+        closeOptions = close;
     }
 
     static void send(InteractionHand hand, ItemStack stack) {
@@ -197,7 +225,7 @@ final class VariantNet {
                 snapshot, preset, player.serverLevel(), player.level().getGameTime() + 6000, villager);
     }
 
-    private static boolean open(ServerPlayer player, Session session) {
+    static boolean open(ServerPlayer player, Session session) {
         List<OptionsPayload> packets;
         try {
             packets = encodeOptions(session);
@@ -211,7 +239,7 @@ final class VariantNet {
         return true;
     }
 
-    private static void finish(ServerPlayer player, Choice choice) {
+    static void finish(ServerPlayer player, Choice choice) {
         Session session = SESSIONS.get(player);
         if (session == null || !session.token().equals(choice.token())) return;
         SESSIONS.remove(player);

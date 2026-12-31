@@ -1,5 +1,6 @@
 {
   "writ.message.boss_dropped": "背包已满，%s已掉在脚下",
+  "writ.message.boss_unconfirmed": "首领奖励已收下 %s 张，脚下掉落 %s 张，另有 %s 张未能确认交付",
   "writ.message.boss_rewards": "首领奖励：已收下 %s 张契约，脚下掉落 %s 张",
   "writ.message.boss_reward": "获得首领奖励：%s",
   "writ.message.doll_bound": "布偶已绑定至%1$s",
@@ -63,6 +64,8 @@
   "writ.trade.list_separator": "、",
   "writ.message.success": "已追加交易：%s",
   "writ.message.other_merchant": "只有村民才能签订契约",
+  "writ.message.villager.dead": "该村民已死亡，无法签订契约",
+  "writ.message.player_dead": "死亡期间无法签订契约",
   "writ.message.villager.baby": "这位村民年纪太小，还不能签约",
   "writ.message.villager.unemployed": "这位村民还没有职业",
   "writ.message.villager.nitwit": "傻子不做交易",
@@ -83,6 +86,7 @@
   "writ.message.invalid_data": "这位村民的契约记录已损坏，请联系管理员",
   "writ.message.empty_pool": "当前没有可用的混沌交易，请联系管理员",
   "writ.message.random.empty_pool": "当前没有可用的随机交易，请联系管理员",
+  "writ.message.random.needs_slot": "请先腾出一个背包空位，再使用随机契约",
   "writ.message.random.choose": "已抽到可选择的契约，请选择交易后与村民签约",
   "writ.message.container_refund": "付款容器里的物品已退还给你",
   "writ.message.variant.switched": "当前选择：%s（%s/%s）",

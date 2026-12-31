@@ -127,7 +127,7 @@ public final class BossGameTests {
             h.assertFalse(reward.hasGlowingTag(), "reward glow outlasted 10 seconds");
             h.assertTrue(Math.abs(drops.get(0).getX() - p.getX()) < 0.01 && Math.abs(drops.get(0).getZ() - p.getZ()) < 0.01, "contract must drop at player, not boss");
             p.getAbilities().instabuild = true;
-            var rewards = new BossDrops.Rewards();
+            var rewards = new BossDrops.Rewards(boss);
             for (int i = 0; i < 2; i++) rewards.deliver(p, reward.getItem().copy());
             var extra = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(3),
                     e -> e != reward && !existing.contains(e.getUUID()) && e.getItem().is(Writ.NORMAL.get()));
@@ -263,7 +263,29 @@ public final class BossGameTests {
         } finally { players.remove(p.getUUID()); }
     }
 
-    @GameTest(template = "empty")
+    public static final class CollectRewards {
+        final java.util.List<ItemEntity> captured = new java.util.ArrayList<>();
+        @net.minecraftforge.eventbus.api.SubscribeEvent
+        public void collect(net.minecraftforge.event.entity.item.ItemTossEvent event) {
+            if (event.getEntity().getItem().is(Writ.NORMAL.get())) {
+                captured.add(event.getEntity());
+                event.setCanceled(true);
+            }
+        }
+    }
+
+    public static final class CancelRewards {
+        int attempts;
+        @net.minecraftforge.eventbus.api.SubscribeEvent
+        public void cancel(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
+            if (event.getEntity() instanceof ItemEntity item && item.getItem().is(Writ.NORMAL.get())) {
+                attempts++;
+                event.setCanceled(true);
+            }
+        }
+    }
+
+    @GameTest(template = "empty", batch = "isolated_bossFeedback")
     public static void combinedBossFeedback(GameTestHelper h) {
         class Recorder extends ServerPlayer {
             int messages, sounds;
@@ -280,7 +302,8 @@ public final class BossGameTests {
                                                   float volume, float pitch) { sounds++; }
         }
         var p = new Recorder();
-        var rewards = new BossDrops.Rewards();
+        var boss = EntityType.WITHER.create(h.getLevel());
+        var rewards = new BossDrops.Rewards(boss);
         rewards.notifyPlayer(p);
         h.assertTrue(p.messages == 0 && p.sounds == 0, "empty settlement sent feedback");
         var snapshot = Presets.INSTANCE.currentSnapshot();
@@ -291,6 +314,40 @@ public final class BossGameTests {
                 && p.last.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents message
                 && message.getKey().equals("writ.message.boss_rewards")
                 && java.util.Arrays.equals(message.getArgs(), new Object[]{2, 0}), "multi-reward feedback not combined");
+        for (int i = 0; i < 36; i++) p.getInventory().setItem(i, new ItemStack(Items.DIRT, 64));
+        p.setPos(h.absolutePos(new BlockPos(1, 1, 1)).getCenter());
+        var listener = new CancelRewards();
+        var interrupted = new BossDrops.Rewards(boss);
+        MinecraftForge.EVENT_BUS.register(listener);
+        try {
+            interrupted.deliver(p, Presets.INSTANCE.contractFor(snapshot, "writ:a_unlock"));
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(listener);
+        }
+        interrupted.notifyPlayer(p);
+        h.assertTrue(listener.attempts == 1 && p.messages == 2 && p.sounds == 1
+                && p.last.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents warning
+                && warning.getKey().equals("writ.message.boss_unconfirmed")
+                && java.util.Arrays.equals(warning.getArgs(), new Object[]{0, 0, 1}), "cancelled drop reported as delivered");
+        var collector = new CollectRewards();
+        MinecraftForge.EVENT_BUS.register(collector);
+        try {
+            interrupted.deliver(p, Presets.INSTANCE.contractFor(snapshot, "writ:a_unlock"));
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(collector);
+        }
+        h.assertTrue(collector.captured.size() == 1 && !collector.captured.get(0).hasGlowingTag() && contracts(p) == 0, "captured drop reissued or glowing");
+        interrupted.deliver(p, Presets.INSTANCE.contractFor(snapshot, "writ:a_unlock"));
+        p.getInventory().setItem(0, ItemStack.EMPTY);
+        interrupted.deliver(p, Presets.INSTANCE.contractFor(snapshot, "writ:a_unlock"));
+        interrupted.notifyPlayer(p);
+        var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(3),
+                item -> item.getItem().is(Writ.NORMAL.get()));
+        h.assertTrue(drops.size() == 1 && drops.get(0).hasGlowingTag() && contracts(p) == 1 && p.messages == 3 && p.sounds == 2
+                && p.last.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents mixed
+                && mixed.getKey().equals("writ.message.boss_unconfirmed")
+                && java.util.Arrays.equals(mixed.getArgs(), new Object[]{1, 1, 2}), "wrong mixed reward feedback");
+        drops.forEach(ItemEntity::discard);
         h.succeed();
     }
 }

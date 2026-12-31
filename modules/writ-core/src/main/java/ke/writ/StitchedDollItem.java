@@ -134,7 +134,7 @@ final class StitchedDollItem extends Item {
 
         ItemStack bound = slot < 0 ? stack : stack.copyWithCount(1);
         CompoundTag tag = bound.getOrCreateTagElement(BINDING_TAG);
-        tag.putUUID(TARGET, villager.getUUID());
+        tag.putUUID(TARGET, Conversions.identity(villager));
         tag.putInt(APPEARANCE, player.getRandom().nextInt(APPEARANCES) + 1);
         var profession = ForgeRegistries.VILLAGER_PROFESSIONS.getKey(villager.getVillagerData().getProfession());
         if (profession != null) tag.putString("profession", profession.toString());

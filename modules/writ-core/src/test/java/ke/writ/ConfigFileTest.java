@@ -157,27 +157,28 @@ class ConfigFileTest {
 
     @Test void corruptPrimaryUsesValidBackupWithoutOverwritingIt() throws Exception {
         write(file(), "broken = ["); write(backup(), VALID);
-        assertEquals(ConfigFile.Status.USING_BACKUP, load().status());
-        assertEquals(9, valueA.get()); assertEquals("broken = [", Files.readString(file()));
+        assertEquals(ConfigFile.Status.RECOVERED, load().status());
+        assertEquals(9, valueA.get()); assertEquals("broken = [", Files.readString(dir.resolve("config.toml.broken")));
+        assertTrue(Files.readString(file()).contains("value_a = 9"));
         assertEquals(VALID, Files.readString(backup()));
     }
 
     @Test void missingPrimaryUsesBackupBeforeCreatingDefaults() throws Exception {
         write(backup(), VALID);
-        assertEquals(ConfigFile.Status.USING_BACKUP, load().status());
+        assertEquals(ConfigFile.Status.RECOVERED, load().status());
         assertEquals(9, valueA.get()); assertEquals(7, valueB.get());
-        assertFalse(Files.exists(file())); assertEquals(VALID, Files.readString(backup()));
+        assertTrue(Files.readString(file()).contains("value_a = 9")); assertEquals(VALID, Files.readString(backup()));
     }
 
-    @Test void missingPrimaryAndCorruptBackupFailWithoutWriting() throws Exception {
+    @Test void missingPrimaryAndCorruptBackupPreservesRecoveryFile() throws Exception {
         write(backup(), "broken = [");
         byte[] saved = Files.readAllBytes(backup());
         var result = load();
-        assertEquals(ConfigFile.Status.FAILED, result.status());
+        assertEquals(ConfigFile.Status.RECOVERED, result.status());
         assertTrue(result.message().contains(file().toString()));
         assertTrue(result.message().contains(backup().toString()));
-        assertFalse(Files.exists(file())); assertArrayEquals(saved, Files.readAllBytes(backup()));
-        try (var paths = Files.list(dir)) { assertEquals(1, paths.count()); }
+        assertTrue(Files.readString(file()).contains("value_a = 4")); assertArrayEquals(saved, Files.readAllBytes(backup()));
+        try (var paths = Files.list(dir)) { assertEquals(2, paths.count()); }
     }
 
     @Test void missingPrimaryAndFutureBackupAreIncompatible() throws Exception {
@@ -196,56 +197,122 @@ class ConfigFileTest {
         assertFalse(Files.exists(file()));
     }
 
-    @Test void missingPrimaryAndCorruptStagingFailWithoutWriting() throws Exception {
+    @Test void missingPrimaryAndCorruptStagingPreservesRecoveryFile() throws Exception {
         write(staging(), "broken = [");
         byte[] saved = Files.readAllBytes(staging());
         var result = load();
-        assertEquals(ConfigFile.Status.FAILED, result.status());
+        assertEquals(ConfigFile.Status.RECOVERED, result.status());
         assertTrue(result.message().contains(file().toString()));
         assertTrue(result.message().contains(staging().toString()));
-        assertFalse(Files.exists(file())); assertArrayEquals(saved, Files.readAllBytes(staging()));
-        try (var paths = Files.list(dir)) { assertEquals(1, paths.count()); }
+        assertTrue(Files.readString(file()).contains("value_a = 4")); assertArrayEquals(saved, Files.readAllBytes(staging()));
+        try (var paths = Files.list(dir)) { assertEquals(2, paths.count()); }
     }
 
     @Test void missingPrimaryPrefersBackupOverStaging() throws Exception {
         write(backup(), VALID); write(staging(), "value_a = 13\n");
-        assertEquals(ConfigFile.Status.USING_BACKUP, load().status());
-        assertEquals(9, valueA.get()); assertFalse(Files.exists(file()));
+        assertEquals(ConfigFile.Status.RECOVERED, load().status());
+        assertEquals(9, valueA.get()); assertTrue(Files.readString(file()).contains("value_a = 9"));
         assertEquals(VALID, Files.readString(backup())); assertEquals("value_a = 13\n", Files.readString(staging()));
     }
 
     @Test void missingPrimaryUsesStagingWhenBackupMissingOrInvalid() throws Exception {
         write(staging(), "value_a = 13\n");
         var result = load();
-        assertEquals(ConfigFile.Status.USING_BACKUP, result.status());
+        assertEquals(ConfigFile.Status.RECOVERED, result.status());
         assertTrue(result.message().contains(staging().toString()));
         assertTrue(result.message().contains(file().toString()));
-        assertEquals(13, valueA.get()); assertFalse(Files.exists(file()));
+        assertEquals(13, valueA.get()); assertTrue(Files.readString(file()).contains("value_a = 13"));
+        Files.delete(file());
         write(backup(), "broken = [");
-        assertEquals(ConfigFile.Status.USING_BACKUP, load().status());
+        assertEquals(ConfigFile.Status.RECOVERED, load().status());
         assertEquals(13, valueA.get()); assertEquals("broken = [", Files.readString(backup()));
         assertEquals("value_a = 13\n", Files.readString(staging()));
     }
 
-    @Test void corruptPrimaryAndBackupFail() throws Exception {
-        write(file(), "broken = ["); write(backup(), "also = [");
-        assertEquals(ConfigFile.Status.FAILED, load().status());
+    @Test void emptyOrCommentOnlyPrimaryPreservedAndRecoveredTwice() throws Exception {
+        write(backup(), VALID.replace("value_a = 9", "value_a = 0"));
+        byte[] original = Files.readAllBytes(backup());
+        int index = 0;
+        for (String bad : java.util.List.of("", "  \r\n\t", "# settings\n", "invalid = [")) {
+            write(file(), bad);
+            var result = load();
+            assertEquals(ConfigFile.Status.RECOVERED, result.status(), result.message());
+            assertEquals(0, valueA.get());
+            assertEquals(bad, Files.readString(dir.resolve("config.toml.broken" + (index == 0 ? "" : "." + index))));
+            assertEquals(ConfigFile.Status.LOADED, load().status());
+            assertEquals(0, valueA.get());
+            assertArrayEquals(original, Files.readAllBytes(backup()));
+            index++;
+        }
+        assertEquals(0, Files.size(dir.resolve("config.toml.broken")));
     }
 
-    @Test void newerVersionIsRejectedEvenWithBackup() throws Exception {
+    @Test void validForeignOrFutureFilesAreNeverReplaced() throws Exception {
+        write(backup(), OLD);
+        write(staging(), "value_a = 13\n");
+        for (String text : java.util.List.of("schema_version = 1", "[new_section]", "[new_section]\nforeign = 3",
+                "foreign = true", "schema_version = 99\nvalue_a = 17", "schema_version = 'foreign'")) {
+            write(file(), text);
+            var result = load();
+            assertEquals(ConfigFile.Status.INCOMPATIBLE, result.status(), text + " " + result.message());
+            assertEquals(9, valueA.get());
+            assertEquals(text, Files.readString(file()));
+            assertEquals(OLD, Files.readString(backup()));
+            assertEquals("value_a = 13\n", Files.readString(staging()));
+            assertFalse(Files.exists(dir.resolve("config.toml.broken")));
+        }
+    }
+
+    @Test void onlyRealSettingsQualifyForRecovery() throws Exception {
+        write(staging(), "[new_section]\nvalue_b = 15");
+        for (String unusable : java.util.List.of("", "# empty", "schema_version = 1", "[new_section]\nx = 9",
+                "value_a = 8\nschema_version = 99")) {
+            write(file(), "broken = [");
+            write(backup(), unusable);
+            assertEquals(ConfigFile.Status.RECOVERED, load().status());
+            assertEquals(15, valueB.get());
+            assertEquals(unusable, Files.readString(backup()));
+            assertEquals("[new_section]\nvalue_b = 15", Files.readString(staging()));
+        }
+    }
+
+    @Test void recoveryWriteFailureLeavesOriginalAndUsesMemory() throws Exception {
+        write(file(), "broken = ["); write(backup(), OLD);
+        var result = ConfigFile.load(spec, file(), 1, (from, to) -> { throw new IOException("read-only"); });
+        assertEquals(ConfigFile.Status.SAVE_FAILED, result.status());
+        assertEquals(9, valueA.get());
+        assertEquals("broken = [", Files.readString(file()));
+        assertEquals(OLD, Files.readString(backup()));
+        Files.delete(file()); Files.createDirectory(file());
+        assertEquals(ConfigFile.Status.INCOMPATIBLE, load().status());
+        assertTrue(Files.isDirectory(file()));
+        assertEquals(9, valueA.get());
+    }
+
+    @Test void corruptPrimaryAndBackupUseDefaults() throws Exception {
+        write(file(), "broken = ["); write(backup(), "also = [");
+        assertEquals(ConfigFile.Status.RECOVERED, load().status());
+        assertEquals(4, valueA.get());
+        assertEquals("broken = [", Files.readString(dir.resolve("config.toml.broken")));
+    }
+
+    @Test void newerVersionUsesDefaultsOrBackupInMemory() throws Exception {
         write(file(), "schema_version = 99\n");
         assertEquals(ConfigFile.Status.INCOMPATIBLE, load().status());
+        assertEquals(4, valueA.get());
         write(backup(), VALID);
         assertEquals(ConfigFile.Status.INCOMPATIBLE, load().status());
+        assertEquals(9, valueA.get());
         assertEquals("schema_version = 99\n", Files.readString(file()));
         assertEquals(VALID, Files.readString(backup()));
     }
 
     @Test void interruptedSaveUsesStagingWhenPrimaryAndBackupInvalid() throws Exception {
         write(file(), "broken = ["); write(backup(), "broken = ["); write(staging(), VALID);
-        assertEquals(ConfigFile.Status.USING_BACKUP, load().status());
+        assertEquals(ConfigFile.Status.RECOVERED, load().status());
         assertEquals(9, valueA.get()); assertEquals(VALID, Files.readString(staging()));
-        assertEquals("broken = [", Files.readString(file()));
+        assertEquals("broken = [", Files.readString(dir.resolve("config.toml.broken")));
+        assertTrue(Files.readString(file()).contains("value_a = 9"));
     }
 
     @Test void staleCurrentStagingDoesNotReplaceValidBackup() throws Exception {
@@ -349,7 +416,9 @@ class ConfigFileTest {
 
     @Test void unrelatedTemporaryFileIsNeverLoaded() throws Exception {
         write(file(), "broken = ["); write(dir.resolve("config.toml.abandoned.tmp"), VALID);
-        assertEquals(ConfigFile.Status.FAILED, load().status());
+        assertEquals(ConfigFile.Status.RECOVERED, load().status());
+        assertEquals(4, valueA.get());
+        assertEquals("broken = [", Files.readString(dir.resolve("config.toml.broken")));
     }
 
     @Test void invalidGiftSettingsCannotBeSilentlyReplacedByForgeDefaults() throws Exception {

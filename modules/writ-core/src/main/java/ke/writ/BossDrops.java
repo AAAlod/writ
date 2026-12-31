@@ -39,7 +39,7 @@ final class BossDrops {
         var credit = entity.getKillCredit();
         if (!(credit instanceof ServerPlayer player) || player instanceof FakePlayer || player.getServer() == null
                 || player.getServer().getPlayerList().getPlayer(player.getUUID()) != player) return;
-        var rewards = new Rewards();
+        var rewards = new Rewards(entity);
         if (shared) Presets.INSTANCE.samplePreset(snapshot, base, random)
                 .ifPresent(key -> rewards.deliver(player, Presets.INSTANCE.contractFor(snapshot, key)));
         for (var source : independent) rewards.deliver(player, Presets.INSTANCE.generate(snapshot, source, random));
@@ -47,8 +47,13 @@ final class BossDrops {
     }
 
     static final class Rewards {
-        private int received, dropped;
+        private final LivingEntity boss;
+        private int received, dropped, unconfirmed;
         private Component name;
+
+        Rewards(LivingEntity boss) {
+            this.boss = boss;
+        }
 
         void deliver(ServerPlayer player, ItemStack stack) {
             if (stack.isEmpty()) return;
@@ -57,8 +62,17 @@ final class BossDrops {
             if (stack.isEmpty()) {
                 received++;
             } else {
+                String preset = stack.hasTag() ? stack.getTag().getString("preset_id") : "";
+                ItemStack expected = stack.copy();
                 ItemEntity drop = player.drop(stack, false);
-                if (drop == null) return;
+                // Forge may return an ItemEntity even when its join was cancelled or its contents changed.
+                if (drop == null || !drop.isAddedToWorld() || drop.isRemoved() || !ItemStack.matches(expected, drop.getItem())
+                        || player.serverLevel().getEntity(drop.getUUID()) != drop) {
+                    unconfirmed++;
+                    Writ.LOG.warn("Unconfirmed Writ reward {} for player {} from {} ({}); no automatic retry",
+                            preset, player.getUUID(), ForgeRegistries.ENTITY_TYPES.getKey(boss.getType()), boss.getUUID());
+                    return;
+                }
                 glow(drop);
                 dropped++;
             }
@@ -66,12 +80,14 @@ final class BossDrops {
         }
 
         void notifyPlayer(ServerPlayer player) {
-            if (received + dropped == 0) return;
+            if (received + dropped + unconfirmed == 0) return;
             player.displayClientMessage(message(), true);
             if (received > 0) player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.35F, 1.5F);
         }
 
         private Component message() {
+            if (unconfirmed > 0)
+                return Component.translatable("writ.message.boss_unconfirmed", received, dropped, unconfirmed);
             if (received + dropped > 1) return Component.translatable("writ.message.boss_rewards", received, dropped);
             return Component.translatable(received > 0 ? "writ.message.boss_reward" : "writ.message.boss_dropped", name);
         }

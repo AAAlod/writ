@@ -214,7 +214,9 @@ final class DollFollowing {
 
     private static Villager target(ServerLevel level, ServerPlayer player, UUID id) {
         if (id == null || !player.isAlive() || player.isSpectator() || player.hasDisconnected()
-                || player.serverLevel() != level || !(level.getEntity(id) instanceof Villager villager)) return null;
+                || player.serverLevel() != level) return null;
+        Villager villager = Conversions.resolve(level, id);
+        if (villager == null) return null;
         double range = Writ.dollMaxFollowDistance();
         if (villager.getType() != EntityType.VILLAGER || !villager.isAlive() || villager.isBaby() || villager.isNoAi()
                 || villager.distanceToSqr(player) > range * range || ContractExemption.isActive(villager)) return null;

@@ -277,24 +277,31 @@ public final class RandomWritGameTests {
         h.succeed();
     }
     @GameTest(template = "empty", batch = "isolated_randomFullInventory")
-    public static void randomMultiChoiceFullInventoryDropsWrit(GameTestHelper h) {
-        var villager = farmer(h); var player = h.makeMockSurvivalPlayer();
-        for (int i = 0; i < player.getInventory().items.size(); i++) player.getInventory().items.set(i, new ItemStack(Items.COBBLESTONE, 64));
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Writ.RANDOM.get(), 2));
-        seedForChoice(villager, true);
-        MinecraftForge.EVENT_BUS.post(new PlayerInteractEvent.EntityInteract(player, InteractionHand.MAIN_HAND, villager));
-        h.assertTrue(player.getMainHandItem().getCount() == 1, "draw must consume exactly one random writ");
+    public static void randomFullInventoryCheckedBeforeRoll(GameTestHelper h) {
+        var villager = farmer(h);
+        int before = villager.getOffers().size();
+        var player = h.makeMockSurvivalPlayer();
+        for (int i = 0; i < 36; i++) player.getInventory().setItem(i, new ItemStack(Items.COBBLESTONE, 64));
+        for (var hand : InteractionHand.values()) {
+            for (boolean creative : new boolean[]{false, true}) {
+                int count = creative ? 1 : 2;
+                player.getAbilities().instabuild = creative;
+                player.setItemInHand(hand, new ItemStack(Writ.RANDOM.get(), count));
+                h.getLevel().getRandom().setSeed(123L);
+                MinecraftForge.EVENT_BUS.post(new PlayerInteractEvent.EntityInteract(player, hand, villager));
+                h.assertTrue(h.getLevel().getRandom().nextLong() == RandomSource.create(123L).nextLong(), "rejection rolled RNG");
+                h.assertTrue(player.getItemInHand(hand).is(Writ.RANDOM.get()) && player.getItemInHand(hand).getCount() == count
+                        && villager.getOffers().size() == before && !villager.getPersistentData().contains(Writ.ID), "full draw changed state");
+            }
+            player.getAbilities().instabuild = false;
+            player.setItemInHand(hand, new ItemStack(Writ.RANDOM.get()));
+            seedForChoice(villager, true);
+            MinecraftForge.EVENT_BUS.post(new PlayerInteractEvent.EntityInteract(player, hand, villager));
+            h.assertTrue(player.getItemInHand(hand).is(Writ.NORMAL.get()) && player.getItemInHand(hand).getCount() == 1,
+                    "single survival draw must reuse the original hand");
+        }
         var drops = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, player.getBoundingBox().inflate(4));
-        h.assertTrue(drops.stream().anyMatch(item -> item.getItem().is(Writ.NORMAL.get()) && item.getItem().getCount() == 1), "full inventory must drop the chosen writ");
-        drops.stream().filter(item -> item.getItem().is(Writ.NORMAL.get())).forEach(net.minecraft.world.entity.item.ItemEntity::discard);
-        player.getAbilities().instabuild = true;
-        seedForChoice(villager, true);
-        MinecraftForge.EVENT_BUS.post(new PlayerInteractEvent.EntityInteract(player, InteractionHand.MAIN_HAND, villager));
-        var creativeDrops = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
-                player.getBoundingBox().inflate(4), item -> item.isAlive() && item.getItem().is(Writ.NORMAL.get()));
-        h.assertTrue(player.getMainHandItem().is(Writ.RANDOM.get()) && player.getMainHandItem().getCount() == 1
-                && creativeDrops.size() == 1 && creativeDrops.get(0).getItem().getCount() == 1, "creative full draw");
-        creativeDrops.get(0).discard();
+        h.assertFalse(drops.stream().anyMatch(item -> item.getItem().is(Writ.NORMAL.get())), "full draw dropped a writ");
         h.succeed();
     }
     @GameTest(template = "empty")
@@ -406,6 +413,7 @@ public final class RandomWritGameTests {
         var pool = new PoolData.Pool(rarity, 1, "rarity", "R", "writ.rarity.r");
         var candidates = List.of(new LootRules.Candidate(presetId.toString(), rarity, 1));
         var snapshot = new Presets.Snapshot(Map.of(presetId, p), Set.of(), Map.of(rarity, pool), Map.of(), Map.of(), candidates, new ChaosSampler(List.of()), Set.of(), Map.of());
+        h.assertTrue(Presets.mayNeedSelection(snapshot, candidates), "variant draw needs storage");
         var random = RandomSource.create(987654L);
         for (int i = 0; i < 4000; i++) {
             var selected = Presets.INSTANCE.randomPreset(snapshot, id("minecraft:farmer"), random);
@@ -415,6 +423,9 @@ public final class RandomWritGameTests {
         h.assertTrue(Presets.INSTANCE.randomPreset(empty, id("minecraft:farmer"), random).isEmpty(), "empty snapshot must return empty offer");
         var restricted = preset(Set.of(), Set.of(id("minecraft:farmer")), Items.DIAMOND, List.of(), rarity);
         var restrictedSnapshot = new Presets.Snapshot(Map.of(presetId, restricted), Set.of(), Map.of(rarity, pool), Map.of(), Map.of(), candidates, new ChaosSampler(List.of()), Set.of(), Map.of());
+        var direct = Presets.randomCandidates(restrictedSnapshot, id("minecraft:farmer"));
+        h.assertTrue(direct.size() == 1 && !Presets.mayNeedSelection(restrictedSnapshot, direct)
+                && Presets.randomPreset(restrictedSnapshot, direct, random).isPresent(), "direct-only pool requires no slot");
         h.assertTrue(Presets.INSTANCE.randomPreset(restrictedSnapshot, id("minecraft:mason"), random).isEmpty(), "mismatched profession must return empty offer");
         h.succeed();
     }

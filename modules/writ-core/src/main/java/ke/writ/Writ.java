@@ -143,13 +143,17 @@ public final class Writ {
                 invalidGiftConfig = true;
                 LOG.error("{} Hero gift replacement disabled until restart.", loaded.message());
             }
-            case INCOMPATIBLE -> throw new IllegalStateException("Writ config " + configPath + " is newer than this Writ version: " + loaded.message());
-            case FAILED -> throw new IllegalStateException("Cannot load Writ config " + configPath + ": " + loaded.message());
             case CREATED, UPGRADED, CORRECTED -> LOG.info("Writ config {}: {} ({})", configPath, loaded.status(), loaded.message());
-            case SAVE_FAILED, BACKUP_FAILED, USING_BACKUP -> LOG.warn("Writ config {}: {} ({})", configPath, loaded.status(), loaded.message());
+            case SAVE_FAILED, BACKUP_FAILED, RECOVERED, INCOMPATIBLE, FAILED -> LOG.warn("Writ config {}: {} ({})", configPath, loaded.status(), loaded.message());
             case LOADED -> LOG.debug("Writ config {}: {}", configPath, loaded.message());
         }
-        applyConfig();
+        try {
+            applyConfig();
+        } catch (RuntimeException invalid) {
+            LOG.error("Could not apply Writ settings from {}. Using defaults in memory.", configPath, invalid);
+            ConfigFile.defaults(CONFIG, invalid.toString());
+            applyConfig();
+        }
         VariantNet.register();
         DollInput.register();
         ITEMS.register(bus); TABS.register(bus); LOOT_MODIFIERS.register(bus);
@@ -159,6 +163,7 @@ public final class Writ {
         MinecraftForge.EVENT_BUS.register(new ContainerPayments());
         MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, StitchedDollItem::interact);
         MinecraftForge.EVENT_BUS.register(DOLL_FOLLOWING);
+        MinecraftForge.EVENT_BUS.register(Conversions.class);
     }
     static int dollMaxFollowDistance() { return DOLL_MAX_FOLLOW_DISTANCE.get(); }
 
@@ -194,7 +199,9 @@ public final class Writ {
         Presets.INSTANCE.stopMode();
         heroGiftParams = new HeroGiftParams(false, 0, 0, false);
     }
-    @SubscribeEvent public void syncRecipeBook(OnDatapackSyncEvent event) {
+    @SubscribeEvent public void syncDatapacks(OnDatapackSyncEvent event) {
+        // A full sync follows successful reload. A single player's login must not dismiss anyone's screen.
+        if (event.getPlayer() == null) VariantNet.closeStaleSessions(Presets.INSTANCE.currentSnapshot());
         // Vanilla sends the recipe definitions and then the initial known-recipe book after this event.
         if (Presets.INSTANCE.activeMode() != ObtainMode.CRAFT_9) return;
         var manager = event.getPlayerList().getServer().getRecipeManager();
@@ -221,6 +228,8 @@ public final class Writ {
 
     static void sign(Player player, Villager v, ItemStack stack, InteractionHand hand) {
         if (player.isSpectator()) return;
+        if (!v.isAlive()) { message(player, "villager.dead"); return; }
+        if (!player.isAlive()) { message(player, "player_dead"); return; }
         if (ContractExemption.isActive(v)) {
             refuse(player, v, Component.translatable("writ.message.contract_exempt"));
             return;
@@ -243,13 +252,23 @@ public final class Writ {
         if (random) {
             Presets.Snapshot snapshot = Presets.INSTANCE.currentSnapshot();
             ResourceLocation professionId = BuiltInRegistries.VILLAGER_PROFESSION.getKey(profession);
-            Optional<String> selected = Presets.INSTANCE.randomPreset(snapshot, professionId, v.level().getRandom());
+            var candidates = Presets.randomCandidates(snapshot, professionId);
+            Inventory inventory = player.getInventory();
+            int slot = inventory.getFreeSlot();
+            if (!player.getAbilities().instabuild && stack.getCount() == 1)
+                slot = hand == InteractionHand.MAIN_HAND ? inventory.selected : Inventory.SLOT_OFFHAND;
+            // Check every eligible outcome before rolling. Refusing only after a draw would bias retries.
+            if (slot < 0 && Presets.mayNeedSelection(snapshot, candidates)) {
+                message(player, "random.needs_slot");
+                return;
+            }
+            Optional<String> selected = Presets.randomPreset(snapshot, candidates, v.level().getRandom());
             if (selected.isEmpty()) { message(player, "random.empty_pool"); return; }
             Presets.Preset preset = snapshot.presets().get(ResourceLocation.tryParse(selected.get()));
             if (!preset.variants().isEmpty()) {
                 ItemStack contract = Presets.INSTANCE.contractFor(snapshot, selected.get());
                 if (contract.isEmpty()) { message(player, "random.empty_pool"); return; }
-                storeRandomDraw(player, v, hand, stack, contract);
+                storeRandomDraw(player, v, slot, stack, contract);
                 return;
             }
             offer = Presets.offerFor(preset, null);
@@ -274,23 +293,14 @@ public final class Writ {
         v.level().broadcastEntityEvent(v, (byte) 14);
         player.displayClientMessage(Component.translatable("writ.message.success", Texts.trade(offer)), true);
     }
-    private static void storeRandomDraw(Player player, Villager villager, InteractionHand hand,
+    private static void storeRandomDraw(Player player, Villager villager, int slot,
                                         ItemStack random, ItemStack contract) {
         Inventory inventory = player.getInventory();
-        boolean consume = !player.getAbilities().instabuild;
-        int slot = inventory.getFreeSlot();
-        if (consume && random.getCount() == 1) {
-            slot = hand == InteractionHand.MAIN_HAND ? inventory.selected : Inventory.SLOT_OFFHAND;
-        }
-        if (consume) random.shrink(1);
-        if (slot >= 0) {
-            inventory.setItem(slot, contract);
-            if (player instanceof ServerPlayer serverPlayer && serverPlayer.connection != null
-                    && VariantNet.openRandom(serverPlayer, slot, contract, villager)) return;
-        } else {
-            WritInventory.insert(inventory, contract);
-            if (!contract.isEmpty()) player.drop(contract, false);
-        }
+        if (!player.getAbilities().instabuild) random.shrink(1);
+        inventory.setItem(slot, contract);
+        inventory.setChanged();
+        if (player instanceof ServerPlayer serverPlayer && serverPlayer.connection != null
+                && VariantNet.openRandom(serverPlayer, slot, contract, villager)) return;
         message(player, "random.choose");
     }
 

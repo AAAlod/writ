@@ -15,7 +15,11 @@ final class ChaosPools {
         var resultExcluded = resolve(List.of("#writ:chaos_result_exclusions"), resolver, warnings);
         var payment = paymentAllow == null ? new HashSet<>(all) : resolve(paymentAllow, resolver, warnings);
         var result = resultAllow == null ? new HashSet<>(all) : resolve(resultAllow, resolver, warnings);
-        payment.retainAll(all); result.retainAll(all);
+        if (paymentAllow != null || resultAllow != null) {
+            var registered = new HashSet<>(all);
+            if (paymentAllow != null) payment.retainAll(registered);
+            if (resultAllow != null) result.retainAll(registered);
+        }
         var policy = new LinkedHashMap<String, Set<String>>();
         policy.put("hard", ChaosSampler.HARD_DENY);
         policy.put("exclude", Set.copyOf(excluded));

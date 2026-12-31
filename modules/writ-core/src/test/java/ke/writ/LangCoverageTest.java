@@ -80,7 +80,8 @@ class LangCoverageTest {
         var keys = english.keySet().stream()
                 .filter(key -> key.startsWith("writ.gui.") || key.startsWith("writ.message.variant.")
                         || key.startsWith("writ.command.") && !key.startsWith("writ.command.exemption.")
-                        || Set.of("writ.message.boss_rewards", "writ.message.preset_conditions",
+                        || Set.of("writ.message.villager.dead", "writ.message.player_dead", "writ.message.random.needs_slot",
+                                "writ.message.boss_unconfirmed", "writ.message.boss_rewards", "writ.message.preset_conditions",
                                 "writ.message.preset_disabled", "writ.message.result_blocked").contains(key))
                 .toList();
         assertEquals(13, files(LANG, ".json").size());

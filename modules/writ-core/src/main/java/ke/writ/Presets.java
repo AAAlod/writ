@@ -228,7 +228,6 @@ final class Presets {
         Writ.LOG.info("Contract rolls by target: chest shared={}, independent={}, boss shared={}, independent={}",
                 chests.enabled().size(), chests.independentCount(), entities.enabled().size(), entities.independentCount());
         snapshot = next;
-        if (this == INSTANCE) VariantNet.discardSessions();
         resourcesReady = true;
     }
     synchronized void startMode(ObtainMode startMode) {
@@ -303,7 +302,12 @@ final class Presets {
         return randomCandidates(snapshot, Set.of(profession));
     }
     Optional<String> randomPreset(Snapshot snapshot, ResourceLocation profession, RandomSource random) {
-        List<LootRules.Candidate> candidates = randomCandidates(snapshot, profession);
+        return randomPreset(snapshot, randomCandidates(snapshot, profession), random);
+    }
+    static boolean mayNeedSelection(Snapshot snapshot, List<LootRules.Candidate> candidates) {
+        return candidates.stream().anyMatch(c -> !snapshot.presets().get(ResourceLocation.parse(c.id())).variants().isEmpty());
+    }
+    static Optional<String> randomPreset(Snapshot snapshot, List<LootRules.Candidate> candidates, RandomSource random) {
         if (candidates.isEmpty()) return Optional.empty();
         return LootRules.select(candidates, snapshot.rarities(), Map.of(), bound -> uniform(random, bound));
     }

@@ -56,7 +56,7 @@ Among the many everyday trades in this pool are **Log Supply**, **Sapling Supply
 
 Killing the Elder Guardian, Ender Dragon, Warden or Wither has a 30% chance (with the built-in data) to award a trade writ to the player credited with the kill:
 
-- The player sees the writ’s name and hears a sound when it enters their inventory. If the inventory is full, the writ drops at their feet and glows for 10 seconds.
+- The player sees the writ’s name and hears a sound when it enters their inventory. If the inventory is full, the writ drops at their feet and glows for 10 seconds. If another mod intercepts a drop, Writ reports any unconfirmed rewards separately and logs the details. It does not issue replacements automatically, to avoid duplicates.
 - With the built-in data, each boss awards at most one writ. Datapacks can add rewards through independent sources.
 - Only a real, online player can receive it. Kills credited to "fake players" from automation mods award nothing.
 - Nothing is awarded when the `doMobLoot` game rule is `false`.
@@ -101,6 +101,7 @@ Added trades are saved with the villager and restock under the usual vanilla rul
 
 | Condition | Message if it fails |
 |---|---|
+| Alive | "This villager has died and cannot sign a writ." |
 | Adult | "This villager is too young to sign a writ" |
 | Has a profession | "This villager needs a profession first" |
 | Not a nitwit | "Nitwits don't trade" |
@@ -169,7 +170,7 @@ Some trade writs offer several versions of one trade. *Terracotta Supply* offers
 
 Hold the writ and use it while looking at **empty space** to open the trade selector. Scroll the list or search by option name, choice ID, or the name or ID of an item in the trade. Click an option to preview its payments and result on the parchment. Searching keeps your selection. You cannot save while the results are empty. Click the wax seal to save, or press Enter when the search field is unfocused. Press Esc to close without saving. The inventory key (E by default) also closes the screen while the search field is unfocused.
 
-When trade settings differ, hover over a choice to compare uses per restock, villager XP per trade and price multiplier. Reopen the selector after a server datapack reload before confirming.
+When trade settings differ, hover over a choice to compare uses per restock, villager XP per trade and price multiplier. After a successful server datapack reload, the old selector closes and prompts you to reopen it. You keep any trade writ you already drew. Older clients receive the prompt and need to close the old selector manually.
 
 A choice applies to the **whole stack** in your hand. To set different choices, split the stack first. Writs with different choices do not stack.
 
@@ -182,7 +183,8 @@ When a random writ is used on an eligible villager, the server draws one preset 
 - Only trades the villager's profession can sign are considered.
 - Lower tiers are generally more likely. The draw uses global tier weights (defaults: N 45, R 35, SR 14, SSR 5, UR 1), not structure drop chances. Tiers without eligible candidates are skipped, so these weights are not fixed percentages.
 - Boss-exclusive trades and trades that sell writs (such as Chaos Writ Unlock) are never drawn.
-- If the preset has one valid choice, the villager signs it immediately. For multiple choices, the draw immediately turns the random writ into a trade writ in Survival and opens the selector. Confirming saves the selection and attempts to sign with the original villager. Closing the screen or a failed signing attempt leaves you with the generated trade writ, not the original random writ. You can use it with any eligible villager later. If the selector cannot open, for example because a full inventory has no slot for the result, pick up or find the resulting writ and use it manually. The number of choices does not affect the preset's chance.
+- A full inventory is fine if every eligible trade can be signed directly. If any trade requires a choice, leave one slot free before drawing, including in Creative. In Survival, the last random writ in your hand frees its own slot. If there is no room, Writ prompts you before drawing and leaves your writ untouched.
+- A preset with one valid choice is signed immediately. For multiple choices, the draw turns the random writ into a trade writ in Survival and opens the selector. Confirming saves your choice and attempts to sign with the original villager. If you close the screen, the villager dies or signing fails, you keep the generated trade writ for use with any eligible villager. The number of choices does not affect the preset's chance.
 
 If nothing fits the villager, it refuses with "No random trades are available; please tell an administrator", and the writ is kept. Random writs count toward the same limit as trade writs. The exact rules are in the [Datapack Reference](datapacks.md#random-writ-candidates).
 
@@ -216,6 +218,7 @@ A witch has a 1% chance to drop an unbound Stitched Doll (Looting does not chang
 - **Following:** Hold a bound doll to guide its villager back within three blocks.
 - **Move order:** Without sneaking, hold the bound doll and right-click once (aim at open air to avoid other interactions) to send the villager to your current foot position, not the block under your crosshair. Holding the button does not keep updating the destination. Step aside if needed to make room. Normal interactions such as opening doors and trading take priority. Once the villager arrives, it resumes following if you are still holding the doll. If another player already issued an active move order for that villager, wait until it finishes before clicking again.
 - **Feedback and protection:** The villager glows while guided and stops when you put the doll away. Writ Exemption blocks both binding and following.
+- A doll stays bound to the same individual if the villager becomes a zombie villager or a witch. Guidance resumes once the target is a villager again and meets the usual conditions.
 
 ### Resonance Focus
 
@@ -228,6 +231,8 @@ Craft a Resonance Focus at a crafting table. Picking up an emerald unlocks the r
 | Leather | Empty | Empty |
 
 Use an unbound focus in the air or on a creature to bind it to yourself. This first use only binds it; after that, only you can use it to apply **Writ Exemption** to a creature. Armor stands keep their normal interaction. Exempt villagers refuse new writs and doll binding or guidance while keeping their existing trades. Exempt creatures are protected against [tool lightning](#lightning-tools); ordinary damage and natural lightning follow their usual rules.
+
+One-to-one conversions preserve the owner and expiration time of Writ Exemption. The timer keeps running during zombification. Offspring and creatures produced by splitting do not inherit the exemption. Conversions from other mods need to fire the Forge living conversion event for automatic inheritance.
 
 Sneak-use the focus to remove an exemption you applied. Exemptions are tied to your player identity, not the item. If you lose the focus, bind a replacement and sneak-use it to remove your exemption. Server operators can clear an exemption with `/writ exemption clear <target>`, where the target must resolve to one living entity (for example, `/writ exemption clear @e[type=minecraft:villager,sort=nearest,limit=1]`).
 
@@ -367,27 +372,27 @@ Writ 1.0.0 used a per-world `serverconfig/writ-server.toml` (and `defaultconfigs
 
 ### When the file is rewritten
 
-Writ leaves the file untouched on a normal start. It writes the file only when:
+Writ leaves a valid, complete config unchanged on a normal start. It may write to the file in the following cases.
 
-- the file does not exist yet (it is created with defaults);
-- a regular setting outside the exceptions below is missing or out of range (it is corrected and saved);
-- a newer Writ version changes the file format. The previous file is kept as `writ-common.toml.bak` first.
+- Writ creates defaults on first start. Missing or damaged files follow the recovery rules below.
+- Writ corrects and saves missing or out-of-range settings, with the exception for gifts described below.
+- When a new Writ version changes the format, Writ saves the previous file as `writ-common.toml.bak`.
 
-Edits that only change comments are never overwritten.
+Edits to comments alone do not trigger a rewrite if the file still contains recognized settings.
 
 **Gift settings are protected.** If `[hero_gifts]` has the wrong structure, `enabled` is not a boolean, or either rate is not an integer from 0 to 100, Writ leaves the file unchanged and disables gift replacement. Two valid rates totaling more than 100 also disable replacement. Check the log, correct the file and restart the game or dedicated server process. Reloading datapacks alone will not apply the fix.
 
 ### Backups and recovery
 
-Writ preserves existing settings instead of silently creating defaults when the main config or its recovery files cannot be used. The following cases describe startup behavior:
+If `writ-common.toml` has a problem, Writ logs the settings source and continues startup. Recovery uses a usable `.bak` first, then `.bak.tmp`, then defaults. Both backup files are preserved during recovery.
 
 | Situation | What Writ does | What to do |
 |---|---|---|
-| The file cannot be read (for example, broken TOML), but `.bak` or `.bak.tmp` is usable | Starts with the backup's settings in memory, leaves the broken file as it is, and logs a warning | Fix or replace `writ-common.toml`, then restart |
-| The file is missing, but a usable `.bak` or `.bak.tmp` exists | Starts with the backup's settings in memory without creating the missing main file, and logs a warning | Copy the backup to `writ-common.toml`, or move the backups aside to get a fresh default file |
-| The main file is unreadable and no recovery file is usable, or the main file is missing and all existing recovery files are unusable | Refuses to start | Keep copies first. Restore a working recovery file, or move aside the broken config and unusable recovery files to create defaults |
-| The file is missing and no `.bak` or `.bak.tmp` exists | Creates a new file with defaults | Nothing; adjust the settings as needed |
-| The main file has a newer `schema_version`, or the main file is missing and no usable backup exists but a recovery file has a newer schema | Refuses to start rather than creating defaults (a newer main file never falls back to an older backup) | Use a matching Writ version, or restore an older backup yourself |
+| Empty file, only whitespace or comments, or invalid TOML | Saves the original as `writ-common.toml.broken` with a numeric suffix if needed, then rebuilds the main file | Check the log and recovered settings, especially signing limits |
+| Missing main file with a usable backup | Restores the main file from the backup | Check the restored settings |
+| Valid TOML with no recognized Writ settings, a newer schema, or an unreadable main file | Leaves the file intact and uses a compatible backup or defaults in memory | Check file ownership, version and permissions |
+| Missing main file with no usable backup | Uses defaults in memory if a backup is incompatible or unrecognized. Otherwise creates a default file | Check backups and logs |
+| Unable to preserve the original or save the main file | Keeps the original and uses recovered settings in memory | Check permissions and disk space, then restart |
 
 `writ-common.toml.bak.tmp` is an interrupted backup. If the main config is usable, Writ can promote a usable staged backup when `.bak` is absent, discard an identical duplicate, or preserve a different staged backup as `.bak.tmp.orphan` (with a numeric suffix if needed). It never overwrites an existing valid backup with a different staged file; if the existing backup is unusable or recovery cannot be resolved, check the log before moving any files.
 
@@ -462,7 +467,7 @@ The server is in `TRADE` mode. Look for Chaos Writ Unlock writs in dungeons inst
 **A chaos trade asks for something I can't get.**
 Chaos trades can include unobtainable items. The server owner can exclude them in the chaos configuration.
 
-**The game or server refuses to start with a Writ config error.**
+**Why did Writ start with a backup or default settings?**
 See [Backups and recovery](#backups-and-recovery).
 
 **My Stitched Doll won't bind or guide its villager.**
@@ -485,5 +490,5 @@ The Lightning Crystal deals direct backlash; craft a Lightning Staff to avoid it
 - Only the vanilla villager accepts writs. Wandering traders and villager-like entities from other mods are not supported. Professions added by other mods are recognized. Profession-restricted built-in writs target vanilla professions; unrestricted writs can also be signed by eligible villagers with modded professions.
 - Chaos trades can draw eligible items from any installed mod, including creative-only and technical items.
 - Behavior with mods that reroll, reset or replace villager trades, or that change how structure chests generate loot (for example per-player loot mods), has not been verified.
-- What happens to added trades and writ counts when a villager is turned into a zombie villager and cured has not been verified.
+- Zombifying and curing a villager preserves existing trades and both normal and chaos writ counts. The individual and combined limits still apply. Counts already lost in an older save cannot be reconstructed from the trade list.
 - All built-in drop chances, prices and limits are starting values and may be tuned in later versions.

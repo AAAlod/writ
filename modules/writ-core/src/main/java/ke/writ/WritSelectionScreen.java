@@ -39,6 +39,10 @@ final class WritSelectionScreen extends Screen {
         this.scroll = Math.min(selected, maxScroll(choices));
     }
 
+    boolean matches(UUID token) {
+        return session.equals(token);
+    }
+
     @Override protected void init() {
         left = (width - WIDTH) / 2;
         top = (height - HEIGHT) / 2;

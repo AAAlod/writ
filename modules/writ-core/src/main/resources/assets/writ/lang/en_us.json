@@ -1,5 +1,6 @@
 {
   "writ.message.boss_dropped": "Inventory full. %s dropped at your feet.",
+  "writ.message.boss_unconfirmed": "Boss rewards · %s received, %s dropped at your feet, %s unconfirmed.",
   "writ.message.boss_rewards": "Boss rewards: %s writs received, %s dropped at your feet.",
   "writ.message.boss_reward": "Boss reward: %s",
   "writ.message.doll_bound": "Doll bound to %1$s",
@@ -63,6 +64,8 @@
   "writ.trade.list_separator": ", ",
   "writ.message.success": "Trade added: %s",
   "writ.message.other_merchant": "Only villagers can sign writs",
+  "writ.message.villager.dead": "This villager has died and cannot sign a writ.",
+  "writ.message.player_dead": "You cannot sign a writ while dead.",
   "writ.message.villager.baby": "This villager is too young to sign a writ",
   "writ.message.villager.unemployed": "This villager needs a profession first",
   "writ.message.villager.nitwit": "Nitwits don't trade",
@@ -83,6 +86,7 @@
   "writ.message.invalid_data": "This villager's writ record is damaged; please tell an administrator",
   "writ.message.empty_pool": "No chaos trades are available; please tell an administrator",
   "writ.message.random.empty_pool": "No random trades are available; please tell an administrator",
+  "writ.message.random.needs_slot": "Free an inventory slot before using a random writ.",
   "writ.message.random.choose": "Choose an option on your new writ, then sign it with a villager",
   "writ.message.container_refund": "The contents of the container you paid with were returned to you",
   "writ.message.variant.switched": "Choice: %s (%s/%s)",

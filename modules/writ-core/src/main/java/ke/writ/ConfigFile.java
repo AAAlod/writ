@@ -1,6 +1,7 @@
 package ke.writ;
 
 import com.electronwill.nightconfig.core.CommentedConfig;
+import com.electronwill.nightconfig.core.UnmodifiableConfig;
 import com.electronwill.nightconfig.toml.TomlParser;
 import com.electronwill.nightconfig.toml.TomlWriter;
 import java.io.IOException;
@@ -17,7 +18,7 @@ import net.minecraftforge.common.ForgeConfigSpec;
 
 /** Loads one standalone config; never passes a file-backed config to Forge. */
 final class ConfigFile {
-    enum Status { CREATED, LOADED, UPGRADED, CORRECTED, SAVE_FAILED, BACKUP_FAILED, USING_BACKUP, INVALID_GIFTS, INCOMPATIBLE, FAILED }
+    enum Status { CREATED, LOADED, UPGRADED, CORRECTED, SAVE_FAILED, BACKUP_FAILED, RECOVERED, INVALID_GIFTS, INCOMPATIBLE, FAILED }
     record LoadResult(CommentedConfig config, Status status, String message) { }
 
     @FunctionalInterface
@@ -40,58 +41,14 @@ final class ConfigFile {
         try {
             if (currentSchemaVersion < 0 || !spec.getSpec().contains("schema_version"))
                 return new LoadResult(null, Status.FAILED, "Spec must define schema_version and version must be nonnegative");
-            boolean exists = Files.exists(target, LinkOption.NOFOLLOW_LINKS);
-            if (!exists && !Files.notExists(target, LinkOption.NOFOLLOW_LINKS))
-                return new LoadResult(null, Status.FAILED, "Cannot determine whether config exists: " + target);
-            CommentedConfig staged = readUsable(staging, currentSchemaVersion);
-            CommentedConfig config;
-            byte[] original = null;
-            Path recoverySource = null;
-            if (exists) {
-                try {
-                    original = Files.readAllBytes(target);
-                    config = parseUsable(original, currentSchemaVersion);
-                } catch (VersionTooNewException tooNew) {
-                    return new LoadResult(null, Status.INCOMPATIBLE,
-                            "Config " + target + " has a newer schema_version; refusing to fall back to an older backup");
-                } catch (Exception primaryError) {
-                    config = readUsable(backup, currentSchemaVersion);
-                    if (config != null) recoverySource = backup;
-                    else {
-                        config = staged;
-                        if (config != null) recoverySource = staging;
-                    }
-                    if (config == null) return new LoadResult(null, Status.FAILED, "Cannot read config or a usable backup: " + primaryError);
-                }
-            } else {
-                config = readUsable(backup, currentSchemaVersion);
-                if (config != null) recoverySource = backup;
-                else {
-                    config = staged;
-                    if (config != null) recoverySource = staging;
-                }
-                if (config == null) {
-                    boolean backupAbsent = Files.notExists(backup, LinkOption.NOFOLLOW_LINKS);
-                    boolean stagingAbsent = Files.notExists(staging, LinkOption.NOFOLLOW_LINKS);
-                    if (!backupAbsent || !stagingAbsent) {
-                        for (Path candidate : new Path[] { backup, staging }) {
-                            if (Files.notExists(candidate, LinkOption.NOFOLLOW_LINKS)) continue;
-                            try {
-                                parseUsable(Files.readAllBytes(candidate), currentSchemaVersion);
-                            } catch (VersionTooNewException tooNew) {
-                                return new LoadResult(null, Status.INCOMPATIBLE,
-                                        "Config " + target + " is missing and " + candidate
-                                                + " has a newer schema_version; refusing to create defaults");
-                            } catch (Exception ignored) { }
-                        }
-                        return new LoadResult(null, Status.FAILED,
-                                "Config " + target + " is missing and existing recovery file(s) are unusable: "
-                                        + backup + ", " + staging + "; restore or check them and restart");
-                    }
-                    config = CommentedConfig.inMemory();
-                }
-            }
+            Input primary = read(spec, target, currentSchemaVersion);
+            Input saved = read(spec, backup, currentSchemaVersion);
+            Input pending = read(spec, staging, currentSchemaVersion);
+            if (primary.kind() != Kind.USABLE)
+                return recover(spec, currentSchemaVersion, primary, saved, pending, move);
 
+            CommentedConfig config = primary.config();
+            byte[] original = primary.bytes();
             // Remember malformed values before Forge can silently clamp them or substitute defaults.
             String giftError = spec.getSpec().contains("hero_gifts") ? giftError(config) : null;
             int version = version(config);
@@ -106,20 +63,16 @@ final class ConfigFile {
             if (!spec.isCorrect(config) || version(config) != currentSchemaVersion)
                 return new LoadResult(config, Status.FAILED, "Spec does not accept current schema_version");
             if (giftError != null)
-                return new LoadResult(config, Status.INVALID_GIFTS, giftError + " in "
-                        + (recoverySource == null ? target : recoverySource) + ". File left unchanged.");
-            if (recoverySource != null)
-                return new LoadResult(config, Status.USING_BACKUP,
-                        "Using " + recoverySource + " in memory; " + target + " left unchanged");
+                return new LoadResult(config, Status.INVALID_GIFTS, giftError + " in " + target + ". File left unchanged.");
 
             Path isolatedStaging = null;
-            if (staged != null) {
+            if (pending.usableBackup(spec)) {
                 try {
-                    CommentedConfig backupConfig = readUsable(backup, currentSchemaVersion);
+                    boolean usable = saved.usableBackup(spec);
                     boolean backupExists = Files.exists(backup, LinkOption.NOFOLLOW_LINKS);
-                    if (backupConfig != null && Files.mismatch(staging, backup) == -1) {
+                    if (usable && Files.mismatch(staging, backup) == -1) {
                         Files.delete(staging);
-                    } else if (backupConfig != null) {
+                    } else if (usable) {
                         isolatedStaging = quarantine(staging);
                     } else if (backupExists) {
                         return new LoadResult(config, Status.BACKUP_FAILED,
@@ -131,7 +84,7 @@ final class ConfigFile {
                     return new LoadResult(config, Status.BACKUP_FAILED, "Could not resolve staging: " + e);
                 }
             }
-            boolean shouldSave = !exists || schemaUpgrade || valueCorrections.get() > 0;
+            boolean shouldSave = schemaUpgrade || valueCorrections.get() > 0;
             if (!shouldSave) return isolatedStaging == null
                     ? new LoadResult(config, Status.LOADED, "Loaded without changes")
                     : new LoadResult(config, Status.BACKUP_FAILED,
@@ -142,14 +95,12 @@ final class ConfigFile {
             Path temporary = null;
             boolean stagedHere = false;
             boolean committed = false;
-            boolean backupNeeded = exists && schemaUpgrade;
+            boolean backupNeeded = schemaUpgrade;
+            if (backupNeeded && saved.kind() == Kind.INCOMPATIBLE)
+                return new LoadResult(config, Status.BACKUP_FAILED, "Preserving incompatible backup " + backup);
             try {
                 Files.createDirectories(target.getParent());
-                temporary = Files.createTempFile(target.getParent(), target.getFileName() + ".", ".tmp");
-                byte[] output = new TomlWriter().writeToString(config).getBytes(StandardCharsets.UTF_8);
-                writeForced(temporary, output, false);
-                CommentedConfig checked = parseUsable(Files.readAllBytes(temporary), currentSchemaVersion);
-                if (version(checked) != currentSchemaVersion || !spec.isCorrect(checked)) throw new IOException("Written config failed validation");
+                temporary = verifiedTemporary(spec, target, config, currentSchemaVersion);
                 if (backupNeeded) {
                     writeForced(staging, original, true);
                     stagedHere = true;
@@ -170,7 +121,7 @@ final class ConfigFile {
                                 ? "Config saved and schema upgraded; unverified staging isolated at " + isolatedStaging
                                         + "; the isolated staging did not replace .bak; the normal upgrade updated .bak."
                                 : "Saved config; unverified staging isolated at " + isolatedStaging + "; .bak unchanged.");
-                return new LoadResult(config, !exists ? Status.CREATED : schemaUpgrade ? Status.UPGRADED : Status.CORRECTED, "Saved config");
+                return new LoadResult(config, schemaUpgrade ? Status.UPGRADED : Status.CORRECTED, "Saved config");
             } catch (Exception e) {
                 return new LoadResult(config, Status.SAVE_FAILED, "Could not save config: " + e);
             } finally {
@@ -178,7 +129,7 @@ final class ConfigFile {
                 if (stagedHere && !committed) try { Files.deleteIfExists(staging); } catch (IOException ignored) { }
             }
         } catch (Exception e) {
-            return new LoadResult(null, Status.FAILED, "Cannot load config: " + e);
+            return defaults(spec, "Cannot load " + target + ": " + e);
         }
     }
 
@@ -223,16 +174,121 @@ final class ConfigFile {
         }
     }
 
-    private static CommentedConfig readUsable(Path path, int current) {
-        try { return parseUsable(Files.readAllBytes(path), current); }
-        catch (Exception ignored) { return null; }
+    private enum Kind { MISSING, DAMAGED, UNREADABLE, INCOMPATIBLE, USABLE }
+
+    private record Input(Path path, Kind kind, byte[] bytes, CommentedConfig config, String reason) {
+        boolean usableBackup(ForgeConfigSpec spec) {
+            return kind == Kind.USABLE && (!spec.getSpec().contains("hero_gifts") || giftError(config) == null);
+        }
     }
 
-    private static CommentedConfig parseUsable(byte[] bytes, int current) throws IOException {
-        String text = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
-        CommentedConfig config = new TomlParser().parse(text);
-        if (version(config) > current) throw new VersionTooNewException("schema_version is newer than supported");
-        return config;
+    private static Input read(ForgeConfigSpec spec, Path path, int current) {
+        byte[] bytes;
+        try {
+            if (Files.notExists(path, LinkOption.NOFOLLOW_LINKS))
+                return new Input(path, Kind.MISSING, null, null, "missing");
+            bytes = Files.readAllBytes(path);
+        } catch (Exception e) {
+            return new Input(path, Kind.UNREADABLE, null, null, e.toString());
+        }
+        CommentedConfig config;
+        try {
+            String text = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
+            if (text.startsWith("\uFEFF")) text = text.substring(1);
+            if (text.lines().allMatch(line -> line.isBlank() || line.stripLeading().startsWith("#")))
+                return new Input(path, Kind.DAMAGED, bytes, null, "empty config");
+            // NightConfig requires a final newline after a table header, even for a valid empty table.
+            config = new TomlParser().parse(text + "\n");
+        } catch (Exception e) {
+            return new Input(path, Kind.DAMAGED, bytes, null, e.toString());
+        }
+        try {
+            if (version(config) > current)
+                return new Input(path, Kind.INCOMPATIBLE, bytes, null, "newer schema_version");
+            if (!hasSetting(spec.getSpec(), config))
+                return new Input(path, Kind.INCOMPATIBLE, bytes, null, "no recognized Writ setting");
+        } catch (IOException e) {
+            return new Input(path, Kind.INCOMPATIBLE, bytes, null, e.getMessage());
+        }
+        return new Input(path, Kind.USABLE, bytes, config, "recognized");
+    }
+
+    // A version key, an empty table or a known section with only foreign keys is not proof of ownership.
+    private static boolean hasSetting(UnmodifiableConfig spec, UnmodifiableConfig config) {
+        for (var entry : spec.entrySet()) {
+            String key = entry.getKey();
+            if (key.equals("schema_version") || !config.valueMap().containsKey(key)) continue;
+            if (!(entry.getValue() instanceof UnmodifiableConfig table)) return true;
+            if (config.valueMap().get(key) instanceof UnmodifiableConfig values && hasSetting(table, values)) return true;
+        }
+        return false;
+    }
+
+    static LoadResult defaults(ForgeConfigSpec spec, String reason) {
+        var config = CommentedConfig.inMemory();
+        spec.correct(config);
+        spec.setConfig(config);
+        return new LoadResult(config, Status.FAILED, reason + ". Using defaults in memory.");
+    }
+
+    private static LoadResult recover(ForgeConfigSpec spec, int current, Input primary, Input saved, Input pending, AtomicMove move) {
+        Input source = saved.usableBackup(spec) ? saved : pending.usableBackup(spec) ? pending : null;
+        CommentedConfig config = source == null ? CommentedConfig.inMemory() : source.config();
+        spec.correct(config);
+        config.set("schema_version", current);
+        spec.setConfig(config);
+        Path target = primary.path();
+        boolean first = primary.kind() == Kind.MISSING && saved.kind() == Kind.MISSING && pending.kind() == Kind.MISSING;
+        String reason = target + " (" + primary.reason() + "), " + saved.path() + " (" + saved.reason() + "), "
+                + pending.path() + " (" + pending.reason() + "). Using " + (source == null ? "defaults" : source.path());
+        if (primary.kind() == Kind.INCOMPATIBLE || primary.kind() == Kind.UNREADABLE
+                || (primary.kind() == Kind.MISSING && source == null
+                && (saved.kind() == Kind.INCOMPATIBLE || pending.kind() == Kind.INCOMPATIBLE))) {
+            return new LoadResult(config, Status.INCOMPATIBLE, reason + " in memory. Files left unchanged.");
+        }
+
+        // Recovery never rotates .bak or consumes .bak.tmp. Preserve the original before replacing it.
+        Path temporary = null;
+        try {
+            Files.createDirectories(target.getParent());
+            temporary = verifiedTemporary(spec, target, config, current);
+            if (primary.kind() == Kind.DAMAGED) {
+                Path broken = preserveBroken(target, primary.bytes());
+                reason += ". Original preserved at " + broken;
+                if (Files.mismatch(target, broken) != -1) throw new IOException("Primary changed during recovery");
+            } else if (!Files.notExists(target, LinkOption.NOFOLLOW_LINKS)) {
+                throw new IOException("Primary appeared during recovery");
+            }
+            move.move(temporary, target);
+            return new LoadResult(config, first ? Status.CREATED : Status.RECOVERED, reason + ". Saved " + target);
+        } catch (Exception e) {
+            return new LoadResult(config, Status.SAVE_FAILED, reason + " in memory. Recovery failed: " + e);
+        } finally {
+            if (temporary != null) try { Files.deleteIfExists(temporary); } catch (IOException ignored) { }
+        }
+    }
+
+    private static Path preserveBroken(Path target, byte[] bytes) throws IOException {
+        for (int n = 0; ; n++) {
+            Path path = target.resolveSibling(target.getFileName() + ".broken" + (n == 0 ? "" : "." + n));
+            try {
+                writeForced(path, bytes, true);
+                return path;
+            } catch (java.nio.file.FileAlreadyExistsException ignored) { }
+        }
+    }
+
+    private static Path verifiedTemporary(ForgeConfigSpec spec, Path target, CommentedConfig config, int current) throws IOException {
+        Path temp = Files.createTempFile(target.getParent(), target.getFileName() + ".", ".tmp");
+        try {
+            writeForced(temp, new TomlWriter().writeToString(config).getBytes(StandardCharsets.UTF_8), false);
+            var checked = new TomlParser().parse(Files.readString(temp));
+            if (version(checked) != current || !spec.isCorrect(checked)) throw new IOException("Written config failed validation");
+            return temp;
+        } catch (Exception e) {
+            Files.deleteIfExists(temp);
+            throw e;
+        }
     }
 
     private static int version(CommentedConfig config) throws IOException {
@@ -242,9 +298,5 @@ final class ConfigFile {
         long value = ((Number) raw).longValue();
         if (value < 0 || value > Integer.MAX_VALUE) throw new IOException("Invalid schema_version");
         return (int) value;
-    }
-
-    private static final class VersionTooNewException extends IOException {
-        VersionTooNewException(String message) { super(message); }
     }
 }

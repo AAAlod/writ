@@ -34,6 +34,19 @@ public final class VariantClient {
         }
     }
 
+    private static void close(UUID token) {
+        if (token.equals(incoming)) {
+            incoming = null;
+            choices.clear();
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.screen instanceof WritSelectionScreen screen && screen.matches(token)) {
+            minecraft.setScreen(null);
+            if (minecraft.player != null) minecraft.player.displayClientMessage(
+                    net.minecraft.network.chat.Component.translatable("writ.message.variant.stale"), true);
+        }
+    }
+
     @SubscribeEvent public static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             VariantBridge.install((player, hand, stack) -> {
@@ -44,7 +57,7 @@ public final class VariantClient {
             ItemProperties.register(Writ.STITCHED_DOLL.get(), new ResourceLocation(Writ.ID, "doll_appearance"),
                     (stack, level, entity, seed) -> StitchedDollItem.appearance(stack) / 64.0F);
             DollInput.clientUse = DollClient::use;
-            VariantNet.installClient(VariantClient::receive);
+            VariantNet.installClient(VariantClient::receive, VariantClient::close);
             Texts.detailsHeld = net.minecraft.client.gui.screens.Screen::hasShiftDown;
             Texts.viewer = () -> Minecraft.getInstance().player;
         });

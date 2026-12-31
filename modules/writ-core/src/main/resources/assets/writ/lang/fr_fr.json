@@ -1,5 +1,6 @@
 {
   "writ.message.boss_dropped": "Inventaire plein. %s est à vos pieds.",
+  "writ.message.boss_unconfirmed": "Récompenses du boss · %s reçues, %s à vos pieds, %s non confirmées.",
   "writ.message.boss_rewards": "Récompenses du boss : %s contrats reçus, %s à vos pieds.",
   "writ.message.boss_reward": "Récompense du boss : %s",
   "writ.message.doll_bound": "Poupée liée à %1$s",
@@ -63,6 +64,8 @@
   "writ.trade.list_separator": ", ",
   "writ.message.success": "Échange ajouté : %s",
   "writ.message.other_merchant": "Seuls les villageois peuvent signer des contrats",
+  "writ.message.villager.dead": "Ce villageois est mort et ne peut plus signer de contrat.",
+  "writ.message.player_dead": "Vous ne pouvez pas signer de contrat quand vous êtes mort.",
   "writ.message.villager.baby": "Ce villageois est trop jeune pour signer un contrat",
   "writ.message.villager.unemployed": "Ce villageois doit d'abord avoir un métier",
   "writ.message.villager.nitwit": "Les idiots ne font pas de commerce",
@@ -83,6 +86,7 @@
   "writ.message.invalid_data": "Le registre de contrats de ce villageois est endommagé ; prévenez un administrateur",
   "writ.message.empty_pool": "Aucun échange du chaos n'est disponible ; prévenez un administrateur",
   "writ.message.random.empty_pool": "Aucun échange aléatoire n'est disponible ; prévenez un administrateur",
+  "writ.message.random.needs_slot": "Libérez une place dans votre inventaire avant d’utiliser un contrat aléatoire.",
   "writ.message.random.choose": "Choisissez une option sur le contrat, puis signez avec un villageois",
   "writ.message.container_refund": "Le contenu du conteneur utilisé comme paiement vous a été rendu",
   "writ.message.variant.switched": "Choix : %s (%s/%s)",

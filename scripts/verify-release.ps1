@@ -2,7 +2,7 @@ param(
     [switch]$SkipGameTest,
     [switch]$SkipBuild,
     # Keep in sync with the current required GameTest count.
-    [int]$MinGameTests = 155
+    [int]$MinGameTests = 164
 )
 
 $ErrorActionPreference = 'Stop'
@@ -65,6 +65,7 @@ try {
         if ($legacyPaths.Count -ne 0) { throw 'Legacy package or resource paths found in release JAR.' }
         foreach ($required in @('ke/writ/Writ.class', 'ke/writ/ConfigFile.class', 'ke/writ/WritIntegratedMod.class',
             'ke/writ/resonance/ResonanceModule.class', 'assets/writ/models/item/resonance_device.json', 'assets/writ/textures/item/resonance_device.png', 'assets/writ/models/item/trade_writ.json', 'assets/writ/models/item/chaos_writ.json', 'assets/writ/lang/en_us.json', 'assets/writ/lang/zh_cn.json', 'assets/writ/lang/fr_fr.json', 'data/writ/writs/presets/a_unlock.json',
+            'ke/writ/Conversions.class', 'META-INF/coremods.json', 'coremods/writ_conversions.js',
             'ke/writ/HeroGifts.class', 'data/writ/loot_modifiers/hero_gifts.json', 'data/writ/recipes/random_writ.json',
             'ke/writ/crystal/CrystalToolsModule.class', 'META-INF/accesstransformer.cfg',
             'assets/writ/models/item/enlightenment_crystal.json', 'assets/writ/textures/item/enlightenment_crystal.png',
