@@ -32,7 +32,8 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 public final class SigningGameTests {
     private static final InteractionHand HAND = InteractionHand.MAIN_HAND;
 
-    private static final class Recorder extends ServerPlayer {
+    static final class Recorder extends ServerPlayer {
+        final List<TranslatableContents> chat = new ArrayList<>();
         final List<String> messages = new ArrayList<>();
         final List<UUID> closes = new ArrayList<>();
         int opens;
@@ -61,7 +62,10 @@ public final class SigningGameTests {
         }
 
         @Override public void displayClientMessage(Component message, boolean overlay) {
-            if (overlay && message.getContents() instanceof TranslatableContents text) messages.add(text.getKey());
+            if (message.getContents() instanceof TranslatableContents text) {
+                if (overlay) messages.add(text.getKey());
+                else chat.add(text);
+            }
         }
 
         VariantNet.Session select(UUID target) {
@@ -95,6 +99,29 @@ public final class SigningGameTests {
                 && "white".equals(VariantRules.selected(chooser.getMainHandItem().getTag()))
                 && chooser.messages.contains("writ.message.variant.sign_later"), "draw lost when villager died");
         h.assertTrue(v.getOffers().size() == before && !v.getPersistentData().contains(Writ.ID), "dying villager signed");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "writ_dying")
+    public static void deadPlayerCannotSignWithLivingVillager(GameTestHelper h) {
+        var v = h.spawn(EntityType.VILLAGER, new BlockPos(1, 1, 1));
+        v.setVillagerData(v.getVillagerData().setProfession(VillagerProfession.FARMER));
+        v.setVillagerXp(1);
+        int before = v.getOffers().size();
+        var player = new Recorder(h, true);
+        player.setHealth(0);
+        for (var item : List.of(Writ.NORMAL.get(), Writ.RANDOM.get(), Writ.CHAOS.get())) {
+            var stack = new ItemStack(item);
+            if (item == Writ.NORMAL.get()) stack.getOrCreateTag().putString("preset_id", "writ:example");
+            player.setItemInHand(HAND, stack);
+            player.messages.clear();
+            var event = new PlayerInteractEvent.EntityInteract(player, HAND, v);
+            MinecraftForge.EVENT_BUS.post(event);
+            h.assertTrue(event.isCanceled() && player.messages.equals(List.of("writ.message.player_dead")),
+                    "missing dead-player rejection");
+            h.assertTrue(player.getMainHandItem() == stack && stack.getCount() == 1 && player.opens == 0
+                    && v.getOffers().size() == before && !v.getPersistentData().contains(Writ.ID), "dead player signed");
+        }
         h.succeed();
     }
 

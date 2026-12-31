@@ -58,7 +58,9 @@ final class BossDrops {
         void deliver(ServerPlayer player, ItemStack stack) {
             if (stack.isEmpty()) return;
             var label = stack.getHoverName();
-            WritInventory.insert(player.getInventory(), stack);
+            // ServerPlayer.restoreFrom(old, false) only carries these inventories across death.
+            if (player.isAlive() || player.isSpectator() || player.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY))
+                WritInventory.insert(player.getInventory(), stack);
             if (stack.isEmpty()) {
                 received++;
             } else {
@@ -81,15 +83,20 @@ final class BossDrops {
 
         void notifyPlayer(ServerPlayer player) {
             if (received + dropped + unconfirmed == 0) return;
-            player.displayClientMessage(message(), true);
+            boolean dead = !player.isAlive();
+            player.displayClientMessage(message(dead), !dead);
             if (received > 0) player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.35F, 1.5F);
         }
 
-        private Component message() {
+        private Component message(boolean dead) {
             if (unconfirmed > 0)
-                return Component.translatable("writ.message.boss_unconfirmed", received, dropped, unconfirmed);
-            if (received + dropped > 1) return Component.translatable("writ.message.boss_rewards", received, dropped);
-            return Component.translatable(received > 0 ? "writ.message.boss_reward" : "writ.message.boss_dropped", name);
+                return Component.translatable(dead ? "writ.message.boss_death_unconfirmed" : "writ.message.boss_unconfirmed",
+                        received, dropped, unconfirmed);
+            if (received + dropped > 1)
+                return Component.translatable(dead ? "writ.message.boss_death_rewards" : "writ.message.boss_rewards",
+                        received, dropped);
+            if (received > 0) return Component.translatable("writ.message.boss_reward", name);
+            return Component.translatable(dead ? "writ.message.boss_death_dropped" : "writ.message.boss_dropped", name);
         }
     }
 

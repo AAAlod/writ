@@ -48,7 +48,7 @@ python "<INTEGRATION_REPO>/scripts/sync-modules.py" --module writ-core . (git re
 
 ### 发布校验
 
-在总库根目录运行 `./scripts/verify-release.ps1` 执行完整发布校验，默认要求至少通过 164 项 GameTest。校验同时检查生物转化脚本及其入口、十三种语言的核心词条、职业赠礼和混沌排除标签。`examples/` 下的示例不打入发行 JAR，可复制到测试存档、修改并用于自己的整合包。
+在总库根目录运行 `./scripts/verify-release.ps1` 执行完整发布校验，默认要求至少通过 169 项 GameTest。校验同时检查生物转化脚本及其入口、十三种语言的核心词条、职业赠礼和混沌排除标签。`examples/` 下的示例不打入发行 JAR，可复制到测试存档、修改并用于自己的整合包。
 
 - 验证两种混沌契约获取模式时，可分别在 `run-gametest/config/writ-common.toml` 设置 `TRADE` 和 `CRAFT_9`；第二次复核同一份已构建产物时可追加 `-SkipBuild`。
 - 跳过构建或 GameTest 的运行仅用于局部复核；正式发布前的完整校验必须从当前源码清理并重新构建。

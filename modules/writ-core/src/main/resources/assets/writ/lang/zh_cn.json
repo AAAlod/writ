@@ -1,6 +1,9 @@
 {
   "writ.message.boss_dropped": "背包已满，%s已掉在脚下",
-  "writ.message.boss_unconfirmed": "首领奖励已收下 %s 张，脚下掉落 %s 张，另有 %s 张未能确认交付",
+  "writ.message.boss_death_dropped": "首领奖励 %s 已掉落在你的死亡地点",
+  "writ.message.boss_death_rewards": "首领奖励：已收下 %s 张契约，死亡地点掉落 %s 张",
+  "writ.message.boss_death_unconfirmed": "首领奖励：已收下 %s 张，死亡地点掉落 %s 张，另有 %s 张未能确认交付",
+  "writ.message.boss_unconfirmed": "首领奖励：已收下 %s 张，脚下掉落 %s 张，另有 %s 张未能确认交付",
   "writ.message.boss_rewards": "首领奖励：已收下 %s 张契约，脚下掉落 %s 张",
   "writ.message.boss_reward": "获得首领奖励：%s",
   "writ.message.doll_bound": "布偶已绑定至%1$s",

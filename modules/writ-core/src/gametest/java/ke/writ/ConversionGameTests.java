@@ -1,16 +1,19 @@
 package ke.writ;
 
 import com.mojang.authlib.GameProfile;
+import java.util.Map;
 import java.util.OptionalInt;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Cow;
@@ -22,6 +25,9 @@ import net.minecraft.world.entity.monster.ZombieVillager;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.entity.EntityAccess;
+import net.minecraft.world.level.entity.PersistentEntitySectionManager;
+import net.minecraft.world.level.entity.Visibility;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -122,6 +128,53 @@ public final class ConversionGameTests {
         var restored = EntityType.VILLAGER.create(level);
         restored.load(state);
         h.assertTrue(level.addFreshEntity(restored) && Conversions.resolve(level, id) == restored, "alias lost on reload");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "writ_doll_visibility")
+    @SuppressWarnings("unchecked")
+    public static void curedVillagerResumesTrackingWithoutRebinding(GameTestHelper h) throws Exception {
+        var level = h.getLevel();
+        var original = h.spawn(EntityType.VILLAGER, POS);
+        var owner = owner(h);
+        var doll = bind(owner, original);
+        var id = original.getUUID();
+        var cured = cure(infect(h, original));
+        var controller = new DollFollowing();
+        h.assertTrue(!id.equals(cured.getUUID()) && controller.direct(owner, HAND, doll), "initial cure");
+
+        // Exercise the real visibility callbacks, including an unload while already hidden.
+        var field = ServerLevel.class.getDeclaredField("entityManager");
+        field.setAccessible(true);
+        var manager = (PersistentEntitySectionManager<Entity>) field.get(level);
+        var visibility = PersistentEntitySectionManager.class.getDeclaredField("chunkVisibility");
+        visibility.setAccessible(true);
+        var chunk = cured.chunkPosition();
+        var previous = ((Map<Long, Visibility>) visibility.get(manager)).get(chunk.toLong());
+        try {
+            manager.updateChunkStatus(chunk, Visibility.TRACKED);
+            h.assertTrue(Conversions.resolve(level, id) == cured, "lost when ticking stopped");
+            manager.updateChunkStatus(chunk, Visibility.HIDDEN);
+            h.assertTrue(!cured.isRemoved() && Conversions.resolve(level, id) == null
+                    && !controller.direct(owner, HAND, doll), "hidden villager still reachable");
+            manager.updateChunkStatus(chunk, Visibility.TRACKED);
+            h.assertTrue(Conversions.resolve(level, id) == cured && controller.direct(owner, HAND, doll),
+                    "same villager lost binding on resumed tracking");
+
+            var state = cured.saveWithoutId(new CompoundTag());
+            manager.updateChunkStatus(chunk, Visibility.HIDDEN);
+            var unload = PersistentEntitySectionManager.class.getDeclaredMethod("unloadEntity", EntityAccess.class);
+            unload.setAccessible(true);
+            unload.invoke(manager, cured);
+            manager.updateChunkStatus(chunk, previous);
+            h.assertTrue(cured.isRemoved() && Conversions.resolve(level, id) == null, "resolved unloaded villager");
+            var restored = EntityType.VILLAGER.create(level);
+            restored.load(state);
+            h.assertTrue(level.addFreshEntity(restored) && Conversions.resolve(level, id) == restored
+                    && controller.direct(owner, HAND, doll), "binding lost on reload");
+        } finally {
+            manager.updateChunkStatus(chunk, previous);
+        }
         h.succeed();
     }
 

@@ -289,6 +289,54 @@ class ConfigFileTest {
         assertEquals(9, valueA.get());
     }
 
+    @Test void repeatedRecoveryFailuresKeepOneCopyOfEachOriginal() throws Exception {
+        write(backup(), OLD);
+        var first = dir.resolve("config.toml.broken");
+        var second = dir.resolve("config.toml.broken.1");
+        for (String bad : java.util.List.of("a = [", "a = [", "b = [", "b = [", "a = [")) {
+            write(file(), bad);
+            var result = ConfigFile.load(spec, file(), 1, (from, to) -> { throw new IOException("blocked"); });
+            assertEquals(ConfigFile.Status.SAVE_FAILED, result.status());
+            assertEquals(9, valueA.get());
+            assertEquals(bad, Files.readString(file()));
+            assertEquals(OLD, Files.readString(backup()));
+        }
+        assertEquals("a = [", Files.readString(first));
+        assertEquals("b = [", Files.readString(second));
+        try (var paths = Files.list(dir)) { assertEquals(4, paths.count()); }
+        Files.delete(first);
+        write(file(), "b = [");
+        assertEquals(ConfigFile.Status.RECOVERED, load().status());
+        assertFalse(Files.exists(first));
+        assertEquals("b = [", Files.readString(second));
+    }
+
+    @Test void aLinkToThePrimaryIsNotAnIndependentCopy() throws Exception {
+        write(file(), "broken = [");
+        var link = Files.createLink(dir.resolve("config.toml.broken"), file());
+        assertEquals(ConfigFile.Status.RECOVERED, load().status());
+        assertEquals("broken = [", Files.readString(link));
+        assertEquals("broken = [", Files.readString(dir.resolve("config.toml.broken.1")));
+    }
+
+    @Test void unreadableBackupNeverMakesDefaultsPermanent() throws Exception {
+        Files.createDirectory(backup());
+        var result = load();
+        assertEquals(ConfigFile.Status.INCOMPATIBLE, result.status());
+        assertTrue(result.message().contains(backup().toString()) && result.message().contains("defaults in memory"));
+        assertEquals(4, valueA.get());
+        assertFalse(Files.exists(file()));
+        write(file(), "broken = [");
+        assertEquals(ConfigFile.Status.INCOMPATIBLE, load().status());
+        assertEquals("broken = [", Files.readString(file()));
+        assertFalse(Files.exists(dir.resolve("config.toml.broken")));
+        assertTrue(Files.isDirectory(backup()));
+        Files.delete(backup());
+        write(backup(), VALID);
+        assertEquals(ConfigFile.Status.RECOVERED, load().status());
+        assertEquals(9, valueA.get());
+    }
+
     @Test void corruptPrimaryAndBackupUseDefaults() throws Exception {
         write(file(), "broken = ["); write(backup(), "also = [");
         assertEquals(ConfigFile.Status.RECOVERED, load().status());
@@ -421,15 +469,80 @@ class ConfigFileTest {
         assertEquals("broken = [", Files.readString(dir.resolve("config.toml.broken")));
     }
 
-    @Test void invalidGiftSettingsCannotBeSilentlyReplacedByForgeDefaults() throws Exception {
+    private static ForgeConfigSpec giftSpec() {
         var builder = new ForgeConfigSpec.Builder();
         builder.defineInRange("schema_version", 1, 0, Integer.MAX_VALUE);
+        builder.defineInRange("max_normal_added_per_villager", 8, 0, 1000000);
+        builder.push("chaos_writ");
+        builder.define("obtain_mode", "TRADE");
+        builder.pop();
         builder.push("hero_gifts");
         builder.define("enabled", true);
         builder.defineInRange("random_percent", 8, 0, 100);
         builder.defineInRange("chaos_percent", 2, 0, 100);
         builder.pop();
-        var actual = builder.build();
+        return builder.build();
+    }
+
+    private static final String PARTIAL = "max_normal_added_per_villager = 21\n[chaos_writ]\nobtain_mode = 'CRAFT_9'\n"
+            + "[hero_gifts]\nrandom_percent = 101\n";
+
+    @Test void partialBackupPreservesOtherSettingsUntilRepaired() throws Exception {
+        var actual = giftSpec();
+        write(backup(), PARTIAL);
+        var result = ConfigFile.load(actual, file(), 1);
+        assertEquals(ConfigFile.Status.INVALID_GIFTS, result.status(), result.message());
+        assertTrue(result.message().contains(backup().toString()) && result.message().contains("hero_gifts.random_percent")
+                && result.message().contains("0 to 100") && result.message().contains("in memory"));
+        assertEquals(21, (int) result.config().get("max_normal_added_per_villager"));
+        assertEquals("CRAFT_9", result.config().get("chaos_writ.obtain_mode"));
+        assertFalse(Files.exists(file()));
+        assertEquals(PARTIAL, Files.readString(backup()));
+
+        String repaired = PARTIAL.replace("101", "98");
+        write(backup(), repaired);
+        var recovered = ConfigFile.load(actual, file(), 1);
+        assertEquals(ConfigFile.Status.RECOVERED, recovered.status(), recovered.message());
+        assertEquals(98, (int) recovered.config().get("hero_gifts.random_percent"));
+        assertEquals(repaired, Files.readString(backup()));
+        assertTrue(Files.readString(file()).contains("CRAFT_9"));
+    }
+
+    @Test void completeStagingBeatsPartialBackupAndExplainsWhy() throws Exception {
+        var actual = giftSpec();
+        write(backup(), PARTIAL);
+        write(staging(), "max_normal_added_per_villager = 19\n");
+        var result = ConfigFile.load(actual, file(), 1);
+        assertEquals(ConfigFile.Status.RECOVERED, result.status(), result.message());
+        assertTrue(result.message().contains("hero_gifts.random_percent") && result.message().contains("Using " + staging()));
+        assertEquals(19, (int) result.config().get("max_normal_added_per_villager"));
+        assertEquals("TRADE", result.config().get("chaos_writ.obtain_mode"));
+        assertEquals(PARTIAL, Files.readString(backup()));
+        assertEquals("max_normal_added_per_villager = 19\n", Files.readString(staging()));
+    }
+
+    @Test void partialBackupsAreNeverMergedOrWrittenOverADamagedPrimary() throws Exception {
+        var actual = giftSpec();
+        write(file(), "broken = [");
+        write(backup(), "[hero_gifts]\nrandom_percent = 99\n");
+        write(staging(), PARTIAL);
+        var result = ConfigFile.load(actual, file(), 1);
+        assertEquals(ConfigFile.Status.INVALID_GIFTS, result.status(), result.message());
+        assertTrue(result.message().contains("must not exceed 100")); // 99 plus default chaos_percent of 2
+        assertEquals(8, (int) result.config().get("max_normal_added_per_villager"));
+        assertEquals("TRADE", result.config().get("chaos_writ.obtain_mode"));
+        assertEquals("[hero_gifts]\nrandom_percent = 99\n", Files.readString(backup()));
+        write(backup(), "schema_version = 99\n");
+        result = ConfigFile.load(actual, file(), 1);
+        assertEquals(ConfigFile.Status.INVALID_GIFTS, result.status());
+        assertEquals("CRAFT_9", result.config().get("chaos_writ.obtain_mode"));
+        assertEquals(PARTIAL, Files.readString(staging()));
+        assertEquals("broken = [", Files.readString(file()));
+        assertFalse(Files.exists(dir.resolve("config.toml.broken")));
+    }
+
+    @Test void invalidGiftSettingsCannotBeSilentlyReplacedByForgeDefaults() throws Exception {
+        var actual = giftSpec();
         for (String bad : java.util.List.of("random_percent = 101", "chaos_percent = -3", "random_percent = 2.5",
                 "enabled = 0", "chaos_percent = '5'")) {
             String text = "schema_version = 1\n[hero_gifts]\n" + bad + "\n";
@@ -438,7 +551,8 @@ class ConfigFileTest {
             assertEquals(ConfigFile.Status.INVALID_GIFTS, result.status(), result.message());
             assertEquals(text, Files.readString(file()));
         }
-        write(file(), "schema_version = 1\n[hero_gifts]\nenabled = true\nrandom_percent = 8\nchaos_percent = 2\n");
+        write(file(), "schema_version = 1\nmax_normal_added_per_villager = 8\n[chaos_writ]\nobtain_mode = 'TRADE'\n"
+                + "[hero_gifts]\nenabled = true\nrandom_percent = 8\nchaos_percent = 2\n");
         assertEquals(ConfigFile.Status.LOADED, ConfigFile.load(actual, file(), 1).status());
     }
 }

@@ -1,6 +1,9 @@
 {
   "writ.message.boss_dropped": "Inventory full. %s dropped at your feet.",
-  "writ.message.boss_unconfirmed": "Boss rewards · %s received, %s dropped at your feet, %s unconfirmed.",
+  "writ.message.boss_death_dropped": "Boss reward dropped where you died: %s",
+  "writ.message.boss_death_rewards": "Boss rewards: %s writs received, %s dropped where you died.",
+  "writ.message.boss_death_unconfirmed": "Boss rewards: %s received, %s dropped where you died, %s unconfirmed.",
+  "writ.message.boss_unconfirmed": "Boss rewards: %s received, %s dropped at your feet, %s unconfirmed.",
   "writ.message.boss_rewards": "Boss rewards: %s writs received, %s dropped at your feet.",
   "writ.message.boss_reward": "Boss reward: %s",
   "writ.message.doll_bound": "Doll bound to %1$s",

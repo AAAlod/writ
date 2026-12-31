@@ -304,6 +304,36 @@ public final class RandomWritGameTests {
         h.assertFalse(drops.stream().anyMatch(item -> item.getItem().is(Writ.NORMAL.get())), "full draw dropped a writ");
         h.succeed();
     }
+    @GameTest(template = "empty", batch = "writ_direct_draw")
+    public static void fullInventoryAllowsDirectRandomSigning(GameTestHelper h) throws Exception {
+        var v = farmer(h);
+        int before = v.getOffers().size();
+        var p = h.makeMockSurvivalPlayer();
+        p.setPos(v.position());
+        for (int i = 0; i < 36; i++) p.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Writ.RANDOM.get(), 2));
+        var old = Presets.INSTANCE.currentSnapshot();
+        var direct = Presets.randomCandidates(old, id("minecraft:farmer")).stream()
+                .filter(candidate -> old.presets().get(id(candidate.id())).variants().isEmpty()).limit(1).toList();
+        h.assertTrue(direct.size() == 1 && p.getInventory().getFreeSlot() < 0, "direct draw setup");
+        var snapshot = new Presets.Snapshot(old.presets(), old.invalidPresets(), old.pools(), old.chests(), old.entities(),
+                direct, old.chaos(), old.selectorBlocked(), old.origins(), old.layers(), old.gifts());
+        var field = Presets.class.getDeclaredField("snapshot");
+        field.setAccessible(true);
+        try {
+            field.set(Presets.INSTANCE, snapshot);
+            state(h, v, p, interact(p, v, InteractionHand.MAIN_HAND), before + 1, 1, 0, 1);
+            h.assertTrue(p.getMainHandItem().is(Writ.RANDOM.get()) && p.getInventory().countItem(Items.STONE) == 35 * 64,
+                    "direct draw replaced another item");
+            var drops = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                    p.getBoundingBox().inflate(4));
+            h.assertTrue(drops.isEmpty(), "direct draw dropped an item");
+        } finally {
+            field.set(Presets.INSTANCE, old);
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void randomWritStacksAndPassesInAir(GameTestHelper h) {
         var first = new ItemStack(Writ.RANDOM.get());

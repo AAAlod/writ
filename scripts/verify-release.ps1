@@ -2,7 +2,7 @@ param(
     [switch]$SkipGameTest,
     [switch]$SkipBuild,
     # Keep in sync with the current required GameTest count.
-    [int]$MinGameTests = 164
+    [int]$MinGameTests = 169
 )
 
 $ErrorActionPreference = 'Stop'

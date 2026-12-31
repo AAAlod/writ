@@ -8,12 +8,15 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.DirectoryIteratorException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Pattern;
 import net.minecraftforge.common.ForgeConfigSpec;
 
 /** Loads one standalone config; never passes a file-backed config to Forge. */
@@ -44,13 +47,11 @@ final class ConfigFile {
             Input primary = read(spec, target, currentSchemaVersion);
             Input saved = read(spec, backup, currentSchemaVersion);
             Input pending = read(spec, staging, currentSchemaVersion);
-            if (primary.kind() != Kind.USABLE)
+            if (primary.kind() != Kind.USABLE && primary.kind() != Kind.INVALID_GIFTS)
                 return recover(spec, currentSchemaVersion, primary, saved, pending, move);
 
             CommentedConfig config = primary.config();
             byte[] original = primary.bytes();
-            // Remember malformed values before Forge can silently clamp them or substitute defaults.
-            String giftError = spec.getSpec().contains("hero_gifts") ? giftError(config) : null;
             int version = version(config);
             boolean schemaUpgrade = version < currentSchemaVersion;
             AtomicInteger valueCorrections = new AtomicInteger();
@@ -62,13 +63,13 @@ final class ConfigFile {
             spec.setConfig(config);
             if (!spec.isCorrect(config) || version(config) != currentSchemaVersion)
                 return new LoadResult(config, Status.FAILED, "Spec does not accept current schema_version");
-            if (giftError != null)
-                return new LoadResult(config, Status.INVALID_GIFTS, giftError + " in " + target + ". File left unchanged.");
+            if (primary.kind() == Kind.INVALID_GIFTS)
+                return new LoadResult(config, Status.INVALID_GIFTS, primary.reason() + " in " + target + ". File left unchanged.");
 
             Path isolatedStaging = null;
-            if (pending.usableBackup(spec)) {
+            if (pending.kind() == Kind.USABLE) {
                 try {
-                    boolean usable = saved.usableBackup(spec);
+                    boolean usable = saved.kind() == Kind.USABLE;
                     boolean backupExists = Files.exists(backup, LinkOption.NOFOLLOW_LINKS);
                     if (usable && Files.mismatch(staging, backup) == -1) {
                         Files.delete(staging);
@@ -96,8 +97,8 @@ final class ConfigFile {
             boolean stagedHere = false;
             boolean committed = false;
             boolean backupNeeded = schemaUpgrade;
-            if (backupNeeded && saved.kind() == Kind.INCOMPATIBLE)
-                return new LoadResult(config, Status.BACKUP_FAILED, "Preserving incompatible backup " + backup);
+            if (backupNeeded && (saved.protectedFile() || saved.kind() == Kind.INVALID_GIFTS))
+                return new LoadResult(config, Status.BACKUP_FAILED, "Preserving " + backup + ": " + saved.reason());
             try {
                 Files.createDirectories(target.getParent());
                 temporary = verifiedTemporary(spec, target, config, currentSchemaVersion);
@@ -133,21 +134,25 @@ final class ConfigFile {
         }
     }
 
-    private static String giftError(CommentedConfig config) {
+    private static String giftError(ForgeConfigSpec spec, CommentedConfig config) {
         Object section = config.get("hero_gifts");
         if (section == null) return null;
-        if (!(section instanceof com.electronwill.nightconfig.core.UnmodifiableConfig gifts))
+        if (!(section instanceof UnmodifiableConfig gifts))
             return "hero_gifts must be a table";
         if (gifts.contains("enabled") && !(gifts.get("enabled") instanceof Boolean))
             return "hero_gifts.enabled must be boolean";
+        int total = 0;
         for (String key : new String[]{"random_percent", "chaos_percent"}) {
             Object value = gifts.get(key);
+            if (value == null && spec.getSpec().get("hero_gifts." + key) instanceof ForgeConfigSpec.ValueSpec field)
+                value = field.getDefault();
             if (value == null) continue;
             if (!(value instanceof Integer || value instanceof Long) || ((Number) value).longValue() < 0
                     || ((Number) value).longValue() > 100)
                 return "hero_gifts." + key + " must be an integer from 0 to 100";
+            total += ((Number) value).intValue();
         }
-        return null;
+        return total > 100 ? "hero_gifts.random_percent + hero_gifts.chaos_percent must not exceed 100" : null;
     }
 
     private static Path quarantine(Path staging) throws IOException {
@@ -174,11 +179,11 @@ final class ConfigFile {
         }
     }
 
-    private enum Kind { MISSING, DAMAGED, UNREADABLE, INCOMPATIBLE, USABLE }
+    private enum Kind { MISSING, DAMAGED, UNREADABLE, INCOMPATIBLE, INVALID_GIFTS, USABLE }
 
     private record Input(Path path, Kind kind, byte[] bytes, CommentedConfig config, String reason) {
-        boolean usableBackup(ForgeConfigSpec spec) {
-            return kind == Kind.USABLE && (!spec.getSpec().contains("hero_gifts") || giftError(config) == null);
+        boolean protectedFile() {
+            return kind == Kind.UNREADABLE || kind == Kind.INCOMPATIBLE;
         }
     }
 
@@ -210,6 +215,9 @@ final class ConfigFile {
         } catch (IOException e) {
             return new Input(path, Kind.INCOMPATIBLE, bytes, null, e.getMessage());
         }
+        // Classify all three files before Forge can silently clamp values or substitute defaults.
+        String error = spec.getSpec().contains("hero_gifts") ? giftError(spec, config) : null;
+        if (error != null) return new Input(path, Kind.INVALID_GIFTS, bytes, config, error);
         return new Input(path, Kind.USABLE, bytes, config, "recognized");
     }
 
@@ -232,7 +240,9 @@ final class ConfigFile {
     }
 
     private static LoadResult recover(ForgeConfigSpec spec, int current, Input primary, Input saved, Input pending, AtomicMove move) {
-        Input source = saved.usableBackup(spec) ? saved : pending.usableBackup(spec) ? pending : null;
+        // Prefer either complete backup over a partial one. Never merge settings from different saves.
+        Input source = saved.kind() == Kind.USABLE ? saved : pending.kind() == Kind.USABLE ? pending
+                : saved.kind() == Kind.INVALID_GIFTS ? saved : pending.kind() == Kind.INVALID_GIFTS ? pending : null;
         CommentedConfig config = source == null ? CommentedConfig.inMemory() : source.config();
         spec.correct(config);
         config.set("schema_version", current);
@@ -241,11 +251,10 @@ final class ConfigFile {
         boolean first = primary.kind() == Kind.MISSING && saved.kind() == Kind.MISSING && pending.kind() == Kind.MISSING;
         String reason = target + " (" + primary.reason() + "), " + saved.path() + " (" + saved.reason() + "), "
                 + pending.path() + " (" + pending.reason() + "). Using " + (source == null ? "defaults" : source.path());
-        if (primary.kind() == Kind.INCOMPATIBLE || primary.kind() == Kind.UNREADABLE
-                || (primary.kind() == Kind.MISSING && source == null
-                && (saved.kind() == Kind.INCOMPATIBLE || pending.kind() == Kind.INCOMPATIBLE))) {
+        if (source != null && source.kind() == Kind.INVALID_GIFTS)
+            return new LoadResult(config, Status.INVALID_GIFTS, reason + " in memory. Files left unchanged.");
+        if (primary.protectedFile() || (source == null && (saved.protectedFile() || pending.protectedFile())))
             return new LoadResult(config, Status.INCOMPATIBLE, reason + " in memory. Files left unchanged.");
-        }
 
         // Recovery never rotates .bak or consumes .bak.tmp. Preserve the original before replacing it.
         Path temporary = null;
@@ -269,6 +278,19 @@ final class ConfigFile {
     }
 
     private static Path preserveBroken(Path target, byte[] bytes) throws IOException {
+        // Match numbered copies even if an earlier one was moved. Never rely on a link to the primary.
+        var names = Pattern.compile(Pattern.quote(target.getFileName() + ".broken") + "(?:\\.[1-9][0-9]*)?");
+        try (var entries = Files.newDirectoryStream(target.getParent())) {
+            for (Path path : entries) {
+                if (!names.matcher(path.getFileName().toString()).matches()) continue;
+                try {
+                    if (Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS) && Files.size(path) == bytes.length
+                            && !Files.isSameFile(path, target) && Arrays.equals(bytes, Files.readAllBytes(path)))
+                        return path;
+                } catch (IOException | SecurityException ignored) { } // Cannot verify this copy.
+            }
+        } catch (IOException | DirectoryIteratorException | SecurityException ignored) { }
+        // If no independent copy can be verified, preserve the bytes with CREATE_NEW.
         for (int n = 0; ; n++) {
             Path path = target.resolveSibling(target.getFileName() + ".broken" + (n == 0 ? "" : "." + n));
             try {

@@ -14,9 +14,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.level.GameRules;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.common.MinecraftForge;
@@ -108,6 +110,108 @@ public final class BossGameTests {
         h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(new BlockPos(1, 1, 1))).inflate(8)).stream().noneMatch(e -> e.getItem().is(Writ.NORMAL.get())), "uncredited death dropped a contract");
         h.succeed();
     }
+    private static final class DelayedArrow extends Arrow {
+        DelayedArrow(ServerPlayer owner) {
+            super(owner.level(), owner);
+            setDeltaMovement(1, 0, 0);
+            setBaseDamage(100);
+        }
+
+        void hit(net.minecraft.world.entity.Entity target) {
+            onHitEntity(new EntityHitResult(target));
+        }
+    }
+
+    @GameTest(template = "empty", batch = "isolated_posthumous_rewards")
+    public static void delayedKillSurvivesRespawn(GameTestHelper h) throws Exception {
+        var level = h.getLevel();
+        var keep = level.getGameRules().getRule(GameRules.RULE_KEEPINVENTORY);
+        boolean previous = keep.get();
+        try {
+            keep.set(false, level.getServer());
+            delayedKill(h, false, false);
+            keep.set(true, level.getServer());
+            delayedKill(h, false, true);
+            delayedKill(h, true, false);
+        } finally {
+            keep.set(previous, level.getServer());
+        }
+        h.succeed();
+    }
+
+    private static void delayedKill(GameTestHelper h, boolean full, boolean expectInventory) throws Exception {
+        var level = h.getLevel();
+        var player = new SigningGameTests.Recorder(h, true);
+        player.setPos(h.absolutePos(new BlockPos(2, 1, 2)).getCenter());
+        var players = online(h);
+        players.put(player.getUUID(), player);
+        try {
+            if (full) for (int i = 0; i < 36; i++) player.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
+            var boss = h.spawn(EntityType.ELDER_GUARDIAN, new BlockPos(1, 1, 1));
+            boss.setHealth(1);
+            var arrow = new DelayedArrow(player);
+            player.hurt(level.damageSources().genericKill(), 10000);
+            h.assertTrue(!player.isAlive() && !player.isRemoved() && arrow.getOwner() == player, "missing death window");
+            hurtFavorable(boss, () -> arrow.hit(boss));
+            h.assertTrue(boss.isDeadOrDying() && boss.getKillCredit() == player, "lost kill credit");
+            var drops = level.getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(3),
+                    e -> e.getItem().is(Writ.NORMAL.get()));
+            h.assertTrue(contracts(player) == (expectInventory ? 1 : 0) && drops.size() == (expectInventory ? 0 : 1),
+                    "reward lost or duplicated before respawn");
+            for (var drop : drops) {
+                h.assertTrue(drop.getItem().getCount() == 1 && drop.hasGlowingTag()
+                        && Math.abs(drop.getX() - player.getX()) < 0.01 && Math.abs(drop.getZ() - player.getZ()) < 0.01,
+                        "expected a glowing reward at the death location");
+            }
+            String key = expectInventory ? "writ.message.boss_reward" : "writ.message.boss_death_dropped";
+            h.assertTrue(player.chat.size() == 1 && player.chat.get(0).getKey().equals(key) && player.messages.isEmpty(),
+                    "wrong chat feedback on death");
+            var next = new ServerPlayer(level.getServer(), level, player.getGameProfile());
+            next.restoreFrom(player, false);
+            h.assertTrue(contracts(next) == (expectInventory ? 1 : 0) && drops.stream().noneMatch(ItemEntity::isRemoved),
+                    "wrong reward after respawn");
+            drops.forEach(ItemEntity::discard);
+        } finally {
+            players.remove(player.getUUID());
+        }
+    }
+
+    @GameTest(template = "empty", batch = "isolated_posthumous_rewards")
+    public static void deathRewardSummaryReportsOnlyConfirmedDrops(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = new SigningGameTests.Recorder(h, true);
+        player.setPos(h.absolutePos(new BlockPos(2, 1, 2)).getCenter());
+        player.setHealth(0);
+        var keep = level.getGameRules().getRule(GameRules.RULE_KEEPINVENTORY);
+        boolean previous = keep.get();
+        try {
+            keep.set(false, level.getServer());
+            var rewards = new BossDrops.Rewards(EntityType.WITHER.create(level));
+            var stack = Presets.INSTANCE.contractFor(Presets.INSTANCE.currentSnapshot(), "writ:a_unlock");
+            rewards.deliver(player, stack.copy());
+            rewards.deliver(player, stack.copy());
+            rewards.notifyPlayer(player);
+            h.assertTrue(player.chat.size() == 1 && player.chat.get(0).getKey().equals("writ.message.boss_death_rewards")
+                    && java.util.Arrays.equals(player.chat.get(0).getArgs(), new Object[]{0, 2}), "death drop summary");
+            var interrupted = new BossDrops.Rewards(EntityType.WITHER.create(level));
+            interrupted.deliver(player, stack.copy());
+            var listener = new CancelRewards();
+            MinecraftForge.EVENT_BUS.register(listener);
+            try {
+                interrupted.deliver(player, stack.copy());
+            } finally {
+                MinecraftForge.EVENT_BUS.unregister(listener);
+            }
+            interrupted.notifyPlayer(player);
+            h.assertTrue(listener.attempts == 1 && contracts(player) == 0 && player.messages.isEmpty() && player.chat.size() == 2
+                    && player.chat.get(1).getKey().equals("writ.message.boss_death_unconfirmed")
+                    && java.util.Arrays.equals(player.chat.get(1).getArgs(), new Object[]{0, 1, 1}), "unconfirmed death drop");
+        } finally {
+            keep.set(previous, level.getServer());
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void fullInventoryDropsAtPlayer(GameTestHelper h) throws Exception {
         var p = player(h); var online = online(h); online.put(p.getUUID(), p);

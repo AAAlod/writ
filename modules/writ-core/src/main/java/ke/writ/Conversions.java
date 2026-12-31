@@ -1,5 +1,6 @@
 package ke.writ;
 
+import com.google.common.collect.MapMaker;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -18,8 +19,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 /** Carry only Writ state across a known one-to-one replacement. Never match entities by proximity. */
 public final class Conversions {
     private static final String IDENTITY = Writ.ID + ":doll_identity";
-    // Only loaded villagers whose current UUID differs from the one stored in their dolls.
-    private static final Map<ServerLevel, Map<UUID, UUID>> VILLAGERS = new HashMap<>();
+    // Hidden villagers can resume tracking without a join, or unload without another leave.
+    // A weak value survives while the level owns the entity, without pinning unloaded villagers.
+    private static final Map<ServerLevel, Map<UUID, Villager>> VILLAGERS = new HashMap<>();
 
     private Conversions() { }
 
@@ -29,8 +31,11 @@ public final class Conversions {
     }
 
     static Villager resolve(ServerLevel level, UUID id) {
-        UUID current = VILLAGERS.getOrDefault(level, Map.of()).getOrDefault(id, id);
-        return level.getEntity(current) instanceof Villager villager && id.equals(identity(villager)) ? villager : null;
+        Villager alias = VILLAGERS.getOrDefault(level, Map.of()).get(id);
+        if (alias != null && !alias.isRemoved() && level.getEntity(alias.getUUID()) == alias && id.equals(identity(alias)))
+            return alias;
+        return level.getEntity(id) instanceof Villager villager && !villager.isRemoved() && id.equals(identity(villager))
+                ? villager : null;
     }
 
     @SubscribeEvent
@@ -60,10 +65,10 @@ public final class Conversions {
     }
 
     private static void index(ServerLevel level, Entity entity) {
-        if (entity.getType() != EntityType.VILLAGER) return;
+        if (!(entity instanceof Villager villager) || entity.getType() != EntityType.VILLAGER) return;
         UUID id = identity(entity);
         if (!id.equals(entity.getUUID()))
-            VILLAGERS.computeIfAbsent(level, ignored -> new HashMap<>()).put(id, entity.getUUID());
+            VILLAGERS.computeIfAbsent(level, ignored -> new MapMaker().weakValues().makeMap()).put(id, villager);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -74,9 +79,10 @@ public final class Conversions {
     @SubscribeEvent
     public static void leave(EntityLeaveLevelEvent event) {
         Entity entity = event.getEntity();
-        if (entity.getType() != EntityType.VILLAGER || !(event.getLevel() instanceof ServerLevel level)) return;
+        if (!entity.isRemoved() || entity.getType() != EntityType.VILLAGER
+                || !(event.getLevel() instanceof ServerLevel level)) return;
         var aliases = VILLAGERS.get(level);
-        if (aliases != null) aliases.remove(identity(entity), entity.getUUID());
+        if (aliases != null) aliases.remove(identity(entity), entity);
     }
 
     @SubscribeEvent
